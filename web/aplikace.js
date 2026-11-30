@@ -427,7 +427,11 @@
         return;
       }
       if (panelPripominek) panelPripominek.zavri();
-      toast(t("pripominky.odeslano", { n: v.data.odeslano }));
+      var zprava = t("pripominky.odeslano", { n: v.data.odeslano });
+      if (v.data.odhlaseno) {
+        zprava += " " + t("pripominky.odhlaseno", { pocet: SimteGen.pocet(v.data.odhlaseno, "vrata_pocet") });
+      }
+      toast(zprava);
       nactiTerminy();
     });
   });
@@ -799,7 +803,9 @@
     var adresa = adresaStitku(v.stitek_kod);
     $("detail-nahled").href = adresa;
     $("stitek-kod").textContent = v.stitek_kod;
-    $("stitek-oznaceni").textContent = v.klient.nazev + " · " + v.oznaceni;
+    // The printed label hangs on the gate for anyone to read: the gate's
+    // label only, never the client's name (it stays in the heading above).
+    $("stitek-oznaceni").textContent = v.oznaceni;
     vykresliFirmuNaStitku();
     var qr = $("stitek-qr");
     qr.replaceChildren();

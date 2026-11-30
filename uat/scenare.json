@@ -291,6 +291,28 @@
       ]
     },
     {
+      "nazev": "Příjemce připomínky se bez účtu odhlásí; neplatný odkaz nic nezapíše",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /api/odhlaseni-pripominek?t=0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0",
+          "ocekavam": 200,
+          "obsahuje": ["\"stav\":\"odhlaseno\""]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /api/odhlaseni-pripominek?t=0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0",
+          "ocekavam": 200,
+          "obsahuje": ["\"stav\":\"odhlaseno\""]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /api/odhlaseni-pripominek?t=uat-neplatny",
+          "ocekavam": 404
+        }
+      ]
+    },
+    {
       "nazev": "Servisák si stáhne data účtu a smaže účet — štítek jeho vrat pak nevede nikam",
       "kroky": [
         {

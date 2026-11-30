@@ -65,6 +65,7 @@ SimteGen.slovnik({
     "pripominky.odeslat_n": {"one": "Odeslat {n} připomínku", "few": "Odeslat {n} připomínky", "many": "Odeslat {n} připomínky", "other": "Odeslat {n} připomínek"},
     "pripominky.odeslano": {"one": "Odeslána {n} připomínka", "few": "Odeslány {n} připomínky", "many": "Odesláno {n} připomínky", "other": "Odesláno {n} připomínek"},
     "pripominky.odesilam": "Odesílám připomínky…",
+    "pripominky.odhlaseno": "Klient si připomínky odhlásil, vypnuli jsme je ({pocet}).",
     "pripominky.nic": "Všem klientům s e-mailem už připomínka odešla.",
     "pripominky.bez_emailu": "Bez e-mailu: {pocet} — zavolejte.",
     "pripominky.vyplnit_firmu": "Vyplnit údaje firmy",
@@ -222,7 +223,7 @@ SimteGen.slovnik({
     "ucet.firma": "Firma",
     "ucet.firma_nazev": "Název firmy",
     "ucet.firma_telefon": "Telefon",
-    "ucet.firma_email": "E-mail pro odpovědi klientů",
+    "ucet.firma_email": "E-mail na štítku a v protokolu",
     "ucet.firma_ulozit": "Uložit údaje firmy",
     "ucet.firma_ulozeno": "Údaje firmy uloženy",
     "ucet.firma_chyba": "Údaje firmy se nepodařilo uložit. Zkuste to prosím znovu.",
@@ -304,7 +305,17 @@ SimteGen.slovnik({
     "chyba.ulozeni": "Uložení se nepodařilo. Zkuste to prosím znovu.",
     "chyba.pripominky_nejdou": "Odesílání připomínek teď nefunguje. Zkuste to prosím později.",
     "chyba.pripominky_neodeslany": "Připomínky se nepodařilo odeslat. Zkuste to prosím znovu.",
-    "chyba.stitek_neznamy": "Tento štítek v evidenci není."
+    "chyba.stitek_neznamy": "Tento štítek v evidenci není.",
+    "chyba.limit_zkusebni": "Ve zkušebním období odejde nejvýš 10 připomínek denně. Další pošlete zítra.",
+    "chyba.limit_produktu": "Odesílání připomínek je dnes vytížené. Zkuste to prosím zítra.",
+    "chyba.odkaz_neplatny": "Odkaz pro odhlášení není platný.",
+
+    "odhlaseni.titulek": "Odhlásit připomínky servisu",
+    "odhlaseni.veta": "Na tuto adresu už nepřijde žádná připomínka servisu odeslaná přes Gatelog.",
+    "odhlaseni.akce": "Odhlásit připomínky",
+    "odhlaseni.hotovo": "Hotovo. Připomínky servisu na tuto adresu už nepřijdou.",
+    "odhlaseni.neplatny": "Odkaz pro odhlášení není platný.",
+    "odhlaseni.chyba": "Odhlášení se nepodařilo. Zkuste to prosím znovu."
   },
   "en": {
     "menu.hlavni": "Main menu",
@@ -371,6 +382,7 @@ SimteGen.slovnik({
     "pripominky.odeslat_n": {"one": "Send {n} reminder", "other": "Send {n} reminders"},
     "pripominky.odeslano": {"one": "{n} reminder sent", "other": "{n} reminders sent"},
     "pripominky.odesilam": "Sending reminders…",
+    "pripominky.odhlaseno": "A client unsubscribed, so we turned their reminders off ({pocet}).",
     "pripominky.nic": "Every client with an e-mail has been reminded.",
     "pripominky.bez_emailu": "No e-mail: {pocet} — give them a call.",
     "pripominky.vyplnit_firmu": "Fill in company details",
@@ -528,7 +540,7 @@ SimteGen.slovnik({
     "ucet.firma": "Company",
     "ucet.firma_nazev": "Company name",
     "ucet.firma_telefon": "Phone",
-    "ucet.firma_email": "E-mail for client replies",
+    "ucet.firma_email": "E-mail on the label and report",
     "ucet.firma_ulozit": "Save company details",
     "ucet.firma_ulozeno": "Company details saved",
     "ucet.firma_chyba": "Company details could not be saved. Please try again.",
@@ -610,6 +622,16 @@ SimteGen.slovnik({
     "chyba.ulozeni": "Saving did not work. Please try again.",
     "chyba.pripominky_nejdou": "Sending reminders is not working right now. Please try later.",
     "chyba.pripominky_neodeslany": "The reminders could not be sent. Please try again.",
-    "chyba.stitek_neznamy": "This label is not in any service log."
+    "chyba.stitek_neznamy": "This label is not in any service log.",
+    "chyba.limit_zkusebni": "During the trial, at most 10 reminders go out a day. Send the rest tomorrow.",
+    "chyba.limit_produktu": "Reminder sending is at capacity today. Please try again tomorrow.",
+    "chyba.odkaz_neplatny": "This unsubscribe link is not valid.",
+
+    "odhlaseni.titulek": "Unsubscribe from service reminders",
+    "odhlaseni.veta": "This address will get no more service reminders sent through Gatelog.",
+    "odhlaseni.akce": "Unsubscribe",
+    "odhlaseni.hotovo": "Done. Service reminders will no longer come to this address.",
+    "odhlaseni.neplatny": "This unsubscribe link is not valid.",
+    "odhlaseni.chyba": "Unsubscribing did not work. Please try again."
   }
 });

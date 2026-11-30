@@ -3,24 +3,42 @@
 // The servisák's own tap, never a schedule: every gate due by the end of
 // next month whose client has an e-mail, wants reminders and has not been
 // reminded for this term yet. One e-mail per client (all their due gates in
-// it), in the client's language, from our sender with Reply-To set to the
-// firm — the client answers the firm, not us. Each (gate, term) is written
-// to pripominky_servisu, so a second tap sends nothing.
+// it), in the client's language. Each (gate, term) is written to
+// pripominky_servisu, so a second tap sends nothing.
+//
+// These e-mails go to people who are NOT our customers, from SimteGen's
+// sender — so the abuse limits are part of the feature (security review,
+// build 1): anyone can open a trial account and type in any addresses.
+//   - per account and day: 10 e-mails in the trial, 100 when paid;
+//   - per product and day: 200 from all trial accounts together, 1000 in all
+//     (vLimitu in D1, like the login limits — not a counter in memory);
+//   - the firm's name, the gate's label and address are stripped of links,
+//     e-mail addresses, domains and line breaks before they enter the mail;
+//   - Reply-To is the account's own e-mail, the one it signs in with (proven
+//     by the login link) — never an address typed into a form;
+//   - every mail carries an opt-out link to OUR page (List-Unsubscribe too);
+//     an address that opted out (odhlasene_adresy, a digest) gets nothing
+//     from any account, and the client is switched to "no reminders".
 //
 // vrata_ids narrows it to those gates. Development mode (VYVOJ), the demo
 // account and the invented example.cz/.com addresses of the sample data are
 // recorded as sent without any e-mail leaving.
 //
-// → {odeslano: e-mails, vrat: gates, preskoceno: gates without e-mail or
-//    with reminders off, zbyva_dnes: e-mails left today, vyvoj?: true}
+// → {odeslano: e-mails, vrat: gates, preskoceno, odhlaseno, zbyva_dnes, vyvoj?}
 
 import { json, ted } from "../../spolecne.js";
 import { vyzadujPredplatne } from "../../predplatne.js";
-import { vyvoj } from "../../ochrana.js";
+import { vLimitu, vyvoj } from "../../ochrana.js";
 import { htmlEmailu, PRILOHA_LOGA } from "../../email_obal.js";
-import { chyba, cisloId, ctiTelo, hraniceTerminu, lzePoslat, SQL_TERMINY } from "../../gatelog.js";
+import {
+  bezOdkazu, chyba, cisloId, ctiTelo, hraniceTerminu, lzePoslat, otiskAdresy, platnyTelefon, SQL_TERMINY,
+} from "../../gatelog.js";
 
 const MAX_EMAILU_DEN = 100;
+const MAX_EMAILU_DEN_ZKUSEBNI = 10;
+const MAX_PRODUKT_DEN = 1000;
+const MAX_PRODUKT_DEN_ZKUSEBNI = 200;
+const DEN_S = 86400;
 const BARVA = "#a84300";
 const BEZ_ODESLANI = /@(?:[\w-]+\.)*example\.(?:cz|com)$|\.invalid$/i;
 const MESICE_EN = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
@@ -32,11 +50,12 @@ function datum(t, jazyk) {
     : `${d.getUTCDate()}. ${d.getUTCMonth() + 1}. ${d.getUTCFullYear()}`;
 }
 
-function zprava(firma, klient, vrata, dnes) {
+function zprava(firma, klient, vrata, dnes, odhlasit) {
   const en = klient.jazyk === "en";
-  const kontakt = firma.telefon || firma.email_odpovedi || "";
   const radky = vrata.map((v) => {
-    const kde = v.adresa ? `${v.oznaceni}, ${v.adresa}` : v.oznaceni;
+    const oznaceni = bezOdkazu(v.oznaceni, 80) || "—";
+    const adresa = bezOdkazu(v.adresa, 200);
+    const kde = adresa ? `${oznaceni}, ${adresa}` : oznaceni;
     const kdy = datum(v.pristi_servis, klient.jazyk);
     if (v.pristi_servis < dnes) return en ? `- ${kde}: overdue (${kdy})` : `- ${kde}: po termínu (${kdy})`;
     return `- ${kde}: ${kdy}`;
@@ -45,16 +64,18 @@ function zprava(firma, klient, vrata, dnes) {
   const text = en
     ? "Hello,\n\nthe regular service inspection of your gates is due:\n" + radky.join("\n") + "\n\n"
       + "A regular inspection keeps your gates safe and reliable. "
-      + (kontakt ? `Reply to this e-mail or call ${kontakt} to book a visit.` : "Reply to this e-mail to book a visit.")
-      + `\n\nKind regards\n${firma.nazev}` + (firma.telefon ? `\n${firma.telefon}` : "")
-      + "\n\nDon't want these reminders? Just tell us in a reply.\n"
+      + `Reply to this e-mail or call ${firma.telefon} to book a visit.`
+      + `\n\nKind regards\n${firma.nazev}\n${firma.telefon}`
+      + `\n\n${firma.nazev} sends this reminder through the Gatelog app. Don't want these reminders? Unsubscribe here:\n`
+      + `${odhlasit}\n`
     : "Dobrý den,\n\nblíží se termín pravidelné servisní prohlídky vašich vrat:\n" + radky.join("\n") + "\n\n"
       + "Pravidelná prohlídka udrží vrata bezpečná a spolehlivá. "
-      + (kontakt ? `Termín si domluvte odpovědí na tento e-mail nebo na telefonu ${kontakt}.`
-        : "Termín si domluvte odpovědí na tento e-mail.")
-      + `\n\nS pozdravem\n${firma.nazev}` + (firma.telefon ? `\n${firma.telefon}` : "")
-      + "\n\nPřipomínky už dostávat nechcete? Napište nám to v odpovědi.\n";
-  const html = htmlEmailu({ predmet: subject, text, produkt: firma.nazev, barva: BARVA, jazyk: en ? "en" : "cs" });
+      + `Termín si domluvte odpovědí na tento e-mail nebo na telefonu ${firma.telefon}.`
+      + `\n\nS pozdravem\n${firma.nazev}\n${firma.telefon}`
+      + `\n\nTuto připomínku vám posílá ${firma.nazev} přes aplikaci Gatelog. Připomínky už nechcete? Odhlaste je zde:\n`
+      + `${odhlasit}\n`;
+  const html = htmlEmailu({ predmet: subject, text, produkt: firma.nazev, barva: BARVA, jazyk: en ? "en" : "cs",
+    odkazy: [odhlasit] });
   return { subject, text, html };
 }
 
@@ -65,11 +86,17 @@ export async function onRequestPost(context) {
   if (stop) return stop;
   const telo = (await ctiTelo(request)) || {};
   const ucet = data.uzivatel.id;
+  const zkusebni = !data.predplatne || data.predplatne.stav !== "aktivni";
 
-  const firma = await env.DB.prepare(
-    "SELECT nazev, telefon, email_odpovedi FROM firma WHERE uzivatel_id = ?"
+  const ulozena = await env.DB.prepare(
+    "SELECT nazev, telefon FROM firma WHERE uzivatel_id = ?"
   ).bind(ucet).first();
-  if (!firma || !firma.nazev || !(firma.telefon || firma.email_odpovedi)) {
+  // Name and phone sign the reminder; both cleaned for a mail to strangers.
+  const firma = {
+    nazev: bezOdkazu(ulozena && ulozena.nazev, 120),
+    telefon: ulozena && platnyTelefon(ulozena.telefon) ? String(ulozena.telefon).trim() : "",
+  };
+  if (!firma.nazev || !firma.telefon) {
     return chyba("firma_chybi", "Nejdřív vyplňte v Účtu název firmy a telefon — podepíší připomínku.", 409);
   }
   const vyvojovy = vyvoj(env) || String(data.uzivatel.email || "").endsWith(".invalid");
@@ -96,33 +123,59 @@ export async function onRequestPost(context) {
     podleKlienta.set(r.klient_id, k);
   }
 
+  // Recipients who opted out — from any firm's reminder — get nothing, and
+  // the client is switched to "no reminders" in this account.
+  let odhlaseno = 0;
+  for (const k of [...podleKlienta.values()]) {
+    k.otisk = await otiskAdresy(k.email);
+    // mimo-uzivatele: odhlášení příjemce platí pro všechny účty, řádek nepatří žádnému účtu
+    const odhlasen = await env.DB.prepare("SELECT 1 AS x FROM odhlasene_adresy WHERE otisk = ?").bind(k.otisk).first();
+    if (!odhlasen) continue;
+    await env.DB.prepare(
+      "UPDATE klienti SET posilat_pripominky = 0 WHERE id = ? AND uzivatel_id = ?"
+    ).bind(k.id, ucet).run();
+    podleKlienta.delete(k.id);
+    odhlaseno += k.vrata.length;
+  }
+
   const nyni = ted();
-  const dnes = Math.floor(nyni / 86400) * 86400;
+  const dnes = Math.floor(nyni / DEN_S) * DEN_S;
   const dnesOdeslano = await env.DB.prepare(
     "SELECT COUNT(DISTINCT klient_id || ':' || odeslano) AS n FROM pripominky_servisu " +
     "WHERE uzivatel_id = ? AND odeslano > ?"
-  ).bind(ucet, nyni - 86400).first();
-  let volno = Math.max(0, MAX_EMAILU_DEN - Number((dnesOdeslano && dnesOdeslano.n) || 0));
+  ).bind(ucet, nyni - DEN_S).first();
+  const maxDen = zkusebni ? MAX_EMAILU_DEN_ZKUSEBNI : MAX_EMAILU_DEN;
+  let volno = Math.max(0, maxDen - Number((dnesOdeslano && dnesOdeslano.n) || 0));
   if (podleKlienta.size && !volno) {
-    return chyba("limit_dne", "Dnes už odešlo 100 připomínek. Další pošlete zítra.", 429);
+    return zkusebni
+      ? chyba("limit_zkusebni", "Ve zkušebním období odejde nejvýš 10 připomínek denně. Další pošlete zítra.", 429)
+      : chyba("limit_dne", "Dnes už odešlo 100 připomínek. Další pošlete zítra.", 429);
   }
 
-  let odeslano = 0, vrat = 0, selhalo = 0;
+  const zaklad = new URL(request.url).origin;
+  let odeslano = 0, vrat = 0, selhalo = 0, plnyProdukt = false;
   for (const k of podleKlienta.values()) {
     if (!volno) break;
     const bezOdeslani = vyvojovy || BEZ_ODESLANI.test(k.email);
     if (!bezOdeslani) {
-      const z = zprava(firma, k, k.vrata, dnes);
-      const odpovedi = firma.email_odpovedi || data.uzivatel.email;
+      // The product's daily ceiling across all accounts (D1, per day).
+      const vProduktu = await vLimitu(env, "pripominky_produkt", "vse", MAX_PRODUKT_DEN, DEN_S);
+      const vZkusebnich = !zkusebni || await vLimitu(env, "pripominky_zkusebni", "vse", MAX_PRODUKT_DEN_ZKUSEBNI, DEN_S);
+      if (!vProduktu || !vZkusebnich) {
+        plnyProdukt = true;
+        break;
+      }
+      const odhlasit = `${zaklad}/odhlaseni?t=${k.otisk}`;
+      const z = zprava(firma, k, k.vrata, dnes, odhlasit);
       let ok = false;
       try {
         const odpoved = await fetch("https://api.resend.com/emails", {
           method: "POST",
           headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            from: env.EMAIL_ODESILATEL, to: [k.email], reply_to: odpovedi,
+            from: env.EMAIL_ODESILATEL, to: [k.email], reply_to: data.uzivatel.email,
             subject: z.subject, text: z.text, html: z.html, attachments: [PRILOHA_LOGA],
-            headers: { "List-Unsubscribe": `<mailto:${odpovedi}>` },
+            headers: { "List-Unsubscribe": `<${odhlasit}>` },
           }),
         });
         ok = odpoved.ok;
@@ -142,8 +195,12 @@ export async function onRequestPost(context) {
     vrat += k.vrata.length;
     volno -= 1;
   }
+  if (plnyProdukt && !odeslano) {
+    return chyba("limit_produktu", "Odesílání připomínek je dnes vytížené. Zkuste to prosím zítra.", 429);
+  }
   if (selhalo && !odeslano) {
     return chyba("pripominky_neodeslany", "Připomínky se nepodařilo odeslat. Zkuste to prosím znovu.", 503);
   }
-  return json({ odeslano, vrat, selhalo, preskoceno, zbyva_dnes: volno, ...(vyvojovy ? { vyvoj: true } : {}) });
+  return json({ odeslano, vrat, selhalo, preskoceno, odhlaseno, zbyva_dnes: volno,
+    ...(vyvojovy ? { vyvoj: true } : {}) });
 }

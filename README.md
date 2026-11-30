@@ -8,10 +8,16 @@ servis vrat a kontakt na firmu, nikdy údaje klienta. Česky i anglicky (jazyk
 zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
 
 - Frontend: `web/index.html` + `web/aplikace.js` (obrazovky podle `#adresy`),
-  `web/stitek.html` + `web/stitek.js` (veřejný štítek), `web/qr.js` (QR kodér bez
+  `web/stitek.html` + `web/stitek.js` (veřejný štítek), `web/odhlaseni.html` +
+  `web/odhlaseni.js` (odhlášení příjemce připomínek), `web/qr.js` (QR kodér bez
   knihoven, načítá se až v detailu vrat), slova v `web/texty.js`.
-- API: `functions/api/{firma,klienti,vrata,servisy,terminy,pripominky,stitek}`,
-  sdílené pomůcky v `gatelog.js`, data v migraci `db/migrace/0007_servisni_kniha.sql`.
+- API: `functions/api/{firma,klienti,vrata,servisy,terminy,pripominky,stitek,odhlaseni-pripominek}`,
+  sdílené pomůcky v `gatelog.js`, data v migracích `db/migrace/0007_servisni_kniha.sql`
+  a `0008_odhlasene_adresy.sql`.
+- Připomínky jdou lidem, kteří nejsou naši zákazníci, proto mají pojistky: 10 e-mailů
+  denně na zkušební účet a 100 na placený, denní strop na celý produkt (D1), bez
+  odkazů a odřádkování v textech od zákazníka, Reply-To jen na ověřený přihlašovací
+  e-mail účtu a odkaz na odhlášení (seznam odhlášených adres platí pro všechny účty).
 - Ukázková data `play/ukazka.json`, akceptační scénáře `uat/scenare.json`,
   nápověda `napoveda.json`.
 

@@ -61,7 +61,8 @@ export async function onRequestGet(context) {
     k_odeslani: { emailu: klienti.size, vrat, klienti: [...klienti.values()].slice(0, 50) },
     bez_emailu: bezEmailu,
     pruvodce: {
-      firma: Boolean(f && f.nazev && (f.telefon || f.email_odpovedi)),
+      // Name and phone sign the reminder (pripominky.js needs both).
+      firma: Boolean(f && f.nazev && f.telefon),
       vrata: Number(vrata.results[0].n) > 0,
       servis: Number(servis.results[0].n) > 0,
     },

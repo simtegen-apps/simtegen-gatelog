@@ -52,6 +52,7 @@ s radou) a úspěšný (toast). Offline nechá poslední obrazovku (`SimteGen.of
 | `vrata` | uzivatel_id, klient_id, oznaceni, druh, adresa, vyrobce_pohonu, model_pohonu, vyrobni_cislo, rok_montaze, interval_mesicu, posledni_servis_pred, pristi_servis, stitek_kod, vytvoreno, smazano | dtto | zpracovatel |
 | `servisy` | uzivatel_id, vrata_id, datum, druh, technik, body (JSON), zavady, vysledek, vytvoreno, smazano | dtto | zpracovatel |
 | `pripominky_servisu` | uzivatel_id, vrata_id, klient_id, termin, odeslano, kanal | do smazání vrat nebo účtu | zpracovatel |
+| `odhlasene_adresy` (migrace 0008) | otisk adresy (SHA-256), uzivatel_id vždy NULL, vytvoreno | 5 let od odhlášení | správce (oprávněný zájem) |
 
 Trvalé odstranění po 30 dnech dělá `uklid()` v `gatelog.js` při zápisu téhož
 účtu (bez plánovače). V prohlížeči jen koncept zápisu servisu (`koncept-servis`).
@@ -70,6 +71,27 @@ SQL filtruje `uzivatel_id`, cizí id vrací 404, chyby nesou `kod`.
   každý (vrata, termín) jen jednou, nejvýš 100 e-mailů denně; ve vývojovém režimu,
   v ukázkovém účtu a pro adresy `@example.cz/.com` se jen zapíše, nic neodejde
 - `GET /api/stitek?k=KOD` — **veřejné, jen čtení** (`verejna_api`), limit dotazů na adresu
+- `GET /api/odhlaseni-pripominek?t=OTISK` — **veřejné**, zapíše otisk adresy příjemce
+  do seznamu odhlášených (volá ho tlačítko na `web/odhlaseni.html`, ne otevření odkazu)
+
+## Ochrana připomínek před zneužitím (bezpečnostní recenze)
+
+Připomínky odcházejí z odesílatele SimteGenu lidem, kteří nejsou naši zákazníci,
+a zkušební účet si založí kdokoli. Proto:
+
+- **Denní stropy:** 10 e-mailů na účet ve zkušebním období, 100 s předplatným;
+  na celý produkt 200 denně ze všech zkušebních účtů a 1000 celkem (`vLimitu` v D1).
+- **Texty od zákazníka bez odkazů:** název firmy, označení a adresa vrat jdou do
+  předmětu i těla e-mailu (a na veřejný štítek) bez URL, e-mailových adres, domén
+  a odřádkování (`bezOdkazu` v `gatelog.js`). Podpis je název a telefon (ověřený tvar).
+- **Reply-To** jen na přihlašovací e-mail účtu (ověřený přihlašovacím odkazem), nikdy
+  na adresu z formuláře. Pole „E-mail na štítku a v protokolu“ do připomínky nejde.
+- **Odhlášení:** každý e-mail má odkaz a hlavičku `List-Unsubscribe` na stránku produktu
+  `/odhlaseni?t=…`. Odhlášená adresa (jen SHA-256 otisk, tabulka `odhlasene_adresy`,
+  5 let) nedostane připomínku od žádného účtu; klientovi se v účtu vypnou připomínky.
+  Endpoint zapisuje přes GET, protože šablona veřejným endpointům produktu jiný zápis
+  nedovolí; zápis jen zastaví připomínky a je omezený na adresu sítě i počet řádků denně.
+- **QR štítek** nese jen označení vrat, kód a firmu — jméno klienta ne.
 
 ## Akceptační scénáře (`uat/scenare.json`)
 

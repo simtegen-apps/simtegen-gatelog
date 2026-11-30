@@ -7,7 +7,7 @@
 // are stored as unix seconds at 12:00 UTC of that day, so no time zone on
 // earth turns "12. 11." into "11. 11.".
 
-import { json, ted } from "./spolecne.js";
+import { json, otisk, ted } from "./spolecne.js";
 
 export const DEN = 86400;
 // Deleted rows can be taken back for 30 days, then they go for good
@@ -51,6 +51,34 @@ export function hraniceTerminu() {
 export function lzePoslat(r) {
   return Boolean(r.email) && Number(r.posilat_pripominky) === 1 && !r.pripomenuto;
 }
+
+// Free text that goes into an e-mail to someone who is not our customer (the
+// reminder's subject, body and signature): one line, no links, no e-mail
+// addresses, no bare domains — a firm name like "Vaše banka: ověřte účet na
+// banka-overeni.cz" must not turn our sender into a phishing channel. Czech
+// legal forms ("s.r.o.") and addresses ("Lipová 12, Brno") stay.
+const ODKAZ_V_TEXTU = new RegExp(
+  "(?:https?://|www\\.)\\S*" +
+  "|\\S+@\\S+" +
+  "|(?<![\\p{L}\\p{N}.-])[\\p{L}\\p{N}-]+(?:\\.[\\p{L}\\p{N}-]+)*\\.\\p{L}{2,24}(?![\\p{L}\\p{N}])(?:/\\S*)?",
+  "giu");
+
+export function bezOdkazu(hodnota, max = 200) {
+  return String(hodnota === undefined || hodnota === null ? "" : hodnota)
+    .replace(/\p{Cc}+/gu, " ")
+    .replace(ODKAZ_V_TEXTU, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+// A reminder recipient's address as a digest: the opt-out list keeps only
+// this, never the address. The same digest is the token in the opt-out link.
+export function otiskAdresy(email) {
+  return otisk("odhlaseni-pripominek|" + String(email || "").trim().toLowerCase());
+}
+
+export const OTISK_ADRESY = /^[0-9a-f]{64}$/;
 
 export function chyba(kod, text, status = 422) {
   return json({ chyba: text, kod }, status);

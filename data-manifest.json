@@ -162,12 +162,12 @@
     },
     {
       "entita": "firma",
-      "ucel": "údaje vaší servisní firmy, které se ukazují na QR štítku vrat a v protokolu a podepisují připomínky klientům",
-      "pole": "odkaz na účet, název firmy, telefon, e-mail pro odpovědi klientů, čas změny",
+      "ucel": "údaje vaší servisní firmy, které se ukazují na QR štítku vrat a v protokolu; název a telefon podepisují připomínky klientům",
+      "pole": "odkaz na účet, název firmy, telefon, e-mail na štítku a v protokolu, čas změny",
       "retence": "do smazání účtu zákazníkem",
       "en": {
-        "ucel": "your service company's details shown on the gate's QR label and in the service report, and signing the reminders to your clients",
-        "pole": "link to the account, company name, phone, e-mail for client replies, time of change",
+        "ucel": "your service company's details shown on the gate's QR label and in the service report; the name and phone sign the reminders to your clients",
+        "pole": "link to the account, company name, phone, e-mail on the label and report, time of change",
         "retence": "until the customer deletes the account"
       },
       "play_typy": [
@@ -253,12 +253,33 @@
       "play_ucely": [
         "funkce"
       ]
+    },
+    {
+      "entita": "odhlasene_adresy",
+      "ucel": "respektovat odhlášení: příjemce, který si připomínky servisu odhlásil, už nedostane žádnou připomínku přes Gatelog od žádné servisní firmy",
+      "pole": "otisk (SHA-256) e-mailové adresy příjemce, nikdy adresa sama; čas odhlášení; nepatří žádnému účtu",
+      "zaklad": "oprávněný zájem — respektovat odhlášení příjemce a chránit ho před nevyžádanými e-maily",
+      "zaklad_cl": "čl. 6/1/f — oprávněný zájem",
+      "subjekty": "příjemci připomínek servisu (klienti zákazníků)",
+      "retence": "5 let od odhlášení",
+      "en": {
+        "ucel": "honouring an unsubscribe: a recipient who unsubscribed from service reminders gets no further reminder through Gatelog from any service company",
+        "pole": "a fingerprint (SHA-256) of the recipient's e-mail address, never the address itself; time of unsubscribing; not linked to any account",
+        "zaklad": "legitimate interest — honouring the recipient's unsubscribe and protecting them from unwanted e-mail",
+        "retence": "5 years from unsubscribing"
+      },
+      "play_typy": [],
+      "play_ucely": []
     }
   ],
   "verejna_api": [
     {
       "soubor": "functions/api/stitek.js",
       "proc": "QR štítek na vratech otevře kdokoli telefonem (klient, správce domu, technik) bez účtu: endpoint jen čte podle náhodného kódu štítku a vrací označení a druh vrat, data servisu a kontakt na servisní firmu — nikdy jméno, adresu ani e-mail klienta; počet dotazů z jedné adresy je omezený"
+    },
+    {
+      "soubor": "functions/api/odhlaseni-pripominek.js",
+      "proc": "příjemce připomínky servisu (klient našeho zákazníka) nemá účet a musí se umět odhlásit; endpoint (GET, volá ho tlačítko na stránce odhlášení, ne otevření odkazu) jen zapíše otisk adresy do seznamu odhlášených — adresu samu nedostane ani neukládá a zápis jen zastaví připomínky; omezeno na adresu sítě za hodinu a na nové řádky za den (D1)"
     }
   ],
   "agregaty": [
@@ -273,8 +294,8 @@
     },
     {
       "nazev": "Resend",
-      "ucel": "odeslání e-mailů k účtu: přihlašovací odkaz, potvrzení objednávky a upozornění na konec zkušebního a předplaceného období a odpovědi na hlášení; a připomínky termínu servisu klientům zákazníka, odeslané na jeho pokyn (e-mail klienta, označení vrat, termín a název a telefon servisní firmy)",
-      "ucel_en": "sending account e-mails: the sign-in link, order confirmations, notices about the end of the trial and of prepaid periods, and answers to reports; and service due-date reminders to the customer's clients, sent on the customer's instruction (the client's e-mail, the gate label, the due date and the service company's name and phone)",
+      "ucel": "odeslání e-mailů k účtu: přihlašovací odkaz, potvrzení objednávky a upozornění na konec zkušebního a předplaceného období a odpovědi na hlášení; a připomínky termínu servisu klientům zákazníka, odeslané na jeho pokyn (e-mail klienta, označení vrat, termín, název a telefon servisní firmy, e-mail zákazníka pro odpověď a odkaz na odhlášení)",
+      "ucel_en": "sending account e-mails: the sign-in link, order confirmations, notices about the end of the trial and of prepaid periods, and answers to reports; and service due-date reminders to the customer's clients, sent on the customer's instruction (the client's e-mail, the gate label, the due date, the service company's name and phone, the customer's e-mail for replies and an unsubscribe link)",
       "domena": "api.resend.com",
       "dpa": "https://resend.com/legal/dpa"
     },

@@ -13,7 +13,7 @@
 import { json } from "../../spolecne.js";
 import { stavPredplatneho } from "../../predplatne.js";
 import { adresaKlienta, vLimitu } from "../../ochrana.js";
-import { chyba, KOD_STITKU } from "../../gatelog.js";
+import { bezOdkazu, chyba, KOD_STITKU } from "../../gatelog.js";
 
 const LIMIT_IP = 120;
 const BEZ_CACHE = { "Cache-Control": "no-store" };
@@ -39,8 +39,10 @@ export async function onRequestGet(context) {
   const firma = await env.DB.prepare(
     "SELECT nazev, telefon, email_odpovedi FROM firma WHERE uzivatel_id = ?"
   ).bind(v.uzivatel_id).first();
+  // Public page on our domain: the firm's free text without links (bezOdkazu),
+  // like in the reminder e-mail.
   const kontakt = {
-    nazev: (firma && firma.nazev) || null,
+    nazev: (firma && bezOdkazu(firma.nazev, 120)) || null,
     telefon: (firma && firma.telefon) || null,
     email: (firma && firma.email_odpovedi) || null,
   };
@@ -56,7 +58,7 @@ export async function onRequestGet(context) {
   return json({
     firma: kontakt,
     vrata: {
-      oznaceni: v.oznaceni,
+      oznaceni: bezOdkazu(v.oznaceni, 80),
       druh: v.druh,
       posledni_servis: posledni ? posledni.datum : (v.posledni_servis_pred || null),
       vysledek: posledni ? posledni.vysledek : null,
