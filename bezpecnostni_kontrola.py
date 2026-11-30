@@ -64,6 +64,10 @@ VEREJNA_API_SABLONY = {"functions/api/prihlaseni.js", "functions/api/overeni.js"
                        # Vyzkoušet ukázku (module play, SimteGen): a throwaway
                        # demo account — the reviewer and the visitor have none.
                        "functions/api/ukazka.js",
+                       # The AI gateway's relay (module ai, SimteGen): the mini PC's
+                       # signed order passes through unchanged — the gateway
+                       # verifies the signature; nothing is stored here.
+                       "functions/api/ai-stav.js",
                        # Where customers come from: wraps /api/* after the
                        # product's own handler, never answers by itself.
                        "functions/api/_middleware.js"}
@@ -1056,6 +1060,46 @@ def _zkontroluj_tajemstvi(root: Path) -> list[str]:
     return chyby
 
 
+# AI only through the firm's AI gateway (SimteGen's AI module: ai.js →
+# service binding). A product that reaches a model provider itself would
+# need a key in the product (stealable from a public repo or a leaked
+# secret), would bypass the caps, the output schema and the EU-only choice
+# of providers, and would send customers' text somewhere the privacy policy
+# does not name. So any provider address, SDK or the Workers AI binding in
+# product code is a finding, declared in the manifest or not. Built from
+# pieces so this file does not trip its own scan.
+_AI_MIMO_BRANU = [
+    ("adresa poskytovatele AI", re.compile(r"(?i)\b(?:" + "|".join([
+        r"api\.anthrop" + r"ic\.com", r"bedrock" + r"(?:-runtime|-agent-runtime)?\.[a-z0-9-]+\.amazonaws\.com",
+        r"api\.mist" + r"ral\.ai", r"api\.open" + r"ai\.com", r"[a-z0-9-]+\.open" + r"ai\.azure\.com",
+        r"generativelanguage" + r"\.googleapis\.com", r"[a-z0-9-]*-?aiplatform" + r"\.googleapis\.com",
+        r"api\.coh" + r"ere\.(?:ai|com)", r"api\.gr" + r"oq\.com", r"open" + r"router\.ai",
+        r"api\.toget" + r"her\.(?:xyz|ai)", r"api\.deep" + r"seek\.com", r"api\.x" + r"\.ai",
+        r"api\.perplex" + r"ity\.ai", r"(?:api-inference|router)\.hugging" + r"face\.co",
+        r"gateway\.ai\.cloud" + r"flare\.com", r"api\.repli" + r"cate\.com"]) + r")")),
+    ("knihovna poskytovatele AI", re.compile(
+        r"""(?:from\s*|require\s*\(\s*|import\s*\(\s*|["'])(?:@anthrop""" + r"""ic-ai/|@mist""" + r"""ralai/|@google/(?:generative-ai|gen""" + r"""ai)\b|open""" + r"""ai["'/])""")),
+    ("Workers AI", re.compile(r"\benv\s*\.\s*AI\s*\.\s*run\s*\(|^\s*\[\s*ai\s*\]\s*$|[\"']@c" + r"f/[a-z0-9-]+/", re.M)),
+]
+_AI_PRIPONY = {".js", ".mjs", ".cjs", ".ts", ".html", ".htm", ".toml", ".sablona", ".json"}
+
+
+def _zkontroluj_ai(root: Path) -> list[str]:
+    chyby: list[str] = []
+    for path in sorted(root.rglob("*")):
+        if not path.is_file() or path.suffix.lower() not in _AI_PRIPONY:
+            continue
+        if set(path.relative_to(root).parts) & _PRESKOCIT_ADRESARE or path.name == Path(__file__).name:
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for nazev, vzor in _AI_MIMO_BRANU:
+            m = vzor.search(text)
+            if m:
+                chyby.append(f"{_rel(root, path)}:{_radek(text, m.start())}: {nazev} — AI smí produkt volat jen "
+                             "přes AI bránu firmy (SimteGen.ai, modul AI), nikdy poskytovatele napřímo.")
+    return chyby
+
+
 def zkontroluj_vse(root: Path | None = None, manifest: dict | None = None,
                   preskocit: set[Path] | None = None) -> tuple[list[str], list[str]]:
     """(chyby, upozornění). Upozornění = every honoured mimo-uzivatele
@@ -1069,7 +1113,8 @@ def zkontroluj_vse(root: Path | None = None, manifest: dict | None = None,
     sql_chyby, vyjimky = _zkontroluj_sql(root)
     chyby = (_zkontroluj_pristup(root, manifest) + sql_chyby
              + _zkontroluj_web(root, preskocit) + _zkontroluj_hlavicky(root)
-             + _zkontroluj_hlaseni(root) + _zkontroluj_tajemstvi(root) + _zkontroluj_importy(root))
+             + _zkontroluj_hlaseni(root) + _zkontroluj_tajemstvi(root) + _zkontroluj_importy(root)
+             + _zkontroluj_ai(root))
     upozorneni = ([f"výjimky z filtru uzivatel_id (mimo-uzivatele): {len(vyjimky)}"] + vyjimky) if vyjimky else []
     return chyby, upozorneni
 

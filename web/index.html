@@ -3,35 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="application-name" content="Produkt SimteGen">
+  <meta name="application-name" content="Gatelog">
   <meta name="simtegen-verze" content="1.0">
-  <title>Produkt SimteGen</title>
+  <meta name="simtegen-jazyky" content="cs en">
+  <title>Gatelog — servisní kniha vrat a bran</title>
   <link rel="stylesheet" href="styl.css">
   <link rel="stylesheet" href="produkt.css">
   <!-- SEO: GENEROVÁNO z data-manifest.json (vykresli_seo.py) — needituj ručně -->
+  <meta name="description" content="Servisní kniha vrat a bran pro servisní firmy: evidence vrat, protokol prohlídky, QR štítek na vratech a připomínky ročního servisu klientům.">
+  <link rel="canonical" href="https://simtegen-gatelog.pages.dev/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="cs_CZ">
+  <meta property="og:title" content="Gatelog">
+  <meta property="og:description" content="Servisní kniha vrat a bran pro servisní firmy: evidence vrat, protokol prohlídky, QR štítek na vratech a připomínky ročního servisu klientům.">
+  <meta property="og:url" content="https://simtegen-gatelog.pages.dev/">
   <meta name="twitter:card" content="summary">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Gatelog","description":"Servisní kniha vrat a bran pro servisní firmy: evidence vrat, protokol prohlídky, QR štítek na vratech a připomínky ročního servisu klientům.","url":"https://simtegen-gatelog.pages.dev/","inLanguage":"cs","operatingSystem":"Web","provider":{"@type":"Organization","name":"SimteGen, s.r.o.","identifier":{"@type":"PropertyValue","propertyID":"IČO","value":"13980351"},"address":"Korunní 2569/108, Vinohrady, 101 00 Praha 10","email":"support@simtegen.com"}}</script>
   <!-- /SEO -->
 </head>
 <body>
   <script src="simtegen.js"></script>
+  <script src="texty.js"></script>
   <div class="appka">
-    <nav class="navigace" id="navigace" aria-label="Hlavní menu" hidden>
+    <nav class="navigace" id="navigace" aria-label="Hlavní menu" data-t-aria-label="menu.hlavni" hidden>
       <a class="znacka" href="/" aria-label="SimteGen"><span class="znacka-ctverec"></span><span class="znacka-slovo">SimteGen</span></a>
-      <a href="#prehled" aria-current="page">
-        <svg aria-hidden="true"><use href="ikony.svg#prehled"/></svg>Přehled</a>
-      <a href="#ucet">
+      <a href="#terminy" data-sekce="terminy" aria-current="page" data-t="menu.terminy">
+        <svg aria-hidden="true"><use href="ikony.svg#kalendar"/></svg>Termíny</a>
+      <a href="#vrata" data-sekce="vrata" data-t="menu.vrata">
+        <svg aria-hidden="true"><use href="ikony.svg#seznam"/></svg>Vrata</a>
+      <a href="#ucet" data-sekce="ucet" data-t="menu.ucet">
         <svg aria-hidden="true"><use href="ikony.svg#ucet"/></svg>Účet</a>
       <span class="mezera"></span>
-      <button type="button" class="nahlasit-chybu">
+      <button type="button" class="nahlasit-chybu" data-t="nahlasit">
         <svg aria-hidden="true"><use href="ikony.svg#nahlasit-chybu"/></svg>Nahlásit chybu</button>
       <span class="verze">V 1.0</span>
     </nav>
 
     <header class="hlavicka">
-      <h1>Produkt SimteGen</h1>
-      <button type="button" class="nahlasit-chybu jen-telefon" aria-label="Nahlásit chybu">
+      <h1>Gatelog</h1>
+      <button type="button" class="nahlasit-chybu jen-telefon" aria-label="Nahlásit chybu" data-t-aria-label="nahlasit">
         <svg aria-hidden="true"><use href="ikony.svg#nahlasit-chybu"/></svg>
       </button>
     </header>
@@ -42,379 +52,519 @@
         <div class="kostra" style="height: 2.5rem; width: 60%"></div>
       </section>
 
-      <!-- Úvod = přihlašovací obrazovka: cizí návštěvník sem přijde z odkazu a
-           musí za 10 sekund pochopit, co produkt dělá, co stojí a že to může
-           30 dní zkoušet zdarma. Stavitel nahradí texty produktem; ceník bere
-           ze SCHVÁLENÉ ceny (window.CENIK), bez ní zůstane „ceník sdělí
-           provozovatel“. Zobrazení se počítá anonymně (/api/navsteva). -->
-      <section id="obrazovka-prihlaseni" class="obrazovka">
+      <!-- Úvod = přihlášení. Sem vedou odkazy z propagace (utm zapisuje šablona),
+           zobrazení se počítá anonymně (/api/navsteva). -->
+      <section id="obrazovka-prihlaseni" class="obrazovka" data-navsteva="/api/navsteva">
         <div class="dva-sloupce">
           <div class="sloupec">
-            <span class="stitek">Co to je</span>
-            <h2 id="uvod-titulek" class="titulek-velky">Produkt SimteGen</h2>
-            <p id="uvod-podtitulek">Jedna věta, co produkt dělá a pro koho — stavitel ji napíše
-            podle kontraktu kandidáta.</p>
-            <ol id="uvod-prinosy" class="seznam">
-              <li class="radek"><span class="poradi">01</span><span class="hlavni"><strong>Co zákazník ušetří nebo získá</strong></span></li>
-              <li class="radek"><span class="poradi">02</span><span class="hlavni"><strong>Proč se to vyplatí platit i podruhé</strong></span></li>
-              <li class="radek"><span class="poradi">03</span><span class="hlavni"><strong>Co je jinak než papír nebo tabulka</strong></span></li>
-            </ol>
+            <h2 class="titulek-velky" data-t="uvod.titulek">Servisní kniha vrat a bran</h2>
+            <p data-t="uvod.veta">Evidence vrat, termíny prohlídek a připomínky klientům na jednom místě.</p>
+            <svg class="uvod-obrazek" viewBox="0 0 320 180" width="100%" height="180" role="img"
+                 aria-label="Sekční vrata s QR štítkem" data-t-aria-label="uvod.obrazek"
+                 fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M30 170V30h200v140"/>
+              <path d="M44 170V44h172v126"/>
+              <path d="M44 76h172M44 108h172M44 140h172"/>
+              <path d="M20 170h220"/>
+              <rect x="40" y="14" width="22" height="10"/>
+              <g style="color: var(--barva-produktu)">
+                <path d="M51 14V8"/>
+                <rect x="252" y="62" width="52" height="52"/>
+              </g>
+              <path d="M258 68h12v12h-12zM286 68h12v12h-12zM258 96h12v12h-12z"/>
+              <path d="M276 88h4v4h-4zM286 98h4v4h-4zM292 90h6v4h-6zM276 100h6v8h-6z"/>
+              <path d="M240 88h12" stroke-dasharray="3 3"/>
+            </svg>
+            <ul class="seznam">
+              <li class="radek"><span class="ukazatel"></span><span class="hlavni"><strong data-t="uvod.prednost1">Termíny prohlídek hlídá za vás</strong></span></li>
+              <li class="radek"><span class="ukazatel"></span><span class="hlavni"><strong data-t="uvod.prednost2">Připomínka klientům jedním klepnutím</strong></span></li>
+              <li class="radek"><span class="ukazatel"></span><span class="hlavni"><strong data-t="uvod.prednost3">QR štítek vede klienta zpět k vám</strong></span></li>
+            </ul>
             <div class="karta vykres">
-              <span class="stitek">Cena</span>
-              <strong id="uvod-cena" class="titulek-cena">Ceník sdělí provozovatel.</strong>
-              <p>Prvních 30 dní zdarma, bez karty, bez závazku.</p>
+              <strong class="titulek-cena"><span data-cena="mesic" data-t="uvod.cena_neni">Ceník sdělí provozovatel.</span> <span data-cena-jednotka="mesic"></span></strong>
+              <p data-t="uvod.zkusebni">Prvních 30 dní zdarma, bez karty a bez závazku.</p>
             </div>
           </div>
           <div class="sloupec">
-            <div class="sekce-titulek"><span>Vyzkoušet zdarma nebo se přihlásit</span></div>
-            <p>Zadejte svůj e-mail — pošleme vám jednorázový přihlašovací odkaz.
-            Žádné heslo nepotřebujete.</p>
-            <div class="pole">
-              <label for="email">E-mail</label>
-              <input id="email" type="email" autocomplete="email" inputmode="email" placeholder="vas@email.cz">
-            </div>
-            <button id="poslat-odkaz" class="tlacitko plne">Poslat přihlašovací odkaz</button>
-            <div id="prihlaseni-zprava" class="zprava" aria-live="polite"></div>
-            <!-- Ukázka bez přihlášení (modul aplikace): vlastní dočasný účet
-                 s ukázkovými daty na 24 hodin. Viditelné, jen když produkt
-                 ukázku má (web/play.js); kontrolor Googlu se jinak nepřihlásí. -->
-            <button type="button" class="tlacitko vedlejsi" data-ukazka>Vyzkoušet ukázku</button>
+            <h2 data-t="uvod.prihlaseni">Vyzkoušet zdarma nebo se přihlásit</h2>
+            <form id="form-prihlaseni" data-formular>
+              <div class="pole">
+                <label for="email" data-t="uvod.email">E-mail</label>
+                <input id="email" name="email" type="email" required autocomplete="email" inputmode="email"
+                       placeholder="vas@email.cz" data-t-placeholder="uvod.email_priklad">
+              </div>
+              <div class="zprava" id="prihlaseni-zprava" aria-live="polite"></div>
+              <button type="submit" id="poslat-odkaz" class="tlacitko plne" data-t="uvod.poslat">Poslat přihlašovací odkaz</button>
+            </form>
           </div>
         </div>
       </section>
 
-      <section id="obrazovka-aplikace" class="obrazovka">
-        <div class="mrizka">
-          <div class="sloupec s7" id="prehled">
-            <div class="sekce-titulek"><span>Přehled</span></div>
-            <div class="prazdno">
-              <svg class="ikona-velka" aria-hidden="true"><use href="ikony.svg#seznam"/></svg>
-              <h2>Zárodek ze šablony</h2>
-              <!-- Přehled (číslo, na kterém záleží, seznam s „Vše →“), nebo nástroj
-                   s výkresem přes celou plochu. Přihlášení, účet a zásady zůstávají. -->
-              <p>Stavitel tuhle sekci nahradí skutečným nástrojem.</p>
-              <!-- Průvodce prvním spuštěním (DESIGN.md, První přihlášení): tři kroky
-                   z oboru produktu, každý s jedním tlačítkem; které jsou hotové,
-                   řekne produkt ze svých dat přes SimteGen.pruvodce(el, hotove). -->
-              <ol class="pruvodce" data-pruvodce>
-                <li data-krok="nastaveni" aria-current="step">Vyplňte název své dílny<button type="button" class="tlacitko">Vyplnit</button></li>
-                <li data-krok="prvni">Založte první záznam<button type="button" class="tlacitko">Založit</button></li>
-                <li data-krok="vysledek">Podívejte se na výsledek<button type="button" class="tlacitko">Otevřít</button></li>
-              </ol>
-              <!-- Prázdný stav nového účtu: jedna věta, co sem patří, hlavní akce
-                   a ukázková data z play/ukazka.json. Tlačítko obsluhuje simtegen.js
-                   (nahraje, pruhem pak jedním klepnutím odstraní) a ukáže se jen,
-                   když produkt ukázková data má. -->
-              <button type="button" class="tlacitko vedlejsi" data-ukazkova-data>Naplnit ukázkovými daty</button>
+      <!-- Termíny: hlavní obrazovka. Komu teď připomenout servis. -->
+      <section id="obrazovka-terminy" class="obrazovka">
+        <h2 id="terminy-nadpis" tabindex="-1" data-t="terminy.titulek">Termíny</h2>
+        <div id="terminy-nacitani">
+          <div class="kostra" style="height: 4.5rem; width: 30%"></div>
+          <div class="kostra" style="height: 3.5rem"></div>
+          <div class="kostra" style="height: 3.5rem"></div>
+          <div class="kostra" style="height: 3.5rem"></div>
+        </div>
+        <div id="terminy-chyba" class="hlaska chyba" role="alert" hidden></div>
+
+        <div id="terminy-prazdne" class="prazdno" hidden>
+          <svg class="ikona-velka" aria-hidden="true"><use href="ikony.svg#kalendar"/></svg>
+          <h3 data-t="terminy.prazdne">Tady uvidíte, komu připomenout servis.</h3>
+          <ol class="pruvodce" data-pruvodce>
+            <li data-krok="firma" aria-current="step"><span data-t="pruvodce.firma">Vyplňte název firmy a telefon</span><button type="button" class="tlacitko" data-akce="firma" data-t="pruvodce.firma_akce">Vyplnit</button></li>
+            <li data-krok="vrata"><span data-t="pruvodce.vrata">Přidejte první vrata</span><button type="button" class="tlacitko" data-akce="pridat-vrata" data-t="pruvodce.vrata_akce">Přidat</button></li>
+            <li data-krok="servis"><span data-t="pruvodce.servis">Zapište první servis</span><button type="button" class="tlacitko" data-akce="zapsat" data-t="pruvodce.servis_akce">Zapsat</button></li>
+          </ol>
+          <button type="button" class="tlacitko vedlejsi" data-ukazkova-data data-t="ukazka.naplnit">Naplnit ukázkovými daty</button>
+        </div>
+
+        <div id="terminy-obsah" class="mrizka" hidden>
+          <div class="sloupec s8">
+            <section class="sloupec" id="sekce-po">
+              <div class="sekce-titulek"><span data-t="terminy.po">Po termínu</span><a href="#terminy" data-vse="po" data-t="vse">Vše →</a></div>
+              <ul class="seznam jen-telefon" id="seznam-po"></ul>
+              <div class="tabulka-obal jen-siroke"><table class="tabulka"><thead><tr>
+                <th scope="col" data-t="terminy.sl_klient">Klient</th><th scope="col" data-t="terminy.sl_vrata">Vrata</th>
+                <th scope="col" data-t="terminy.sl_termin">Termín</th><th scope="col" data-t="terminy.sl_stav">Stav</th>
+              </tr></thead><tbody id="tabulka-po"></tbody></table></div>
+            </section>
+            <section class="sloupec" id="sekce-tento">
+              <div class="sekce-titulek"><span data-t="terminy.tento">Tento měsíc</span><a href="#terminy" data-vse="tento" data-t="vse">Vše →</a></div>
+              <ul class="seznam jen-telefon" id="seznam-tento"></ul>
+              <div class="tabulka-obal jen-siroke"><table class="tabulka"><thead><tr>
+                <th scope="col" data-t="terminy.sl_klient">Klient</th><th scope="col" data-t="terminy.sl_vrata">Vrata</th>
+                <th scope="col" data-t="terminy.sl_termin">Termín</th><th scope="col" data-t="terminy.sl_stav">Stav</th>
+              </tr></thead><tbody id="tabulka-tento"></tbody></table></div>
+            </section>
+            <section class="sloupec" id="sekce-pristi">
+              <div class="sekce-titulek"><span data-t="terminy.pristi">Příští měsíc</span><a href="#terminy" data-vse="pristi" data-t="vse">Vše →</a></div>
+              <ul class="seznam jen-telefon" id="seznam-pristi"></ul>
+              <div class="tabulka-obal jen-siroke"><table class="tabulka"><thead><tr>
+                <th scope="col" data-t="terminy.sl_klient">Klient</th><th scope="col" data-t="terminy.sl_vrata">Vrata</th>
+                <th scope="col" data-t="terminy.sl_termin">Termín</th><th scope="col" data-t="terminy.sl_stav">Stav</th>
+              </tr></thead><tbody id="tabulka-pristi"></tbody></table></div>
+            </section>
+            <div id="terminy-zadne" class="prazdno" hidden>
+              <svg class="ikona-velka" aria-hidden="true"><use href="ikony.svg#hotovo"/></svg>
+              <h3 data-t="terminy.zadne">Tento ani příští měsíc nemá žádná vrata termín.</h3>
+              <a class="tlacitko vedlejsi" href="#vrata" data-t="terminy.na_vrata">Vrata →</a>
             </div>
           </div>
+          <div class="sloupec s4">
+            <div class="cislo-radek">
+              <span class="cislo-obri" id="terminy-cislo">0</span>
+              <span class="stitek" id="terminy-cislo-popis"></span>
+            </div>
+            <div class="lista-dole">
+              <button type="button" class="tlacitko" id="odeslat-pripominky" data-t="pripominky.odeslat">Odeslat připomínky</button>
+            </div>
+            <div class="sekce-titulek"><span data-t="terminy.odeslane">Odeslané připomínky</span></div>
+            <ul class="seznam" id="denik-pripominek"></ul>
+          </div>
+        </div>
+      </section>
 
-          <div class="sloupec s5" id="ucet">
-            <div class="sekce-titulek"><span>Účet</span></div>
-            <div class="karta">
-              <span class="stitek">Přihlášeni jako</span>
-              <strong id="ucet-email"></strong>
+      <!-- Vrata: seznam podle klientů; na tabletu a notebooku vpravo výzva k výběru. -->
+      <section id="obrazovka-vrata" class="obrazovka">
+        <div class="mrizka">
+          <div class="sloupec s5">
+            <h2 id="vrata-nadpis" tabindex="-1" data-t="vrata.titulek">Vrata</h2>
+            <div class="pole">
+              <label for="hledat" data-t="vrata.hledat">Hledat</label>
+              <input id="hledat" type="search" autocomplete="off" placeholder="Klient, adresa, označení, pohon"
+                     data-t-placeholder="vrata.hledat_priklad">
             </div>
-            <!-- Předplatné: tři stavy z /api/ja (zkusebni / aktivni / vyprselo).
-                 Ve stavu vyprselo stavitel produktové obrazovky zablokuje; účet,
-                 export a smazání zůstávají dostupné vždy — práva nevyprší. -->
-            <div class="karta" id="predplatne-karta" hidden>
-              <span class="stitek">Předplatné</span>
-              <p id="predplatne-text" class="zprava"></p>
-              <!-- V aplikaci z Google Play sem web/play.js vloží nákup přes Google
-                   Play; v prohlížeči zůstane prázdné. -->
-              <div data-predplatne-play></div>
+            <div id="vrata-nacitani">
+              <div class="kostra" style="height: 3.5rem"></div>
+              <div class="kostra" style="height: 3.5rem"></div>
+              <div class="kostra" style="height: 3.5rem"></div>
+              <div class="kostra" style="height: 3.5rem"></div>
+              <div class="kostra" style="height: 3.5rem"></div>
             </div>
-            <!-- Objednávka předplatného (obchodní podmínky čl. 3 a 4): rozsah, délka
-                 a cena jsou vidět PŘED tlačítkem, tlačítko nese zákonný nápis,
-                 spotřebitel dává souhlas se zahájením před 14denní lhůtou zvlášť.
-                 Ceník doplní stavitel ze schválené ceny (cenotvorba); bez ní
-                 zůstává text „ceník sdělí provozovatel“.
-                 data-objednavka: v aplikaci z Google Play se fakturační objednávka
-                 nesmí ukázat (Payments policy) — styl.css ji tam skryje. -->
-            <div class="karta vykres" id="objednavka-karta" data-objednavka hidden>
-              <span class="stitek">Objednat předplatné</span>
-              <p id="objednavka-cenik">Ceník sdělí provozovatel před objednáním.</p>
+            <div id="vrata-chyba" class="hlaska chyba" role="alert" hidden></div>
+            <div id="vrata-prazdne" class="prazdno" hidden>
+              <svg class="ikona-velka" aria-hidden="true"><use href="ikony.svg#seznam"/></svg>
+              <h3 data-t="vrata.prazdne">Zatím tu nejsou žádná vrata.</h3>
+              <button type="button" class="tlacitko" data-akce="pridat-vrata" data-t="vrata.pridat">Přidat vrata</button>
+              <button type="button" class="tlacitko vedlejsi" data-ukazkova-data data-t="ukazka.naplnit">Naplnit ukázkovými daty</button>
+            </div>
+            <div id="vrata-nic" class="hlaska" hidden data-t="vrata.nic">Nic neodpovídá hledání.</div>
+            <div id="vrata-seznam" class="sloupec"></div>
+            <div class="lista-dole" id="vrata-lista" hidden>
+              <button type="button" class="tlacitko" data-akce="pridat-vrata" data-t="vrata.pridat">Přidat vrata</button>
+            </div>
+          </div>
+          <div class="sloupec s7 jen-siroke">
+            <div class="prazdno">
+              <svg class="ikona-velka" aria-hidden="true"><use href="ikony.svg#dalsi"/></svg>
+              <h3 data-t="vrata.vyberte">Vyberte vrata ze seznamu.</h3>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Detail vrat: na telefonu samostatně se Zpět, na tabletu a notebooku se
+           seznamem vlevo (master-detail bez přechodu). -->
+      <section id="obrazovka-detail" class="obrazovka">
+        <div class="mrizka">
+          <div class="sloupec s5 jen-siroke">
+            <div class="sekce-titulek"><span data-t="vrata.titulek">Vrata</span><a href="#vrata" data-akce="pridat-vrata" data-t="vrata.pridat_kratce">Přidat</a></div>
+            <div id="detail-seznam" class="sloupec"></div>
+          </div>
+          <div class="sloupec s7">
+            <a class="zpet jen-telefon" href="#vrata" data-t="detail.zpet">Vrata</a>
+            <div id="detail-nacitani">
+              <div class="kostra" style="height: 2.5rem; width: 60%"></div>
+              <div class="kostra" style="height: 4rem"></div>
+              <div class="kostra" style="height: 8rem"></div>
+            </div>
+            <div id="detail-chyba" hidden>
+              <div class="hlaska chyba" role="alert" id="detail-chyba-text"></div>
+              <a class="tlacitko vedlejsi" href="#vrata" data-t="detail.na_vrata">Zpět na vrata</a>
+            </div>
+            <div id="detail-obsah" class="sloupec" hidden>
+              <div class="radka mezi">
+                <h2 id="detail-nazev" tabindex="-1"></h2>
+                <button type="button" class="tlacitko ikona" id="detail-upravit" aria-label="Upravit vrata" data-t-aria-label="detail.upravit">
+                  <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#upravit"/></svg>
+                </button>
+              </div>
+              <div class="popisek" id="detail-podnadpis"></div>
+              <div class="popisek" id="detail-pohon"></div>
+
+              <div class="sekce-titulek"><span data-t="detail.pristi">Příští servis</span></div>
+              <div class="radek">
+                <span class="hlavni"><strong id="detail-pristi"></strong><span id="detail-interval"></span></span>
+                <span class="vpravo" id="detail-vysledek"></span>
+              </div>
+
+              <div class="sekce-titulek"><span data-t="detail.historie">Historie servisů</span></div>
+              <ul class="seznam" id="detail-historie"></ul>
+              <div id="detail-bez-historie" class="popisek" hidden data-t="detail.bez_historie">Zatím žádný servis.</div>
+
+              <div class="sekce-titulek"><span data-t="detail.stitek">QR štítek</span><a id="detail-nahled" href="/stitek" target="_blank" rel="noopener" data-t="detail.nahled">Náhled štítku</a></div>
+              <div id="stitek-tisk" class="karta vykres">
+                <div class="radka mezi"><strong data-t="stitek.servisni_kniha">Servisní kniha vrat</strong><span class="kod" id="stitek-kod"></span></div>
+                <div id="stitek-qr" class="radka"></div>
+                <strong id="stitek-oznaceni"></strong>
+                <span class="popisek" id="stitek-firma"></span>
+                <span class="popisek" data-t="stitek.vyzva">Naskenujte telefonem: servisní historie a kontakt na servis</span>
+              </div>
+              <button type="button" class="tlacitko vedlejsi" data-tisk="#stitek-tisk" data-t="detail.tisk_stitku">
+                <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#tisk"/></svg>Vytisknout štítek</button>
+
+              <div class="lista-dole">
+                <button type="button" class="tlacitko" id="detail-zapsat" data-t="detail.zapsat">Zapsat servis</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Zápis servisu: protokol vyplňovaný u vrat (koncept se drží v zařízení). -->
+      <section id="obrazovka-servis" class="obrazovka">
+        <a class="zpet" href="#vrata" id="servis-zpet" data-t="servis.zpet">Zpět na vrata</a>
+        <h2 id="servis-nadpis" tabindex="-1" data-t="servis.titulek">Zápis servisu</h2>
+        <form id="form-servis" data-formular data-koncept="servis">
+          <div class="dva-sloupce">
+            <div class="sloupec">
               <div class="pole">
-                <label for="objednavka-mesice">Délka předplatného</label>
-                <select id="objednavka-mesice">
-                  <option value="1">1 měsíc</option>
-                  <option value="3">3 měsíce</option>
-                  <option value="12">12 měsíců</option>
+                <label for="servis-vrata" data-t="servis.vrata">Vrata</label>
+                <input id="servis-vrata" name="vrata" type="text" readonly>
+              </div>
+              <div class="pole">
+                <label for="servis-datum" data-t="servis.datum">Datum</label>
+                <input id="servis-datum" name="datum" type="date" required>
+              </div>
+              <div class="pole">
+                <label for="servis-druh" data-t="servis.druh">Druh</label>
+                <select id="servis-druh" name="druh">
+                  <option value="prohlidka" data-t="druh_servisu.prohlidka">Prohlídka</option>
+                  <option value="oprava" data-t="druh_servisu.oprava">Oprava</option>
+                  <option value="montaz" data-t="druh_servisu.montaz">Montáž</option>
                 </select>
               </div>
               <div class="pole">
-                <label for="objednavka-fakturace">Fakturační údaje</label>
-                <textarea id="objednavka-fakturace" rows="3" maxlength="600"
-                          placeholder="Název / jméno, adresa, IČO (máte-li)"></textarea>
+                <label for="servis-technik" data-t="servis.technik">Technik</label>
+                <input id="servis-technik" name="technik" type="text" maxlength="80" autocomplete="name">
               </div>
-              <label class="volba"><input type="checkbox" id="objednavka-spotrebitel"> Objednávám jako spotřebitel
-                (mimo podnikání)</label>
+              <h3 data-t="servis.body">Kontrolní body</h3>
+              <div id="servis-body" class="sloupec"></div>
+            </div>
+            <div class="sloupec">
+              <div class="pole">
+                <label for="servis-zavady" data-t="servis.zavady">Popis závad</label>
+                <textarea id="servis-zavady" name="zavady" rows="4" maxlength="2000"></textarea>
+              </div>
+              <div class="pole">
+                <label for="servis-vysledek" data-t="servis.vysledek">Výsledek</label>
+                <select id="servis-vysledek" name="vysledek">
+                  <option value="vyhovuje" data-t="vysledek.vyhovuje">Vyhovuje</option>
+                  <option value="s_vyhradou" data-t="vysledek.s_vyhradou">S výhradou</option>
+                  <option value="nevyhovuje" data-t="vysledek.nevyhovuje">Nevyhovuje</option>
+                </select>
+              </div>
+              <div class="popisek" data-t="servis.upozorneni">Servisní záznam, nenahrazuje revizi podle předpisů.</div>
+              <div id="servis-chyba" class="hlaska chyba" role="alert" hidden></div>
+              <div class="lista-dole">
+                <button type="submit" class="tlacitko" id="servis-ulozit" data-t="servis.ulozit">Uložit servis</button>
+              </div>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- Protokol jednoho servisu: k tisku pro klienta. -->
+      <section id="obrazovka-protokol" class="obrazovka">
+        <a class="zpet" href="#vrata" id="protokol-zpet" data-t="servis.zpet">Zpět na vrata</a>
+        <div id="protokol-nacitani">
+          <div class="kostra" style="height: 2.5rem; width: 60%"></div>
+          <div class="kostra" style="height: 12rem"></div>
+        </div>
+        <div id="protokol-chyba" class="hlaska chyba" role="alert" hidden></div>
+        <article id="protokol" class="karta vykres" hidden>
+          <h2 id="protokol-nadpis" tabindex="-1"></h2>
+          <div class="tabulka-obal"><table class="tabulka"><tbody id="protokol-udaje"></tbody></table></div>
+          <h3 data-t="servis.body">Kontrolní body</h3>
+          <div class="tabulka-obal"><table class="tabulka"><tbody id="protokol-body"></tbody></table></div>
+          <div id="protokol-zavady-obal" class="sloupec">
+            <h3 data-t="servis.zavady">Popis závad</h3>
+            <div id="protokol-zavady"></div>
+          </div>
+          <strong id="protokol-vysledek"></strong>
+          <div class="popisek" data-t="servis.upozorneni">Servisní záznam, nenahrazuje revizi podle předpisů.</div>
+        </article>
+        <div class="lista-dole" id="protokol-akce" hidden>
+          <button type="button" class="tlacitko" data-tisk="#protokol" data-t="protokol.tisk">Vytisknout protokol</button>
+          <button type="button" class="tlacitko varovne" id="protokol-smazat" data-t="protokol.smazat">Smazat záznam</button>
+        </div>
+      </section>
+
+      <!-- Účet: firma, předplatné, nastavení a práva zákazníka. -->
+      <section id="obrazovka-ucet" class="obrazovka">
+        <h2 id="ucet-nadpis" tabindex="-1" data-t="ucet.titulek">Účet</h2>
+        <div class="dva-sloupce">
+          <div class="sloupec">
+            <div class="sekce-titulek"><span data-t="ucet.firma">Firma</span></div>
+            <form id="form-firma" data-formular class="sloupec">
+              <div class="pole">
+                <label for="firma-nazev" data-t="ucet.firma_nazev">Název firmy</label>
+                <input id="firma-nazev" name="nazev" type="text" required maxlength="120" autocomplete="organization">
+              </div>
+              <div class="pole">
+                <label for="firma-telefon" data-t="ucet.firma_telefon">Telefon</label>
+                <input id="firma-telefon" name="telefon" type="tel" maxlength="40" autocomplete="tel" pattern="[+0-9 ()/\-]{3,40}">
+              </div>
+              <div class="pole">
+                <label for="firma-email" data-t="ucet.firma_email">E-mail pro odpovědi klientů</label>
+                <input id="firma-email" name="email_odpovedi" type="email" maxlength="254" autocomplete="email">
+              </div>
+              <button type="submit" class="tlacitko vedlejsi" data-t="ucet.firma_ulozit">Uložit údaje firmy</button>
+            </form>
+
+            <div class="sekce-titulek"><span data-t="ucet.predplatne">Předplatné</span></div>
+            <div class="karta" id="predplatne-karta" hidden>
+              <div class="zprava" id="predplatne-text"></div>
+              <div data-predplatne-play></div>
+            </div>
+            <div class="karta vykres" id="objednavka-karta" data-objednavka hidden>
+              <strong data-t="objednavka.titulek">Objednat předplatné</strong>
+              <div class="zprava" id="objednavka-cenik" data-t="objednavka.cenik_neni">Ceník sdělí provozovatel před objednáním.</div>
+              <div class="pole">
+                <label for="objednavka-mesice" data-t="objednavka.delka">Délka předplatného</label>
+                <select id="objednavka-mesice">
+                  <option value="1" data-t="objednavka.m1">1 měsíc</option>
+                  <option value="3" data-t="objednavka.m3">3 měsíce</option>
+                  <option value="12" data-t="objednavka.m12">12 měsíců</option>
+                </select>
+              </div>
+              <div class="pole">
+                <label for="objednavka-fakturace" data-t="objednavka.fakturace">Fakturační údaje</label>
+                <textarea id="objednavka-fakturace" rows="3" maxlength="600"
+                          placeholder="Název / jméno, adresa, IČO (máte-li)" data-t-placeholder="objednavka.fakturace_priklad"></textarea>
+              </div>
+              <label class="volba"><input type="checkbox" id="objednavka-spotrebitel"> <span data-t="objednavka.spotrebitel">Objednávám jako spotřebitel (mimo podnikání)</span></label>
               <label class="volba" id="objednavka-souhlas-radek" hidden><input type="checkbox" id="objednavka-souhlas">
-                Výslovně souhlasím, aby placená služba začala před uplynutím 14denní lhůty pro
-                odstoupení, a beru na vědomí, že tím právo na odstoupení ztrácím
-                (§ 1837 písm. l) občanského zákoníku).</label>
-              <p class="zprava">Celková cena: <strong id="objednavka-celkem">podle ceníku</strong></p>
-              <button id="objednavka-poslat" class="tlacitko plne">Objednávka zavazující k platbě</button>
+                <span data-t="objednavka.souhlas">Výslovně souhlasím, aby placená služba začala před uplynutím 14denní lhůty pro odstoupení, a beru na vědomí, že tím právo na odstoupení ztrácím (§ 1837 písm. l) občanského zákoníku).</span></label>
+              <div class="zprava"><span data-t="objednavka.celkem">Celková cena:</span> <strong id="objednavka-celkem" data-t="objednavka.podle_ceniku">podle ceníku</strong></div>
+              <button type="button" id="objednavka-poslat" class="tlacitko plne" data-t="objednavka.poslat">Objednávka zavazující k platbě</button>
               <div id="objednavka-zprava" class="zprava" aria-live="polite"></div>
             </div>
-            <!-- Schránka: zákazník nám píše z aplikace, odpověď vidí tady. Není
-                 vázaná na předplatné — hlásit problém je právo, ne funkce. Sem
-                 vede tlačítko Nahlásit chybu z každé obrazovky. -->
-            <div class="karta" id="schranka">
-              <span class="stitek">Napište nám</span>
-              <div class="pole">
-                <label for="hlaseni-text">Co nefunguje nebo co vám chybí</label>
-                <textarea id="hlaseni-text" rows="3" maxlength="2000"
-                          placeholder="Popište, co jste dělali a co se stalo…"></textarea>
-              </div>
-              <button id="hlaseni-poslat" class="tlacitko vedlejsi">Odeslat</button>
-              <div id="hlaseni-zprava" class="zprava" aria-live="polite"></div>
-              <ul id="hlaseni-seznam" class="seznam"></ul>
+          </div>
+
+          <div class="sloupec">
+            <div class="sekce-titulek"><span data-t="ucet.nastaveni">Nastavení</span></div>
+            <div class="radek">
+              <span class="hlavni"><span data-t="ucet.prihlasen">Přihlášeni jako</span><strong id="ucet-email"></strong></span>
             </div>
-            <!-- Doporučení: sdílení telefonu s odkazem ?utm_source=doporuceni
-                 (simtegen.js); nové účty z něj počítají Metriky. -->
-            <div class="karta">
-              <span class="stitek">Líbí se vám aplikace?</span>
-              <p>Pošlete odkaz kolegovi z oboru — jedním klepnutím přes WhatsApp, SMS nebo e-mail.</p>
-              <button type="button" class="tlacitko vedlejsi" data-doporucit="ucet">Doporučit kolegovi</button>
+            <div data-prepinac-jazyka></div>
+
+            <div class="sekce-titulek"><span data-t="ucet.napiste">Napište nám</span></div>
+            <div class="pole">
+              <label for="hlaseni-text" data-t="ucet.hlaseni_popisek">Co nefunguje nebo co vám chybí</label>
+              <textarea id="hlaseni-text" rows="3" maxlength="2000"></textarea>
             </div>
+            <button type="button" id="hlaseni-poslat" class="tlacitko vedlejsi" data-t="ucet.hlaseni_odeslat">Odeslat zprávu</button>
+            <div id="hlaseni-zprava" class="zprava" aria-live="polite"></div>
+            <ul id="hlaseni-seznam" class="seznam"></ul>
+
+            <div class="sekce-titulek"><span data-t="ucet.doporucit_titulek">Doporučit kolegovi</span></div>
+            <button type="button" class="tlacitko vedlejsi" data-doporucit="ucet" data-t="ucet.doporucit">
+              <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#sdilet"/></svg>Doporučit kolegovi</button>
+
+            <div class="sekce-titulek"><span data-t="ucet.data">Vaše data</span></div>
             <div class="radka">
-              <button id="stahnout-data" class="tlacitko vedlejsi">Stáhnout moje data</button>
-              <button id="odhlasit" class="tlacitko vedlejsi">Odhlásit se</button>
-              <button id="odhlasit-vsude" class="tlacitko vedlejsi">Odhlásit na všech zařízeních</button>
+              <button type="button" id="stahnout-data" class="tlacitko vedlejsi" data-t="ucet.stahnout">
+                <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#stahnout"/></svg>Stáhnout moje data</button>
+              <button type="button" id="odhlasit" class="tlacitko vedlejsi" data-t="ucet.odhlasit">Odhlásit se</button>
+              <button type="button" id="odhlasit-vsude" class="tlacitko vedlejsi" data-t="ucet.odhlasit_vsude">Odhlásit na všech zařízeních</button>
             </div>
-            <button id="smazat-ucet" class="tlacitko varovne">Smazat účet a všechna data</button>
-            <div id="aplikace-zprava" class="zprava" aria-live="polite"></div>
+            <button type="button" id="smazat-ucet" class="tlacitko varovne" data-t="ucet.smazat">Smazat účet a všechna data</button>
+            <div id="ucet-zprava" class="zprava" aria-live="polite"></div>
           </div>
         </div>
       </section>
+
+      <!-- Panely přes stránku (otevírá je SimteGen.panel). -->
+      <div class="panel" id="panel-pripominky" hidden>
+        <h2 data-t="pripominky.titulek">Odeslat připomínky</h2>
+        <ul class="seznam" id="pp-seznam"></ul>
+        <div class="zprava" id="pp-info"></div>
+        <div class="hlaska chyba" id="pp-chyba" role="alert" hidden></div>
+        <button type="button" class="tlacitko vedlejsi" id="pp-firma" hidden data-t="pripominky.vyplnit_firmu">Vyplnit údaje firmy</button>
+        <div class="radka">
+          <button type="button" class="tlacitko" id="pp-odeslat" data-t="pripominky.odeslat">Odeslat připomínky</button>
+          <button type="button" class="tlacitko vedlejsi" data-zavrit data-t="zrusit">Zrušit</button>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-vrata" hidden>
+        <h2 id="pv-nadpis" data-t="vrata.pridat">Přidat vrata</h2>
+        <form id="form-vrata" data-formular class="sloupec">
+          <div class="pole">
+            <label for="pv-klient" data-t="vrata.klient">Klient</label>
+            <select id="pv-klient" name="klient_id"></select>
+          </div>
+          <div id="pv-novy" class="sloupec">
+            <div class="pole">
+              <label for="pv-klient-nazev" data-t="klient.nazev">Jméno nebo název klienta</label>
+              <input id="pv-klient-nazev" name="klient_nazev" type="text" maxlength="120" required
+                     placeholder="SVJ Lipová 12" data-t-placeholder="klient.nazev_priklad">
+            </div>
+            <div class="pole">
+              <label for="pv-klient-email" data-t="klient.email">E-mail klienta</label>
+              <input id="pv-klient-email" name="klient_email" type="email" maxlength="254">
+            </div>
+            <div class="pole">
+              <label for="pv-klient-telefon" data-t="klient.telefon">Telefon klienta</label>
+              <input id="pv-klient-telefon" name="klient_telefon" type="tel" maxlength="40" pattern="[+0-9 ()/\-]{3,40}">
+            </div>
+          </div>
+          <div class="pole">
+            <label for="pv-oznaceni" data-t="vrata.oznaceni">Označení vrat</label>
+            <input id="pv-oznaceni" name="oznaceni" type="text" maxlength="80" required
+                   placeholder="Garáž 1" data-t-placeholder="vrata.oznaceni_priklad">
+          </div>
+          <div class="pole">
+            <label for="pv-druh" data-t="vrata.druh">Druh</label>
+            <select id="pv-druh" name="druh">
+              <option value="sekcni" data-t="druh.sekcni">Sekční vrata</option>
+              <option value="vyklopna" data-t="druh.vyklopna">Výklopná vrata</option>
+              <option value="rolovaci" data-t="druh.rolovaci">Rolovací vrata</option>
+              <option value="kridlova" data-t="druh.kridlova">Křídlová brána</option>
+              <option value="posuvna" data-t="druh.posuvna">Posuvná brána</option>
+              <option value="zavora" data-t="druh.zavora">Závora</option>
+              <option value="prumyslova" data-t="druh.prumyslova">Průmyslová vrata</option>
+            </select>
+          </div>
+          <div class="pole">
+            <label for="pv-adresa" data-t="vrata.adresa">Adresa</label>
+            <input id="pv-adresa" name="adresa" type="text" maxlength="200" autocomplete="street-address">
+          </div>
+          <div class="pole">
+            <label for="pv-vyrobce" data-t="vrata.vyrobce">Výrobce pohonu</label>
+            <input id="pv-vyrobce" name="vyrobce_pohonu" type="text" maxlength="80">
+          </div>
+          <div class="pole">
+            <label for="pv-model" data-t="vrata.model">Model pohonu</label>
+            <input id="pv-model" name="model_pohonu" type="text" maxlength="80">
+          </div>
+          <div class="pole">
+            <label for="pv-cislo" data-t="vrata.vyrobni_cislo">Výrobní číslo</label>
+            <input id="pv-cislo" name="vyrobni_cislo" type="text" maxlength="80">
+          </div>
+          <div class="pole">
+            <label for="pv-rok" data-t="vrata.rok">Rok montáže</label>
+            <input id="pv-rok" name="rok_montaze" type="number" inputmode="numeric" min="1950" max="2100" step="1">
+          </div>
+          <div class="pole">
+            <label for="pv-interval" data-t="vrata.interval">Interval prohlídek</label>
+            <select id="pv-interval" name="interval_mesicu">
+              <option value="3" data-t="interval.3">Každé 3 měsíce</option>
+              <option value="6" data-t="interval.6">Každých 6 měsíců</option>
+              <option value="12" selected data-t="interval.12">Každých 12 měsíců</option>
+              <option value="24" data-t="interval.24">Každých 24 měsíců</option>
+            </select>
+          </div>
+          <div class="pole">
+            <label for="pv-posledni" data-t="vrata.posledni">Poslední servis před evidencí</label>
+            <input id="pv-posledni" name="posledni_servis" type="date">
+          </div>
+          <div class="hlaska chyba" id="pv-chyba" role="alert" hidden></div>
+          <div class="radka">
+            <button type="submit" class="tlacitko" data-t="vrata.ulozit">Uložit vrata</button>
+            <button type="button" class="tlacitko vedlejsi" data-zavrit data-t="zrusit">Zrušit</button>
+          </div>
+          <button type="button" class="tlacitko varovne" id="pv-smazat" hidden data-t="vrata.smazat">Smazat vrata</button>
+        </form>
+      </div>
+
+      <div class="panel" id="panel-klient" hidden>
+        <h2 data-t="klient.titulek">Klient</h2>
+        <form id="form-klient" data-formular class="sloupec">
+          <div class="pole">
+            <label for="pk-nazev" data-t="klient.nazev">Jméno nebo název klienta</label>
+            <input id="pk-nazev" name="nazev" type="text" maxlength="120" required>
+          </div>
+          <div class="pole">
+            <label for="pk-email" data-t="klient.email">E-mail klienta</label>
+            <input id="pk-email" name="email" type="email" maxlength="254">
+          </div>
+          <div class="pole">
+            <label for="pk-telefon" data-t="klient.telefon">Telefon klienta</label>
+            <input id="pk-telefon" name="telefon" type="tel" maxlength="40" pattern="[+0-9 ()/\-]{3,40}">
+          </div>
+          <label class="volba"><input type="checkbox" id="pk-posilat" name="posilat_pripominky" checked> <span data-t="klient.posilat">Posílat připomínky e-mailem</span></label>
+          <div class="pole">
+            <label for="pk-jazyk" data-t="klient.jazyk">Jazyk připomínky</label>
+            <select id="pk-jazyk" name="jazyk">
+              <option value="cs" lang="cs">Čeština</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div class="hlaska chyba" id="pk-chyba" role="alert" hidden></div>
+          <div class="radka">
+            <button type="submit" class="tlacitko" data-t="klient.ulozit">Uložit klienta</button>
+            <button type="button" class="tlacitko vedlejsi" data-zavrit data-t="zrusit">Zrušit</button>
+          </div>
+          <button type="button" class="tlacitko varovne" id="pk-smazat" data-t="klient.smazat">Smazat klienta a jeho vrata</button>
+        </form>
+      </div>
     </main>
 
-    <footer class="paticka">
-      <a href="zasady.html">Zásady zpracování údajů</a>
-      <a href="podminky.html">Obchodní podmínky</a>
-      <a href="zpracovatelska-smlouva.html">Zpracovatelská smlouva</a>
-      <a href="odstoupeni-formular.html">Odstoupení od smlouvy</a>
-      <button type="button" class="nahlasit-chybu odkaz">Nahlásit chybu</button>
+    <footer class="paticka" id="paticka" hidden>
+      <a href="napoveda.html">Nápověda</a>
+      <a href="zasady.html" data-t="paticka.zasady">Zásady zpracování údajů</a>
+      <a href="podminky.html" data-t="paticka.podminky">Obchodní podmínky</a>
+      <a href="zpracovatelska-smlouva.html" data-t="paticka.smlouva">Zpracovatelská smlouva</a>
+      <a href="odstoupeni-formular.html" data-t="paticka.odstoupeni">Odstoupení od smlouvy</a>
+      <button type="button" class="nahlasit-chybu odkaz" data-t="nahlasit">Nahlásit chybu</button>
     </footer>
   </div>
-
-  <script>
-    "use strict";
-    const $ = (id) => document.getElementById(id);
-    function ukaz(id) {
-      document.querySelectorAll(".obrazovka").forEach((o) =>
-        o.classList.toggle("aktivni", o.id === id));
-      // The menu belongs to the signed-in app; the landing screen has its own
-      // single action. "Nahlásit chybu" stays everywhere — someone who cannot
-      // log in is exactly who needs it (simtegen.js sends it without login).
-      const vAplikaci = id === "obrazovka-aplikace";
-      $("navigace").hidden = !vAplikaci;
-    }
-
-    async function api(cesta, metoda, telo) {
-      const odpoved = await fetch(cesta, {
-        method: metoda,
-        headers: telo ? { "Content-Type": "application/json" } : undefined,
-        body: telo ? JSON.stringify(telo) : undefined,
-      });
-      return { ok: odpoved.ok, data: await odpoved.json().catch(() => ({})) };
-    }
-
-    function datum(unix) {
-      return new Date(unix * 1000).toLocaleDateString("cs-CZ");
-    }
-
-    function ukazPredplatne(p) {
-      const karta = $("predplatne-karta");
-      const text = $("predplatne-text");
-      if (!p) { karta.hidden = true; $("objednavka-karta").hidden = true; return; }
-      karta.hidden = false;
-      // Ordering makes sense once the trial is running out or over.
-      $("objednavka-karta").hidden = !(p.stav === "vyprselo" || (p.stav === "zkusebni" && p.dni_zbyva <= 7));
-      prepocitejObjednavku();
-      text.className = "zprava";
-      if (p.stav === "aktivni") {
-        text.textContent = "Předplatné je aktivní do " + datum(p.plati_do) + ".";
-      } else if (p.stav === "zkusebni") {
-        text.textContent = "Zkušební období: zbývá " + p.dni_zbyva + " dní (do "
-          + datum(p.plati_do) + ").";
-      } else {
-        // What still works, and where to pay — the invoice order below on
-        // the web, Google Play in the app (play.js decides which shows).
-        text.className = "zprava chyba";
-        text.textContent = "Předplatné vypršelo. Data máte dál uložená — účet, stažení dat, "
-          + "zprávy nám i smazání účtu fungují. Pokračovat půjde po zaplacení předplatného zde v účtu.";
-      }
-    }
-
-    let navstevaZapocitana = false;
-    function zapoctiNavstevu() {
-      // Anonymous tally of landing views — only for visitors without a
-      // session, once per page load.
-      if (navstevaZapocitana) return;
-      navstevaZapocitana = true;
-      api("/api/navsteva", "POST", { stranka: "uvod" }).catch(() => {});
-      if (CENIK) $("uvod-cena").textContent = `${CENIK.mesic} ${CENIK.mena} měsíčně.`;
-    }
-
-    async function obnov() {
-      // The login screen only when the server says "not signed in". A failed
-      // request (weak signal, outage) keeps the screen that is there and says
-      // it is offline; simtegen.js retries when the signal comes back.
-      const { stav, ja } = await SimteGen.kdoJsem();
-      if (stav === "offline") {
-        SimteGen.offline(obnov);
-        return;
-      }
-      SimteGen.spojeno();
-      if (stav === "prihlasen") {
-        $("ucet-email").textContent = ja.email;
-        ukazPredplatne(ja.predplatne);
-        ukaz("obrazovka-aplikace");
-        // The first-run guide: which steps are done the product reads from
-        // its own data (the zárodek has none yet, so all are open).
-        SimteGen.pruvodce(document.querySelector("[data-pruvodce]"), []);
-        nactiHlaseni();
-      } else {
-        ukaz("obrazovka-prihlaseni");
-        zapoctiNavstevu();
-      }
-    }
-
-    $("poslat-odkaz").addEventListener("click", async () => {
-      const zprava = $("prihlaseni-zprava");
-      zprava.className = "zprava";
-      zprava.textContent = "Odesílám…";
-      const { ok, data } = await api("/api/prihlaseni", "POST", { email: $("email").value, jazyk: SimteGen.jazyk() });
-      if (!ok) {
-        zprava.className = "zprava chyba";
-        zprava.textContent = SimteGen.chyba(data, "Něco se nepovedlo. Zkuste to prosím znovu.");
-        return;
-      }
-      if (data.odkaz) {
-        // Development deployments hand the link back instead of e-mailing it.
-        zprava.innerHTML = "";
-        const a = document.createElement("a");
-        a.href = data.odkaz;
-        a.textContent = "Vývojový režim — přihlásit tímto odkazem";
-        zprava.appendChild(a);
-        return;
-      }
-      zprava.textContent = "Hotovo — přihlašovací odkaz najdete v e-mailu.";
-    });
-
-    $("odhlasit").addEventListener("click", async () => {
-      await api("/api/odhlaseni", "POST");
-      // Drafts of forms stay in this device's storage; whoever picks the
-      // phone up next must not find them (simtegen.js does it too, for
-      // products built before).
-      SimteGen.zapomenKoncepty();
-      obnov();
-    });
-
-    // A phone left somewhere, a shared computer: every session of this
-    // account ends, this one included.
-    $("odhlasit-vsude").addEventListener("click", async () => {
-      if (!await SimteGen.potvrd("Odhlásit na všech zařízeních?", {
-        popis: "Přihlásit se pak půjde znovu přihlašovacím odkazem z e-mailu.", ano: "Odhlásit všude" })) return;
-      await api("/api/odhlaseni", "POST", { vsude: true });
-      obnov();
-    });
-
-    $("stahnout-data").addEventListener("click", () => {
-      location.href = "/api/ucet/export";
-    });
-
-    // Price per month for the total line; the builder sets it from the
-    // approved price (window.CENIK = { mesic: 690, mena: "Kč" }). Null = no
-    // approved price yet, the total stays "podle ceníku".
-    const CENIK = window.CENIK || null;
-    function prepocitejObjednavku() {
-      const mesice = Number($("objednavka-mesice").value);
-      $("objednavka-celkem").textContent = CENIK
-        ? `${mesice * CENIK.mesic} ${CENIK.mena} za ${mesice} měs.`
-        : "podle ceníku";
-    }
-    $("objednavka-mesice").addEventListener("change", prepocitejObjednavku);
-    $("objednavka-spotrebitel").addEventListener("change", () => {
-      $("objednavka-souhlas-radek").hidden = !$("objednavka-spotrebitel").checked;
-    });
-    $("objednavka-poslat").addEventListener("click", async () => {
-      const zprava = $("objednavka-zprava");
-      zprava.className = "zprava";
-      zprava.textContent = "Odesílám…";
-      const mesice = Number($("objednavka-mesice").value);
-      const { ok, data } = await api("/api/objednavka", "POST", {
-        mesice,
-        cena_czk: CENIK ? mesice * CENIK.mesic : null,
-        fakturace: $("objednavka-fakturace").value,
-        spotrebitel: $("objednavka-spotrebitel").checked,
-        souhlas_zahajeni: $("objednavka-spotrebitel").checked && $("objednavka-souhlas").checked,
-      });
-      if (!ok) {
-        zprava.className = "zprava chyba";
-        zprava.textContent = SimteGen.chyba(data, "Objednávku se nepodařilo odeslat.");
-        return;
-      }
-      zprava.textContent = data.emaily
-        ? "Děkujeme, objednávku máme. Potvrzení a fakturu pošleme e-mailem."
-        : "Děkujeme, objednávku máme. Fakturu pošleme e-mailem.";
-    });
-
-    const STAVY_HLASENI = { nove: "přijato", vyrizuje_se: "řešíme", vyrizeno: "vyřízeno", odlozeno: "odloženo" };
-
-    async function nactiHlaseni() {
-      const { ok, data } = await api("/api/hlaseni", "GET");
-      const seznam = $("hlaseni-seznam");
-      seznam.innerHTML = "";
-      if (!ok) return;
-      for (const h of data.hlaseni || []) {
-        const li = document.createElement("li");
-        li.className = "radek";
-        const kdy = new Date(h.vytvoreno * 1000).toLocaleDateString("cs-CZ");
-        li.textContent = `${kdy} · ${STAVY_HLASENI[h.stav] || h.stav}: ${h.text}`;
-        if (h.odpoved) {
-          const odp = document.createElement("div");
-          odp.className = "hlaska";
-          odp.textContent = "Odpověď: " + h.odpoved;
-          li.appendChild(odp);
-        }
-        seznam.appendChild(li);
-      }
-    }
-
-    $("hlaseni-poslat").addEventListener("click", async () => {
-      const zprava = $("hlaseni-zprava");
-      zprava.className = "zprava";
-      zprava.textContent = "Odesílám…";
-      const { ok, data } = await api("/api/hlaseni", "POST", { text: $("hlaseni-text").value });
-      if (!ok) {
-        zprava.className = "zprava chyba";
-        zprava.textContent = SimteGen.chyba(data, "Odeslání se nepovedlo.");
-        return;
-      }
-      $("hlaseni-text").value = "";
-      zprava.textContent = "Děkujeme, máme to. Odpověď uvidíte zde.";
-      nactiHlaseni();
-    });
-
-    $("smazat-ucet").addEventListener("click", async () => {
-      if (!await SimteGen.potvrd("Smazat účet a všechna data?", {
-        popis: "Krok je nevratný — data už nepůjde obnovit.", ano: "Smazat účet", nebezpecne: true })) return;
-      const { ok, data } = await api("/api/ucet/smazat", "POST");
-      const zprava = $("aplikace-zprava");
-      if (!ok) {
-        zprava.className = "zprava chyba";
-        zprava.textContent = SimteGen.chyba(data, "Smazání se nepovedlo.");
-        return;
-      }
-      SimteGen.zapomenKoncepty();
-      obnov();
-    });
-
-    obnov();
-  </script>
+  <script src="aplikace.js" defer></script>
 </body>
 </html>

@@ -73,6 +73,270 @@
       ]
     },
     {
+      "nazev": "Servisák A zapíše servis a v Termínech vidí vrata k připomenutí s vypočteným termínem",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/klienti",
+          "telo": {"nazev": "UAT-klient-A", "email": "uat-klient-a@example.cz", "telefon": "+420 600 111 222"},
+          "ocekavam": 200,
+          "uloz": {"klient": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient_id": "{klient}", "oznaceni": "UAT-vrata-A", "interval_mesicu": 12},
+          "ocekavam": 200,
+          "uloz": {"vrata": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-340d", "body": {}},
+          "ocekavam": 200,
+          "obsahuje": ["\"pristi_servis\":"],
+          "uloz": {"pristi": "pristi_servis"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/terminy",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-vrata-A", "\"pristi_servis\":{pristi}", "\"lze_poslat\":true"]
+        }
+      ]
+    },
+    {
+      "nazev": "Servisák A pošle připomínku jednou — druhé odeslání pro týž termín nepošle nic",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "PUT /api/firma",
+          "telo": {"nazev": "UAT-firma-A", "telefon": "+420 600 999 000"},
+          "ocekavam": 200
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-P", "email": "uat-pripominka@example.cz"}, "oznaceni": "UAT-vrata-P"},
+          "ocekavam": 200,
+          "uloz": {"vrata": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-400d", "body": {}},
+          "ocekavam": 200
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/pripominky",
+          "telo": {"vrata_ids": ["{vrata}"]},
+          "ocekavam": 200,
+          "obsahuje": ["\"odeslano\":1"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/pripominky",
+          "telo": {"vrata_ids": ["{vrata}"]},
+          "ocekavam": 200,
+          "obsahuje": ["\"odeslano\":0"]
+        }
+      ]
+    },
+    {
+      "nazev": "Návštěvník bez přihlášení otevře QR štítek a vidí servis vrat a kontakt na firmu, ne klienta",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "PUT /api/firma",
+          "telo": {"nazev": "UAT-firma-A", "telefon": "+420 600 999 000"},
+          "ocekavam": 200
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-S", "email": "uat-stitek@example.cz"}, "oznaceni": "UAT-vrata-S"},
+          "ocekavam": 200,
+          "uloz": {"vrata": "id", "kod": "stitek_kod"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-30d", "body": {}},
+          "ocekavam": 200
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /api/stitek?k={kod}",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-vrata-S", "UAT-firma-A", "+420 600 999 000", "\"pristi_servis\""],
+          "neobsahuje": ["UAT-klient-S", "uat-stitek@example.cz"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /api/stitek?k=NEEXISTUJE",
+          "ocekavam": 404
+        }
+      ]
+    },
+    {
+      "nazev": "Účet B nevidí vrata, klienty ani servisy účtu A a cizí vrata nezmění",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-I"}, "oznaceni": "UAT-vrata-I"},
+          "ocekavam": 200,
+          "uloz": {"vrata": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-10d", "technik": "UAT-technik-A", "body": {}},
+          "ocekavam": 200,
+          "uloz": {"servis": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-vrata-I", "UAT-klient-I"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/vrata",
+          "ocekavam": 200,
+          "neobsahuje": ["UAT-vrata-I", "UAT-klient-I"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/terminy",
+          "ocekavam": 200,
+          "neobsahuje": ["UAT-vrata", "UAT-klient"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/vrata/{vrata}",
+          "ocekavam": 404
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/servisy/{servis}",
+          "ocekavam": 404
+        },
+        {
+          "jako": "B",
+          "pozadavek": "PUT /api/vrata/{vrata}",
+          "telo": {"oznaceni": "UAT-prepsano-B"},
+          "ocekavam": 404
+        },
+        {
+          "jako": "B",
+          "pozadavek": "DELETE /api/vrata/{vrata}",
+          "ocekavam": 404
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{vrata}",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-vrata-I", "UAT-technik-A"],
+          "neobsahuje": ["UAT-prepsano-B"]
+        }
+      ]
+    },
+    {
+      "nazev": "Servisák A smaže vrata a hned je vrátí i s historií servisů",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-O"}, "oznaceni": "UAT-vrata-O"},
+          "ocekavam": 200,
+          "uloz": {"vrata": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-50d", "technik": "UAT-technik-O", "body": {}},
+          "ocekavam": 200
+        },
+        {
+          "jako": "A",
+          "pozadavek": "DELETE /api/vrata/{vrata}",
+          "ocekavam": 200
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata",
+          "ocekavam": 200,
+          "neobsahuje": ["UAT-vrata-O"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata/{vrata}/obnovit",
+          "ocekavam": 200
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-vrata-O"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{vrata}",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-vrata-O", "UAT-technik-O"]
+        }
+      ]
+    },
+    {
+      "nazev": "Servisák si stáhne data účtu a smaže účet — štítek jeho vrat pak nevede nikam",
+      "kroky": [
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-B", "email": "uat-klient-b@example.cz"}, "oznaceni": "UAT-vrata-B"},
+          "ocekavam": 200,
+          "uloz": {"vrata": "id", "kod": "stitek_kod"}
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-5d", "technik": "UAT-technik-B", "body": {}},
+          "ocekavam": 200
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/ucet/export",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-klient-B", "UAT-vrata-B", "UAT-technik-B"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /api/stitek?k={kod}",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-vrata-B"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/ucet/smazat",
+          "ocekavam": 200
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /api/stitek?k={kod}",
+          "ocekavam": 404
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/ja",
+          "ocekavam": 200,
+          "obsahuje": ["\"prihlasen\":false"]
+        }
+      ]
+    },
+    {
       "nazev": "Zákazník si stáhne svá data a smaže účet",
       "kroky": [
         {

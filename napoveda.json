@@ -1,0 +1,86 @@
+{
+  "uvod": "Gatelog je servisní kniha vrat a bran pro servisní firmy. Hlídá termíny prohlídek, pošle klientům připomínku a ke každým vratům dá QR štítek.",
+  "temata": [
+    {
+      "nadpis": "Jak začít",
+      "text": "Na obrazovce Termíny projděte tři kroky: vyplňte název firmy a telefon, přidejte první vrata a zapište první servis.\n\nChcete si aplikaci nejdřív prohlédnout? Klepněte na Naplnit ukázkovými daty. Ukázku pak odstraníte jedním klepnutím v pruhu nahoře."
+    },
+    {
+      "nadpis": "Jak přidat vrata",
+      "text": "Otevřete Vrata a klepněte na Přidat vrata. Vyberte klienta nebo vyplňte nového, zadejte označení vrat (např. Garáž 1) a interval prohlídek.\n\nZnáte datum posledního servisu před Gatelogem? Vyplňte ho a aplikace z něj hned spočítá příští termín."
+    },
+    {
+      "nadpis": "Jak zapsat servis",
+      "text": "Ve Vratech otevřete vrata a klepněte na Zapsat servis. U každého kontrolního bodu zvolte V pořádku, Závada nebo Nehodnoceno, popište závady a uložte.\n\nPříští prohlídku spočítá aplikace z data servisu a intervalu vrat. Rozepsaný zápis zůstane v telefonu i při výpadku signálu."
+    },
+    {
+      "nadpis": "Jak poslat připomínky klientům",
+      "text": "Na obrazovce Termíny klepněte na Odeslat připomínky. Každý klient s e-mailem dostane jeden e-mail se všemi svými vraty, kterým se blíží termín. Odpovědi jdou na e-mail vaší firmy z Účtu.\n\nKaždá připomínka odejde pro jeden termín jen jednou. Klienty bez e-mailu najdete v Termínech s odkazem Zavolat."
+    },
+    {
+      "nadpis": "QR štítek na vratech",
+      "text": "V detailu vrat klepněte na Vytisknout štítek a nalepte ho na vrata nebo pohon. Kdo štítek naskenuje telefonem, uvidí poslední a příští servis a telefon vaší firmy. Jméno ani kontakt klienta štítek neukazuje."
+    },
+    {
+      "nadpis": "Tisk protokolu pro klienta",
+      "text": "V detailu vrat klepněte na servis v Historii servisů a pak na Vytisknout protokol. V dialogu tisku zvolte tiskárnu, nebo Uložit jako PDF."
+    },
+    {
+      "nadpis": "Jazyk, data a smazání účtu",
+      "text": "Jazyk aplikace změníte v Účtu. V Účtu si také stáhnete všechna data nebo smažete účet. Smazání je nevratné a QR štítky vašich vrat pak přestanou fungovat."
+    }
+  ],
+  "otazky": [
+    {
+      "otazka": "Smazal jsem vrata omylem. Jdou vrátit?",
+      "odpoved": "Ano. Hned po smazání klepněte na Vrátit ve zprávě dole. Vrata se vrátí i s historií servisů."
+    },
+    {
+      "otazka": "Nahrazuje protokol revizi podle předpisů?",
+      "odpoved": "Ne. Je to servisní záznam s kontrolními body, ne revizní zpráva podle předpisů."
+    }
+  ],
+  "en": {
+    "uvod": "Gatelog is a service log for gates and doors, made for service companies. It tracks inspection dates, reminds your clients and gives every gate a QR label.",
+    "temata": [
+      {
+        "nadpis": "Getting started",
+        "text": "On the Due dates screen, follow three steps: fill in your company name and phone, add your first gate and log your first service.\n\nWant a look around first? Tap Fill with sample data. Remove the sample later with one tap in the bar at the top."
+      },
+      {
+        "nadpis": "Adding a gate",
+        "text": "Open Gates and tap Add a gate. Pick a client or fill in a new one, enter a gate label (e.g. Garage 1) and the inspection interval.\n\nKnow the date of the last service before Gatelog? Enter it and the app works out the next due date right away."
+      },
+      {
+        "nadpis": "Logging a service",
+        "text": "In Gates, open a gate and tap Log a service. Mark each checklist item OK, Fault or Not checked, describe any faults and save.\n\nThe app works out the next inspection from the service date and the gate's interval. A half-filled record stays on your phone even when the signal drops."
+      },
+      {
+        "nadpis": "Sending reminders to clients",
+        "text": "On the Due dates screen, tap Send reminders. Every client with an e-mail gets one e-mail listing all their gates that are coming due. Replies go to your company e-mail from Account.\n\nEach reminder goes out only once per due date. Clients without an e-mail show in Due dates with a Call link."
+      },
+      {
+        "nadpis": "The QR label on the gate",
+        "text": "In the gate's detail, tap Print the label and stick it on the gate or the drive. Anyone who scans it with a phone sees the last and next service and your company phone. The label never shows the client's name or contact details."
+      },
+      {
+        "nadpis": "Printing a report for the client",
+        "text": "In the gate's detail, tap a service in Service history, then Print the report. In the print dialog pick a printer, or Save as PDF."
+      },
+      {
+        "nadpis": "Language, data and deleting the account",
+        "text": "Change the app's language in Account. Account is also where you download all your data or delete the account. Deleting cannot be undone, and the QR labels of your gates stop working."
+      }
+    ],
+    "otazky": [
+      {
+        "otazka": "I deleted a gate by mistake. Can I get it back?",
+        "odpoved": "Yes. Right after deleting, tap Undo in the message at the bottom. The gate comes back with its service history."
+      },
+      {
+        "otazka": "Does the report replace a statutory inspection?",
+        "odpoved": "No. It is a service record with a checklist, not a statutory inspection report."
+      }
+    ]
+  }
+}

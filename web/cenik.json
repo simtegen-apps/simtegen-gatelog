@@ -1,0 +1,36 @@
+{
+ "meny": [
+  "CZK",
+  "EUR",
+  "USD"
+ ],
+ "polozky": [
+  {
+   "id": "doporuceni",
+   "nazev": "Servisní kniha vrat – firma",
+   "ceny": {
+    "CZK": "199",
+    "EUR": "7.90",
+    "USD": "8.90"
+   },
+   "jednotka": {
+    "cs": "za firmu a měsíc",
+    "en": "per company per month"
+   }
+  },
+  {
+   "id": "varianta-1",
+   "nazev": "Servisní kniha vrat – roční",
+   "ceny": {
+    "CZK": "1990",
+    "EUR": "80.90",
+    "USD": "88.90"
+   },
+   "jednotka": {
+    "cs": "za firmu a rok",
+    "en": "per company per year"
+   }
+  }
+ ],
+ "zkusebni_dni": 30
+}

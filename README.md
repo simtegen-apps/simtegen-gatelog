@@ -1,4 +1,21 @@
-# Produkt SimteGen — šablona s pamětí
+# Gatelog — servisní kniha vrat a bran (v1.0, build 1)
+
+Webová aplikace pro drobné servisní firmy vrat, bran a pohonů: evidence vrat
+podle klientů, zápis servisu s kontrolními body a tiskem protokolu, termíny
+příštích prohlídek, připomínky klientům e-mailem jedním klepnutím (Termíny →
+Odeslat připomínky) a veřejný QR štítek na vrata (`/stitek?k=KOD`), který ukazuje
+servis vrat a kontakt na firmu, nikdy údaje klienta. Česky i anglicky (jazyk
+zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
+
+- Frontend: `web/index.html` + `web/aplikace.js` (obrazovky podle `#adresy`),
+  `web/stitek.html` + `web/stitek.js` (veřejný štítek), `web/qr.js` (QR kodér bez
+  knihoven, načítá se až v detailu vrat), slova v `web/texty.js`.
+- API: `functions/api/{firma,klienti,vrata,servisy,terminy,pripominky,stitek}`,
+  sdílené pomůcky v `gatelog.js`, data v migraci `db/migrace/0007_servisni_kniha.sql`.
+- Ukázková data `play/ukazka.json`, akceptační scénáře `uat/scenare.json`,
+  nápověda `napoveda.json`.
+
+# Šablona s pamětí (pravidla)
 
 Repozitář vznikl ze šablony `simtegen-sablona-pamet`: produkt, který si smí
 pamatovat data zákazníka. Oproti základní šabloně nese účty (přihlášení

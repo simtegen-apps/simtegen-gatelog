@@ -1,13 +1,12 @@
-/* Barva produktu — jediné místo, kde se produkt vzhledem liší od ostatních
- * appek SimteGen. Stavitel ji volí podle tématu produktu a zapíše do spec
- * (pole design). Smí tu být jen proměnná --barva-produktu (a táž pro tmavý
- * režim v @media prefers-color-scheme: dark). CI hlídá kontrast: na papíře
- * #f6f4ef aspoň 4.5:1, v tmavém režimu na #161513 taky. */
+/* Barva produktu Gatelog — signální oranžová výstražného majáku a pruhů na
+ * vratech a branách. Jen ukazatel (čtvereček u názvu, aktivní menu, „Dnes“,
+ * „po termínu“, rámeček QR štítku), nikdy plocha pod textem ani hlavní
+ * tlačítko. Kontrast na papíře #f6f4ef 5,5:1, v tmavém režimu na #161513 7,3:1. */
 :root {
-  --barva-produktu: #c2410c;
+  --barva-produktu: #a84300;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --barva-produktu: #f07a45;
+    --barva-produktu: #f08a4b;
   }
 }
