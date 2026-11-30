@@ -1,5 +1,5 @@
 {
-  "popis": "Ukázková data Gatelogu: vymyšlení klienti servisní firmy, jejich vrata a servisy. Data servisů jsou relativní (-400d = před 400 dny), aby Termíny vždy ukázaly vrata po termínu, tento i příští měsíc. Nastavení firmy se nemění.",
+  "popis": "Ukázková data Gatelogu: vymyšlení klienti servisní firmy, jejich vrata a servisy. Data servisů jsou relativní (-400d = před 400 dny), aby Termíny vždy ukázaly vrata po termínu, tento i příští měsíc (servis před 365 dny s ročním intervalem má termín dnes, takže sekce Tento měsíc je plná i poslední den v měsíci). Nastavení firmy se nemění.",
   "kroky": [
     {
       "pozadavek": "POST /api/vrata",
@@ -128,12 +128,28 @@
         "oznaceni": "Sklad — rolovací vrata", "druh": "rolovaci", "adresa": "Mlýnská 21, Brno",
         "vyrobce_pohonu": "Came", "model_pohonu": "BX 708", "rok_montaze": 2017, "interval_mesicu": 12
       },
-      "uloz": {"g7": "id"}
+      "uloz": {"pekarna": "klient_id", "g7": "id"}
     },
     {
       "pozadavek": "POST /api/servisy",
       "telo": {
         "vrata_id": "{g7}", "datum": "-340d", "druh": "prohlidka", "technik": "Petr Malý",
+        "body": {"mechanika": "ok", "vedeni": "ok", "pohon": "ok", "sila": "ok", "fotobunky": "ok", "odblokovani": "ok", "vystraha": "ok", "ovladani": "ok"},
+        "vysledek": "vyhovuje"
+      }
+    },
+    {
+      "pozadavek": "POST /api/vrata",
+      "telo": {
+        "klient_id": "{pekarna}", "oznaceni": "Vjezd do dvora", "druh": "kridlova", "adresa": "Mlýnská 21, Brno",
+        "vyrobce_pohonu": "Nice", "model_pohonu": "Wingo 3524", "rok_montaze": 2020, "interval_mesicu": 12
+      },
+      "uloz": {"g8": "id"}
+    },
+    {
+      "pozadavek": "POST /api/servisy",
+      "telo": {
+        "vrata_id": "{g8}", "datum": "-365d", "druh": "prohlidka", "technik": "Jana Horká",
         "body": {"mechanika": "ok", "vedeni": "ok", "pohon": "ok", "sila": "ok", "fotobunky": "ok", "odblokovani": "ok", "vystraha": "ok", "ovladani": "ok"},
         "vysledek": "vyhovuje"
       }

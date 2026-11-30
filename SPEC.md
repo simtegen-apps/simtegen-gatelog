@@ -98,12 +98,17 @@ SQL filtruje `uzivatel_id`, cizí id vrací 404, chyby nesou `kod`.
 5. **Připomínka jde měsíc dopředu:** tlačítko pošle připomínky vratům po termínu,
    s termínem tento i příští měsíc (velké číslo dál = po termínu + tento měsíc).
    Na konci měsíce by jinak „tento měsíc“ znamenal den nebo dva.
-6. **Anglický účel služby v manifestu (`ucel_en`).** Generátor zásad bral u Resendu
-   pevnou anglickou větu šablony bez připomínek klientům. `vykresli_zasady.py` teď
-   bere `ucel_en` ze záznamu služby, když ho manifest má (`_sluzba_en`), a Resend ho
-   má. **Generátor je infrastruktura šablony:** stejnou změnu musí SimteGen přenést
-   do šablony, jinak ji příští obnova generátoru smaže a anglické zásady připomínky
-   zase vynechají.
+6. **Anglické zásady u služby Resend zatím připomínky klientům nezmiňují — potřebuje
+   změnu šablony.** Generátor `vykresli_zasady.py` bere u Resendu pevnou anglickou
+   větu šablony (`_EN_SLUZBY`). Úpravu generátoru v tomto repozitáři stavba přepsala
+   (generátor se obnovuje ze šablony), takže vygenerované `web/privacy.html`
+   a `web/data-processing-agreement.html` dnes u Resendu uvádějí jen e-maily k účtu.
+   Manifest už nese anglický účel `ucel_en` u Resendu; SimteGen musí do generátoru
+   v šabloně doplnit, aby `ucel_en` služby použil místo pevné věty (např.
+   `ucel = s.get("ucel_en") or …` u obou výpisů služeb), a zásady přegenerovat.
+   Do té doby: české zásady a česká zpracovatelská smlouva jsou úplné a anglická
+   část pro zpracovatele (entita `pripominky_servisu`) připomínky e-mailem uvádí,
+   chybí jen u Resendu jako jejich přenašeče. **Před vydáním do zahraničí opravit.**
 7. **Scénář 6 běží v CI na účtu B:** scénář šablony maže na konci účet A a po smazání
    by další kroky účtu A neprošly. Obsah scénáře je stejný.
 8. **Ukázková data neposílají e-maily:** adresy `@example.cz` se při odeslání připomínek

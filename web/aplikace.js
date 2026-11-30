@@ -299,12 +299,15 @@
 
   function radekTabulky(r) {
     var tr = prvek("tr");
+    // Client and gate in one cell (client bold, gate under it): three
+    // columns fit the tablet's narrower table without breaking every word.
     var td = prvek("td");
-    var a = prvek("a", "", r.klient);
+    var a = prvek("a");
     a.href = "#vrata/" + r.vrata_id;
+    a.appendChild(prvek("strong", "", r.klient));
     td.appendChild(a);
+    td.appendChild(prvek("div", "popisek", r.oznaceni));
     tr.appendChild(td);
-    tr.appendChild(prvek("td", "", r.oznaceni));
     tr.appendChild(prvek("td", poTerminu(r.pristi_servis) ? "dnes-text" : "",
       SimteGen.datum(r.pristi_servis, { dny: true })));
     var stavBunka = prvek("td", "", textStavu(r));
@@ -960,12 +963,19 @@
     $("protokol-akce").hidden = co !== "obsah";
   }
 
-  function radekUdaju(nazev, hodnota) {
+  // A label and its value. styl.css keeps table headers on one line
+  // (white-space: nowrap); a long checklist item ("Síla zavírání a reverzace
+  // na překážku") then pushed the value out of sight on a phone and off the
+  // printed page. Here the label wraps and the value keeps its line.
+  function radekUdaju(nazev, hodnota, zvyraznit) {
     var tr = prvek("tr");
     var th = prvek("th", "", nazev);
     th.scope = "row";
+    th.style.whiteSpace = "normal";
     tr.appendChild(th);
-    tr.appendChild(prvek("td", "", hodnota));
+    var td = prvek("td");
+    td.appendChild(prvek(zvyraznit ? "strong" : "span", "", hodnota));
+    tr.appendChild(td);
     return tr;
   }
 
@@ -1001,7 +1011,8 @@
         return radekUdaju(r[0], r[1]);
       }));
       $("protokol-body").replaceChildren.apply($("protokol-body"), BODY.map(function (b) {
-        return radekUdaju(t("bod." + b), t("stav_bodu." + (s.body[b] || "nehodnoceno")));
+        var hodnota = s.body[b] || "nehodnoceno";
+        return radekUdaju(t("bod." + b), t("stav_bodu." + hodnota), hodnota === "zavada");
       }));
       $("protokol-zavady-obal").hidden = !s.zavady;
       $("protokol-zavady").textContent = s.zavady || "";
