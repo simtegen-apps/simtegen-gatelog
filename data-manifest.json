@@ -274,6 +274,7 @@
     {
       "nazev": "Resend",
       "ucel": "odeslání e-mailů k účtu: přihlašovací odkaz, potvrzení objednávky a upozornění na konec zkušebního a předplaceného období a odpovědi na hlášení; a připomínky termínu servisu klientům zákazníka, odeslané na jeho pokyn (e-mail klienta, označení vrat, termín a název a telefon servisní firmy)",
+      "ucel_en": "sending account e-mails: the sign-in link, order confirmations, notices about the end of the trial and of prepaid periods, and answers to reports; and service due-date reminders to the customer's clients, sent on the customer's instruction (the client's e-mail, the gate label, the due date and the service company's name and phone)",
       "domena": "api.resend.com",
       "dpa": "https://resend.com/legal/dpa"
     },

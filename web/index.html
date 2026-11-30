@@ -55,8 +55,8 @@
       <!-- Úvod = přihlášení. Sem vedou odkazy z propagace (utm zapisuje šablona),
            zobrazení se počítá anonymně (/api/navsteva). -->
       <section id="obrazovka-prihlaseni" class="obrazovka" data-navsteva="/api/navsteva">
-        <div class="dva-sloupce">
-          <div class="sloupec">
+        <div class="mrizka">
+          <div class="sloupec s7">
             <h2 class="titulek-velky" data-t="uvod.titulek">Servisní kniha vrat a bran</h2>
             <p data-t="uvod.veta">Evidence vrat, termíny prohlídek a připomínky klientům na jednom místě.</p>
             <svg class="uvod-obrazek" viewBox="0 0 320 180" width="100%" height="180" role="img"
@@ -85,7 +85,7 @@
               <p data-t="uvod.zkusebni">Prvních 30 dní zdarma, bez karty a bez závazku.</p>
             </div>
           </div>
-          <div class="sloupec">
+          <div class="sloupec s5">
             <h2 data-t="uvod.prihlaseni">Vyzkoušet zdarma nebo se přihlásit</h2>
             <form id="form-prihlaseni" data-formular>
               <div class="pole">
@@ -123,6 +123,14 @@
         </div>
 
         <div id="terminy-obsah" class="mrizka" hidden>
+          <!-- Telefon: číslo a hlavní akce nahoře, první, co oko uvidí. -->
+          <div class="sloupec jen-telefon">
+            <div class="cislo-radek">
+              <span class="cislo-obri" data-terminy-cislo>0</span>
+              <span class="stitek" data-terminy-cislo-popis></span>
+            </div>
+            <button type="button" class="tlacitko plne" data-odeslat-pripominky data-t="pripominky.odeslat">Odeslat připomínky</button>
+          </div>
           <div class="sloupec s8">
             <section class="sloupec" id="sekce-po">
               <div class="sekce-titulek"><span data-t="terminy.po">Po termínu</span><a href="#terminy" data-vse="po" data-t="vse">Vše →</a></div>
@@ -154,16 +162,16 @@
               <a class="tlacitko vedlejsi" href="#vrata" data-t="terminy.na_vrata">Vrata →</a>
             </div>
           </div>
-          <div class="sloupec s4">
-            <div class="cislo-radek">
-              <span class="cislo-obri" id="terminy-cislo">0</span>
-              <span class="stitek" id="terminy-cislo-popis"></span>
+          <!-- Tablet a notebook: číslo, akce a odeslané vpravo; tlačítko jen na
+               šířku sloupce (.plne), žádná .lista-dole s pevnou šířkou. -->
+          <div class="s4 jen-siroke">
+            <div class="sloupec">
+              <span class="cislo-obri" data-terminy-cislo>0</span>
+              <span class="stitek" data-terminy-cislo-popis></span>
+              <button type="button" class="tlacitko plne" data-odeslat-pripominky data-t="pripominky.odeslat">Odeslat připomínky</button>
+              <div class="sekce-titulek"><span data-t="terminy.odeslane">Odeslané připomínky</span></div>
+              <ul class="seznam" id="denik-pripominek"></ul>
             </div>
-            <div class="lista-dole">
-              <button type="button" class="tlacitko" id="odeslat-pripominky" data-t="pripominky.odeslat">Odeslat připomínky</button>
-            </div>
-            <div class="sekce-titulek"><span data-t="terminy.odeslane">Odeslané připomínky</span></div>
-            <ul class="seznam" id="denik-pripominek"></ul>
           </div>
         </div>
       </section>
@@ -194,8 +202,15 @@
             </div>
             <div id="vrata-nic" class="hlaska" hidden data-t="vrata.nic">Nic neodpovídá hledání.</div>
             <div id="vrata-seznam" class="sloupec"></div>
-            <div class="lista-dole" id="vrata-lista" hidden>
-              <button type="button" class="tlacitko" data-akce="pridat-vrata" data-t="vrata.pridat">Přidat vrata</button>
+            <!-- Telefon: akce v dosahu palce; tablet a notebook: tlačítko na šířku
+                 sloupce (.lista-dole má tam pevnou šířku, ve sloupci .s5 by přetekla). -->
+            <div id="vrata-lista" style="display: contents" hidden>
+              <div class="lista-dole jen-telefon">
+                <button type="button" class="tlacitko" data-akce="pridat-vrata" data-t="vrata.pridat">Přidat vrata</button>
+              </div>
+              <div class="jen-siroke">
+                <button type="button" class="tlacitko plne" data-akce="pridat-vrata" data-t="vrata.pridat">Přidat vrata</button>
+              </div>
             </div>
           </div>
           <div class="sloupec s7 jen-siroke">

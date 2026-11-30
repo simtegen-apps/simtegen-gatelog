@@ -29,7 +29,7 @@ každý rok a štítky na vratech ukazují servisní data jen s aktivním předp
 | Obrazovka | Typ | Hlavní akce | Tablet / notebook |
 |---|---|---|---|
 | Úvod (nepřihlášený) | přehled | Poslat přihlašovací odkaz | dva sloupce: text a štítek / přihlášení |
-| Termíny | přehled (velké číslo = vrata po termínu + tento měsíc) | Odeslat připomínky (panel s počtem) | tabulka vlevo, číslo, akce a deník odeslaných vpravo |
+| Termíny | přehled (velké číslo = vrata po termínu + tento měsíc; na telefonu číslo a akce nahoře) | Odeslat připomínky (panel s počtem) | tabulka vlevo, číslo, akce a deník odeslaných vpravo |
 | Vrata | přehled, seskupený podle klientů, hledání | Přidat vrata | seznam vlevo, výzva k výběru vpravo |
 | Detail vrat | přehled: příští servis, historie, QR štítek | Zapsat servis | seznam vlevo, detail vpravo (bez přechodu) |
 | Zápis servisu | formulář s konceptem | Uložit servis | kontrolní body vlevo, závady a výsledek vpravo |
@@ -98,9 +98,12 @@ SQL filtruje `uzivatel_id`, cizí id vrací 404, chyby nesou `kod`.
 5. **Připomínka jde měsíc dopředu:** tlačítko pošle připomínky vratům po termínu,
    s termínem tento i příští měsíc (velké číslo dál = po termínu + tento měsíc).
    Na konci měsíce by jinak „tento měsíc“ znamenal den nebo dva.
-6. **Anglické zásady u služby Resend** berou text z generátoru šablony (`_EN_SLUZBY`),
-   který připomínky klientům nezmiňuje; česká verze je úplná. Potřebuje doplnění
-   generátoru v šabloně (SimteGen).
+6. **Anglický účel služby v manifestu (`ucel_en`).** Generátor zásad bral u Resendu
+   pevnou anglickou větu šablony bez připomínek klientům. `vykresli_zasady.py` teď
+   bere `ucel_en` ze záznamu služby, když ho manifest má (`_sluzba_en`), a Resend ho
+   má. **Generátor je infrastruktura šablony:** stejnou změnu musí SimteGen přenést
+   do šablony, jinak ji příští obnova generátoru smaže a anglické zásady připomínky
+   zase vynechají.
 7. **Scénář 6 běží v CI na účtu B:** scénář šablony maže na konci účet A a po smazání
    by další kroky účtu A neprošly. Obsah scénáře je stejný.
 8. **Ukázková data neposílají e-maily:** adresy `@example.cz` se při odeslání připomínek

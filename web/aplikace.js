@@ -139,9 +139,17 @@
       var prvni = stav.vybrana || (stav.vrata && stav.vrata[0] && stav.vrata[0].id);
       if (prvni) nactiDetail(prvni);
       else nactiVrata().then(function () { if (stav.vrata && stav.vrata[0]) nactiDetail(stav.vrata[0].id); });
-    } else if (id === "obrazovka-servis" && stav.servisVrata) otevriServis(stav.servisVrata);
-    else if (id === "obrazovka-protokol" && stav.protokol) nactiProtokol(stav.protokol);
-    else if (id === "obrazovka-ucet") nactiUcet();
+    } else if (id === "obrazovka-servis") {
+      // Without a chosen gate there is nothing to log a service for: the
+      // gate last opened, else the list of gates.
+      var vrata = stav.servisVrata || stav.vybrana;
+      if (vrata) otevriServis(vrata);
+      else jdi("#vrata");
+    } else if (id === "obrazovka-protokol") {
+      var servis = stav.protokol || (stav.detail && stav.detail.servisy[0] && stav.detail.servisy[0].id);
+      if (servis) nactiProtokol(servis);
+      else jdi("#vrata");
+    } else if (id === "obrazovka-ucet") nactiUcet();
   };
 
   function cesta() {
@@ -332,8 +340,14 @@
       return;
     }
     prepniTerminy("obsah");
-    $("terminy-cislo").textContent = SimteGen.cislo(d.k_pripomenuti);
-    $("terminy-cislo-popis").textContent = t("terminy.cislo_popis", { n: d.k_pripomenuti });
+    // The number and its label sit twice: on top on a phone, in the side
+    // column on a tablet and notebook (only one is ever shown).
+    Array.prototype.forEach.call(document.querySelectorAll("[data-terminy-cislo]"), function (el) {
+      el.textContent = SimteGen.cislo(d.k_pripomenuti);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-terminy-cislo-popis]"), function (el) {
+      el.textContent = t("terminy.cislo_popis", { n: d.k_pripomenuti });
+    });
     vykresliSekci("po", d.po_terminu);
     vykresliSekci("tento", d.tento_mesic);
     vykresliSekci("pristi", d.pristi_mesic);
@@ -388,7 +402,9 @@
     panelPripominek = SimteGen.panel($("panel-pripominky"));
   }
 
-  $("odeslat-pripominky").addEventListener("click", otevriPripominky);
+  Array.prototype.forEach.call(document.querySelectorAll("[data-odeslat-pripominky]"), function (b) {
+    b.addEventListener("click", otevriPripominky);
+  });
   $("pp-firma").addEventListener("click", function () {
     if (panelPripominek) panelPripominek.zavri();
     jdi("#ucet");
@@ -840,6 +856,10 @@
     });
   })();
 
+  // A new protocol starts on today's date (a draft that comes back overrides it).
+  formServis.elements.datum.value = dnesIso();
+  formServis.elements.datum.max = dnesIso();
+
   function hodnotaBodu(bod) {
     var vybrany = formServis.querySelector('input[name="bod_' + bod + '"]:checked');
     return vybrany ? vybrany.value : "nehodnoceno";
@@ -895,7 +915,11 @@
   formServis.addEventListener("submit", function (e) {
     e.preventDefault();
     var vrataId = stav.servisVrata;
-    if (!vrataId) return;
+    if (!vrataId) {
+      $("servis-chyba").hidden = false;
+      $("servis-chyba").textContent = t("chyba.vrata_nejsou");
+      return;
+    }
     var body = {};
     BODY.forEach(function (b) { body[b] = hodnotaBodu(b); });
     var el = formServis.elements;
