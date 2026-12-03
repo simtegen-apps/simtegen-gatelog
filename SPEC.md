@@ -53,6 +53,7 @@ s radou) a úspěšný (toast). Offline nechá poslední obrazovku (`SimteGen.of
 | `servisy` | uzivatel_id, vrata_id, datum, druh, technik, body (JSON), zavady, vysledek, vytvoreno, smazano | dtto | zpracovatel |
 | `pripominky_servisu` | uzivatel_id, vrata_id, klient_id, termin, odeslano, kanal | do smazání vrat nebo účtu | zpracovatel |
 | `odhlasene_adresy` (migrace 0008) | otisk adresy (SHA-256), uzivatel_id vždy NULL, vytvoreno | 5 let od odhlášení | správce (oprávněný zájem) |
+| `odhlasovaci_odkazy` (migrace 0009) | otisk_tokenu (SHA-256 náhodného tokenu), uzivatel_id odesílatele, otisk_adresy, vytvoreno, vyprsi | 1 rok, dřív při smazání účtu | zpracovatel |
 
 Trvalé odstranění po 30 dnech dělá `uklid()` v `gatelog.js` při zápisu téhož
 účtu (bez plánovače). V prohlížeči jen koncept zápisu servisu (`koncept-servis`).
@@ -71,8 +72,9 @@ SQL filtruje `uzivatel_id`, cizí id vrací 404, chyby nesou `kod`.
   každý (vrata, termín) jen jednou, nejvýš 100 e-mailů denně; ve vývojovém režimu,
   v ukázkovém účtu a pro adresy `@example.cz/.com` se jen zapíše, nic neodejde
 - `GET /api/stitek?k=KOD` — **veřejné, jen čtení** (`verejna_api`), limit dotazů na adresu
-- `GET /api/odhlaseni-pripominek?t=OTISK` — **veřejné**, zapíše otisk adresy příjemce
-  do seznamu odhlášených (volá ho tlačítko na `web/odhlaseni.html`, ne otevření odkazu)
+- `GET /api/odhlaseni-pripominek?t=TOKEN` — **veřejné**, náhodný token z připomínky →
+  zapíše otisk adresy příjemce do seznamu odhlášených (volá ho tlačítko na
+  `web/odhlaseni.html`, ne otevření odkazu)
 
 ## Ochrana připomínek před zneužitím (bezpečnostní recenze)
 
@@ -87,8 +89,12 @@ a zkušební účet si založí kdokoli. Proto:
 - **Reply-To** jen na přihlašovací e-mail účtu (ověřený přihlašovacím odkazem), nikdy
   na adresu z formuláře. Pole „E-mail na štítku a v protokolu“ do připomínky nejde.
 - **Odhlášení:** každý e-mail má odkaz a hlavičku `List-Unsubscribe` na stránku produktu
-  `/odhlaseni?t=…`. Odhlášená adresa (jen SHA-256 otisk, tabulka `odhlasene_adresy`,
-  5 let) nedostane připomínku od žádného účtu; klientovi se v účtu vypnou připomínky.
+  `/odhlaseni?t=…`. **Token v odkazu je náhodný** (32 bajtů, nový pro každý odeslaný
+  e-mail), v databázi jen jeho SHA-256 otisk s otiskem adresy příjemce (tabulka
+  `odhlasovaci_odkazy`, migrace 0009, platí rok). Kdo zná cizí e-mail, odkaz si
+  nespočítá; neznámý token vrací 404 a nic nezapíše. Odhlášená adresa (jen SHA-256
+  otisk, tabulka `odhlasene_adresy`, 5 let) nedostane připomínku od žádného účtu;
+  klientovi se v účtu vypnou připomínky.
   Endpoint zapisuje přes GET, protože šablona veřejným endpointům produktu jiný zápis
   nedovolí; zápis jen zastaví připomínky a je omezený na adresu sítě i počet řádků denně.
 - **QR štítek** nese jen označení vrat, kód a firmu — jméno klienta ne.

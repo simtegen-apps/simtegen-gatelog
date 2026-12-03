@@ -18,15 +18,22 @@
 //     by the login link) — never an address typed into a form;
 //   - every mail carries an opt-out link to OUR page (List-Unsubscribe too);
 //     an address that opted out (odhlasene_adresy, a digest) gets nothing
-//     from any account, and the client is switched to "no reminders".
+//     from any account, and the client is switched to "no reminders";
+//   - the opt-out token is RANDOM (32 bytes, novyToken), made for each mail
+//     sent and stored only as its SHA-256 digest (odhlasovaci_odkazy, 1 year)
+//     — knowing someone's address does not give you their opt-out link
+//     (owner's security review: the token used to be the address's digest).
 //
 // vrata_ids narrows it to those gates. Development mode (VYVOJ), the demo
 // account and the invented example.cz/.com addresses of the sample data are
 // recorded as sent without any e-mail leaving.
 //
 // → {odeslano: e-mails, vrat: gates, preskoceno, odhlaseno, zbyva_dnes, vyvoj?}
+//   Development mode only (VYVOJ, never production — like the login link in
+//   prihlaseni.js): odhlasovaci_tokeny, so the acceptance tests can follow
+//   the opt-out link that would have gone by e-mail.
 
-import { json, ted } from "../../spolecne.js";
+import { json, novyToken, otisk, ted } from "../../spolecne.js";
 import { vyzadujPredplatne } from "../../predplatne.js";
 import { vLimitu, vyvoj } from "../../ochrana.js";
 import { htmlEmailu, PRILOHA_LOGA } from "../../email_obal.js";
@@ -39,6 +46,8 @@ const MAX_EMAILU_DEN_ZKUSEBNI = 10;
 const MAX_PRODUKT_DEN = 1000;
 const MAX_PRODUKT_DEN_ZKUSEBNI = 200;
 const DEN_S = 86400;
+// An opt-out link works for a year after the reminder it came in.
+const PLATNOST_ODKAZU_S = 365 * DEN_S;
 const BARVA = "#a84300";
 const BEZ_ODESLANI = /@(?:[\w-]+\.)*example\.(?:cz|com)$|\.invalid$/i;
 const MESICE_EN = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
@@ -152,11 +161,31 @@ export async function onRequestPost(context) {
       : chyba("limit_dne", "Dnes už odešlo 100 připomínek. Další pošlete zítra.", 429);
   }
 
+  // Expired opt-out links of this account go (housekeeping without a scheduler).
+  await env.DB.prepare(
+    "DELETE FROM odhlasovaci_odkazy WHERE uzivatel_id = ? AND vyprsi < ?"
+  ).bind(ucet, nyni).run();
+
+  // A fresh random opt-out token for one mail; only its digest is kept.
+  async function odkazOdhlaseni(k) {
+    const token = novyToken();
+    await env.DB.prepare(
+      "INSERT INTO odhlasovaci_odkazy (otisk_tokenu, uzivatel_id, otisk_adresy, vytvoreno, vyprsi) " +
+      "VALUES (?, ?, ?, ?, ?)"
+    ).bind(await otisk(token), ucet, k.otisk, nyni, nyni + PLATNOST_ODKAZU_S).run();
+    return token;
+  }
+
   const zaklad = new URL(request.url).origin;
+  const vyvojoveTokeny = [];
   let odeslano = 0, vrat = 0, selhalo = 0, plnyProdukt = false;
   for (const k of podleKlienta.values()) {
     if (!volno) break;
     const bezOdeslani = vyvojovy || BEZ_ODESLANI.test(k.email);
+    if (bezOdeslani && vyvoj(env)) {
+      // Development mode: the link the e-mail would carry, for the tests.
+      vyvojoveTokeny.push(await odkazOdhlaseni(k));
+    }
     if (!bezOdeslani) {
       // The product's daily ceiling across all accounts (D1, per day).
       const vProduktu = await vLimitu(env, "pripominky_produkt", "vse", MAX_PRODUKT_DEN, DEN_S);
@@ -165,7 +194,7 @@ export async function onRequestPost(context) {
         plnyProdukt = true;
         break;
       }
-      const odhlasit = `${zaklad}/odhlaseni?t=${k.otisk}`;
+      const odhlasit = `${zaklad}/odhlaseni?t=${await odkazOdhlaseni(k)}`;
       const z = zprava(firma, k, k.vrata, dnes, odhlasit);
       let ok = false;
       try {
@@ -202,5 +231,6 @@ export async function onRequestPost(context) {
     return chyba("pripominky_neodeslany", "Připomínky se nepodařilo odeslat. Zkuste to prosím znovu.", 503);
   }
   return json({ odeslano, vrat, selhalo, preskoceno, odhlaseno, zbyva_dnes: volno,
-    ...(vyvojovy ? { vyvoj: true } : {}) });
+    ...(vyvojovy ? { vyvoj: true } : {}),
+    ...(vyvoj(env) ? { odhlasovaci_tokeny: vyvojoveTokeny } : {}) });
 }

@@ -96,6 +96,7 @@ Entity, ve kterých jsou údaje vložené zákazníkem:
 | vrata | evidence vrat a bran klientů: označení, adresa, pohon, interval a termín příští prohlídky a náhodný kód QR štítku | odkaz na účet a klienta, označení vrat, druh, adresa, výrobce a model pohonu, výrobní číslo, rok montáže, interval prohlídek, datum posledního servisu před evidencí, termín příští prohlídky, kód štítku, čas založení a smazání | do smazání záznamu nebo účtu zákazníkem; smazaný záznam lze 30 dní vrátit, pak se trvale odstraní |
 | servisy | servisní záznamy (protokoly) vrat: kdy, kdo a s jakým výsledkem vrata prohlédl nebo opravil | odkaz na účet a vrata, datum, druh servisu, jméno technika, výsledky kontrolních bodů, popis závad, výsledek, čas založení a smazání | do smazání záznamu nebo účtu zákazníkem; smazaný záznam lze 30 dní vrátit, pak se trvale odstraní |
 | pripominky_servisu | záznam o připomínkách termínu servisu, které jste klientům poslali e-mailem, aby každá odešla pro jeden termín jen jednou | odkaz na účet, vrata a klienta, termín prohlídky, čas odeslání, kanál (e-mail) | do smazání vrat nebo účtu zákazníkem |
+| odhlasovaci_odkazy | odkaz pro odhlášení v každé připomínce servisu: náhodný token, kterým se odhlásí jen příjemce té připomínky | odkaz na účet, který připomínku poslal, otisk (SHA-256) náhodného tokenu z odkazu, otisk (SHA-256) e-mailové adresy příjemce, čas vytvoření a vypršení | 1 rok od odeslání připomínky, dřív při smazání účtu zákazníkem |
 
 ---
 

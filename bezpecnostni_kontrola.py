@@ -68,6 +68,9 @@ VEREJNA_API_SABLONY = {"functions/api/prihlaseni.js", "functions/api/overeni.js"
                        # signed order passes through unchanged — the gateway
                        # verifies the signature; nothing is stored here.
                        "functions/api/ai-stav.js",
+                       # How AI features are used (module ai): counts only,
+                       # signed by the answer key like provoz.js; it reads.
+                       "functions/api/ai/souhrn.js",
                        # Where customers come from: wraps /api/* after the
                        # product's own handler, never answers by itself.
                        "functions/api/_middleware.js"}

@@ -73,12 +73,12 @@ export function bezOdkazu(hodnota, max = 200) {
 }
 
 // A reminder recipient's address as a digest: the opt-out list keeps only
-// this, never the address. The same digest is the token in the opt-out link.
+// this, never the address. It is NOT the token in the opt-out link — that
+// one is random (pripominky.js, odhlasovaci_odkazy): a digest anyone can
+// compute from an address would let them opt out someone else.
 export function otiskAdresy(email) {
   return otisk("odhlaseni-pripominek|" + String(email || "").trim().toLowerCase());
 }
-
-export const OTISK_ADRESY = /^[0-9a-f]{64}$/;
 
 export function chyba(kod, text, status = 422) {
   return json({ chyba: text, kod }, status);

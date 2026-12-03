@@ -599,6 +599,123 @@ def _zkontroluj_jazyky() -> list[str]:
         return ["kontrola_jazyku.py chybí — je to infrastruktura šablony, obnoví ji stavba"]
     return kontrola_jazyku.zkontroluj(WEB)
 
+# AI features (SimteGen's AI module): web/ai-funkce.json is what the AI
+# gateway is asked and what the firm evaluates. The gateway checks the same
+# rules at every call (ai_worker/src/schema.js) — a use it would refuse is
+# caught here, at the pull request, instead of in front of a customer; and a
+# use without enough evaluation cases is never evaluated, so it runs on the
+# default model with nobody having checked it does the job.
+_AI_JMENO = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
+_AI_TYPY = ("text", "cislo", "cele", "ano_ne", "vyber")
+_AI_MIN_PRIPADU = 3
+
+
+def _ai_hodnota_sedi(p: dict, v) -> bool:
+    if v is None:
+        return not p.get("povinne")
+    if isinstance(v, dict) and set(v) == {"obsahuje"}:
+        return p.get("typ") == "text" and isinstance(v["obsahuje"], str) and bool(v["obsahuje"].strip())
+    typ = p.get("typ")
+    if typ == "text":
+        return isinstance(v, str) and len(v) <= int(p.get("max", 200))
+    if typ in ("cislo", "cele"):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or (typ == "cele" and not float(v).is_integer()):
+            return False
+        return not (("min" in p and v < p["min"]) or ("max" in p and v > p["max"]))
+    if typ == "ano_ne":
+        return isinstance(v, bool)
+    return v in (p.get("hodnoty") or [])
+
+
+def _ai_schema(jmeno: str, schema) -> list[str]:
+    chyby = []
+    if not isinstance(schema, dict) or set(schema) - {"pole", "seznam"} or not isinstance(schema.get("pole"), dict):
+        return [f"ai-funkce {jmeno}: schema smí mít jen pole (objekt) a seznam"]
+    pole = schema["pole"]
+    if not 1 <= len(pole) <= 20:
+        chyby.append(f"ai-funkce {jmeno}: polí musí být 1 až 20")
+    for nazev, p in pole.items():
+        if not _AI_JMENO.match(str(nazev)) or not isinstance(p, dict) or p.get("typ") not in _AI_TYPY:
+            chyby.append(f"ai-funkce {jmeno}: pole {nazev!r} — jméno a-z0-9_ a typ {', '.join(_AI_TYPY)}")
+            continue
+        if p["typ"] == "text" and not (isinstance(p.get("max", 200), int) and 1 <= p.get("max", 200) <= 2000):
+            chyby.append(f"ai-funkce {jmeno}: pole {nazev} — max 1 až 2000")
+        if p["typ"] == "vyber":
+            h = p.get("hodnoty")
+            if (not isinstance(h, list) or not 1 <= len(h) <= 50 or len(set(map(str, h))) != len(h)
+                    or any(not isinstance(x, str) or not 1 <= len(x) <= 60 for x in h)):
+                chyby.append(f"ai-funkce {jmeno}: pole {nazev} — 1 až 50 různých hodnot po 1 až 60 znacích")
+    sez = schema.get("seznam")
+    if sez is not None and not (isinstance(sez, int) and not isinstance(sez, bool) and 1 <= sez <= 200):
+        chyby.append(f"ai-funkce {jmeno}: seznam 1 až 200")
+    return chyby
+
+
+def _ai_pripad(jmeno: str, i: int, schema: dict, pripad) -> list[str]:
+    kde = f"ai-funkce {jmeno}: hodnoceni[{i}]"
+    if not isinstance(pripad, dict) or not isinstance(pripad.get("text"), str) or not pripad["text"].strip():
+        return [f"{kde} potřebuje text"]
+    if len(pripad["text"]) > 4000:
+        return [f"{kde}: text nejvýš 4000 znaků"]
+    cekano = pripad.get("ocekavano")
+    if not isinstance(cekano, dict):
+        return [f"{kde} potřebuje ocekavano (objekt)"]
+    radky = [cekano]
+    if schema.get("seznam") is not None:
+        if set(cekano) != {"polozky"} or not isinstance(cekano["polozky"], list) or len(cekano["polozky"]) > schema["seznam"]:
+            return [f"{kde}: u seznamu ocekavano = {{\"polozky\": [...]}} do {schema['seznam']} řádků"]
+        radky = cekano["polozky"]
+    for r in radky:
+        if not isinstance(r, dict) or not r:
+            return [f"{kde}: každý očekávaný řádek je objekt s aspoň jedním polem"]
+        for k, v in r.items():
+            if k not in schema["pole"]:
+                return [f"{kde}: pole {k!r} není ve schématu"]
+            if not _ai_hodnota_sedi(schema["pole"][k], v):
+                return [f"{kde}: hodnota pole {k} nesedí na schéma"]
+    return []
+
+
+def _zkontroluj_ai_funkce() -> list[str]:
+    cesta = WEB / "ai-funkce.json"
+    if not cesta.exists():
+        return []
+    try:
+        data = json.loads(cesta.read_text(encoding="utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        return ["web/ai-funkce.json není platný JSON"]
+    if not isinstance(data, dict) or not data:
+        return ["web/ai-funkce.json: objekt s aspoň jednou funkcí"]
+    try:
+        import kontrola_jazyku
+
+        anglicky = "en" in kontrola_jazyku.jazyky((WEB / "index.html").read_text(encoding="utf-8"))
+    except (ImportError, OSError):
+        anglicky = False
+    chyby: list[str] = []
+    for jmeno, f in data.items():
+        if not _AI_JMENO.match(str(jmeno)) or not isinstance(f, dict):
+            chyby.append(f"ai-funkce {jmeno!r}: jméno a-z0-9_ (nejvýš 40 znaků) a objekt")
+            continue
+        if not isinstance(f.get("nazev"), str) or not f["nazev"].strip():
+            chyby.append(f"ai-funkce {jmeno}: chybí nazev (co zákazník uvidí)")
+        if anglicky and not (isinstance(f.get("nazev_en"), str) and f["nazev_en"].strip()):
+            chyby.append(f"ai-funkce {jmeno}: produkt mluví anglicky — chybí nazev_en")
+        if not isinstance(f.get("ucel"), str) or not f["ucel"].strip() or len(f["ucel"]) > 300:
+            chyby.append(f"ai-funkce {jmeno}: ucel 1 až 300 znaků")
+        schema_chyby = _ai_schema(jmeno, f.get("schema"))
+        chyby += schema_chyby
+        pripady = f.get("hodnoceni") if isinstance(f.get("hodnoceni"), list) else []
+        if len(pripady) < _AI_MIN_PRIPADU:
+            chyby.append(f"ai-funkce {jmeno}: hodnoceni potřebuje aspoň {_AI_MIN_PRIPADU} vymyšlené případy "
+                         "se známým výsledkem (bez skutečných osob a firem)")
+        elif anglicky and not any(isinstance(p, dict) and p.get("jazyk") == "en" for p in pripady):
+            chyby.append(f"ai-funkce {jmeno}: produkt mluví anglicky — hodnoceni potřebuje i případ s jazyk en")
+        if not schema_chyby:
+            for i, p in enumerate(pripady):
+                chyby += _ai_pripad(jmeno, i, f["schema"], p)
+    return chyby
+
 
 def _upozorni_na_inline() -> None:
     """bezpecnostni_kontrola.inline_skripty: pages with inline scripts or
@@ -624,7 +741,7 @@ def main() -> int:
     chyby = (_zkontroluj_sit(manifest) + _zkontroluj_uloziste(manifest)
              + _zkontroluj_zasady(manifest) + _zkontroluj_tabulky(manifest)
              + _zkontroluj_design() + _zkontroluj_aplikaci(manifest) + _zkontroluj_seo(manifest)
-             + _zkontroluj_napovedu() + _zkontroluj_jazyky()
+             + _zkontroluj_napovedu() + _zkontroluj_jazyky() + _zkontroluj_ai_funkce()
              + _zkontroluj_bezpecnost(manifest, _PRESKOCIT) + _zkontroluj_migrace()
              + _zkontroluj_vzhled() + _zkontroluj_safari() + _zkontroluj_uat())
     if chyby:

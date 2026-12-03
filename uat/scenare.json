@@ -291,24 +291,70 @@
       ]
     },
     {
-      "nazev": "Příjemce připomínky se bez účtu odhlásí; neplatný odkaz nic nezapíše",
+      "nazev": "Příjemce se odhlásí jen náhodným odkazem ze své připomínky; vymyšlený odkaz nic nezapíše a další připomínka neodejde",
       "kroky": [
         {
-          "jako": "nikdo",
-          "pozadavek": "GET /api/odhlaseni-pripominek?t=0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0",
+          "jako": "A",
+          "pozadavek": "PUT /api/firma",
+          "telo": {"nazev": "UAT-firma-A", "telefon": "+420 600 999 000"},
+          "ocekavam": 200
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-H", "email": "uat-odhlaseni@example.cz"}, "oznaceni": "UAT-vrata-H1"},
           "ocekavam": 200,
-          "obsahuje": ["\"stav\":\"odhlaseno\""]
+          "uloz": {"vrata1": "id", "klient": "klient_id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata1}", "datum": "-400d", "body": {}},
+          "ocekavam": 200
         },
         {
           "jako": "nikdo",
           "pozadavek": "GET /api/odhlaseni-pripominek?t=0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0",
-          "ocekavam": 200,
-          "obsahuje": ["\"stav\":\"odhlaseno\""]
+          "ocekavam": 404
         },
         {
           "jako": "nikdo",
           "pozadavek": "GET /api/odhlaseni-pripominek?t=uat-neplatny",
           "ocekavam": 404
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/pripominky",
+          "telo": {"vrata_ids": ["{vrata1}"]},
+          "ocekavam": 200,
+          "obsahuje": ["\"odeslano\":1"],
+          "uloz": {"token": "odhlasovaci_tokeny.0"}
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /api/odhlaseni-pripominek?t={token}",
+          "ocekavam": 200,
+          "obsahuje": ["\"stav\":\"odhlaseno\""]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient_id": "{klient}", "oznaceni": "UAT-vrata-H2"},
+          "ocekavam": 200,
+          "uloz": {"vrata2": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata2}", "datum": "-400d", "body": {}},
+          "ocekavam": 200
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/pripominky",
+          "telo": {"vrata_ids": ["{vrata2}"]},
+          "ocekavam": 200,
+          "obsahuje": ["\"odeslano\":0", "\"odhlaseno\":1"]
         }
       ]
     },

@@ -270,6 +270,24 @@
       },
       "play_typy": [],
       "play_ucely": []
+    },
+    {
+      "entita": "odhlasovaci_odkazy",
+      "role": "zpracovatel",
+      "ucel": "odkaz pro odhlášení v každé připomínce servisu: náhodný token, kterým se odhlásí jen příjemce té připomínky",
+      "pole": "odkaz na účet, který připomínku poslal, otisk (SHA-256) náhodného tokenu z odkazu, otisk (SHA-256) e-mailové adresy příjemce, čas vytvoření a vypršení",
+      "retence": "1 rok od odeslání připomínky, dřív při smazání účtu zákazníkem",
+      "en": {
+        "ucel": "the unsubscribe link in every service reminder: a random token with which only the recipient of that reminder can unsubscribe",
+        "pole": "link to the account that sent the reminder, a fingerprint (SHA-256) of the link's random token, a fingerprint (SHA-256) of the recipient's e-mail address, time created and expiry",
+        "retence": "1 year from sending the reminder, earlier when the customer deletes the account"
+      },
+      "play_typy": [
+        "osobni_jine"
+      ],
+      "play_ucely": [
+        "funkce"
+      ]
     }
   ],
   "verejna_api": [
@@ -279,7 +297,7 @@
     },
     {
       "soubor": "functions/api/odhlaseni-pripominek.js",
-      "proc": "příjemce připomínky servisu (klient našeho zákazníka) nemá účet a musí se umět odhlásit; endpoint (GET, volá ho tlačítko na stránce odhlášení, ne otevření odkazu) jen zapíše otisk adresy do seznamu odhlášených — adresu samu nedostane ani neukládá a zápis jen zastaví připomínky; omezeno na adresu sítě za hodinu a na nové řádky za den (D1)"
+      "proc": "příjemce připomínky servisu (klient našeho zákazníka) nemá účet a musí se umět odhlásit; endpoint (GET, volá ho tlačítko na stránce odhlášení, ne otevření odkazu) přijme jen náhodný token z odkazu v připomínce (32 bajtů, uložený jen jako otisk, platí rok; neznámý token nic nezapíše) a zapíše otisk adresy příjemce do seznamu odhlášených — adresu samu nedostane ani neukládá a zápis jen zastaví připomínky; omezeno na adresu sítě za hodinu a na nové řádky za den (D1)"
     }
   ],
   "agregaty": [

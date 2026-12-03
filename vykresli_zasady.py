@@ -129,11 +129,12 @@ def _sluzby(manifest: dict) -> list[dict]:
 # 29. 11. 2026 — special categories are excluded outright from what goes to
 # the model, and the helper only processes what users put in themselves.
 _DPA_AI = """
-  <p><strong>Pomocník AI.</strong> Zapne-li ho správce (administrátor účtu), zpracuje
-  pomocník jen text, který k návrhu uživatel sám vloží nebo vybere, a jen k vytvoření
-  návrhu, který uživatel potvrdí; text se po zpracování neukládá. Do pomocníka AI správce
-  nevkládá zvláštní kategorie údajů podle čl. 9 GDPR ani údaje podle čl. 10 GDPR —
-  pro ně pomocník určen není a správce za jejich vložení odpovídá.</p>"""
+  <p><strong>Pomocník AI.</strong> Zapne-li ho správce (administrátor účtu), zpracuje pomocník jen text,
+  který k návrhu uživatel sám vloží nebo vybere, a jen k vytvoření návrhu, který uživatel potvrdí; text se
+  po zpracování neukládá, s výjimkou případu, kdy uživatel návrh výslovně nahlásí — v takovém případě jej
+  uchováváme po dobu 12 měsíců za účelem prověření chyby a zajištění bezpečnosti služby. Do pomocníka AI
+  správce nevkládá zvláštní kategorie údajů podle čl. 9 GDPR ani údaje podle čl. 10 GDPR — pro ně
+  pomocník určen není a správce za jejich vložení odpovídá.</p>"""
 
 
 def _ai(manifest: dict) -> bool:
@@ -313,7 +314,11 @@ def _radky_sluzby(manifest: dict) -> str:
         ucel = str(s.get("ucel", ""))
         uz_tam = kde and (kde in ucel or ("primární instance" in kde and "primární instance" in ucel))
         kde_txt = f" ({_esc(kde)})" if kde and not uz_tam else ""
-        rows.append(f"    <li><strong>{_esc(plny)}</strong> — {_esc(ucel)}{kde_txt}{odkaz}</li>")
+        # With the AI module Cloudflare also runs the AI gateway — the legal
+        # review of 1. 12. 2026 asked for it among the processors; the
+        # product's own wording of the hosting purpose stays as it is.
+        ai_txt = "; také AI brána pomocníka AI" if s.get("nazev") == "Cloudflare" and _ai(manifest) else ""
+        rows.append(f"    <li><strong>{_esc(plny)}</strong> — {_esc(ucel)}{ai_txt}{kde_txt}{odkaz}</li>")
     return "\n".join(rows)
 
 
@@ -495,6 +500,73 @@ _PODPORA_AI_EN = """  <h2>Support and artificial intelligence</h2>
 """
 
 
+# The AI helper (SimteGen's AI module) in the policy, the terms and the
+# processing agreement — the texts D, E and F as the legal review of
+# 1. 12. 2026 approved them, with the facts filled in from the providers'
+# documentation (AWS: no training, no access for the model's author,
+# zero retention set by the owner; DPF: Amazon and Cloudflare certified).
+# Only in a product that has the module (_ai). Mistral is not named: it is
+# not used in the pilot — naming it would list a recipient that receives
+# nothing, and adding it later means a new processor (30 days' notice).
+_POMOCNIK_AI_CS = """  <h2>Pomocník AI</h2>
+  <p>Pomocník AI (pouze pokud je zapnutý). <strong>Účel:</strong> rozdělení vložených dat do formuláře
+  a návrh textů. <strong>Údaje:</strong> text vložený do pomocníka, a to výhradně v okamžiku jeho použití.
+  <strong>Zpracovatelé:</strong> Amazon Web Services EMEA SARL (Lucembursko) a Cloudflare, Inc. (USA)
+  jako poskytovatel AI brány. Jazykový model zpracovává data v datových centrech AWS v EU; AI brána běží
+  na síti Cloudflare. S ohledem na americkou mateřskou společnost poskytovatele AWS a společnost
+  Cloudflare je případný přístup ze třetích zemí chráněn certifikací EU–US Data Privacy Framework
+  a standardními smluvními doložkami (SCC). <strong>Uchování:</strong> obsah neukládáme a u AWS máme
+  nastavené nulové uchování obsahu. Váš obsah se nepoužívá k trénování modelů AI a autor modelu k němu
+  nemá přístup. <strong>Právní základ:</strong> u spotřebitelských aplikací plnění smlouvy (čl. 6
+  odst. 1 písm. b) GDPR), u firemních aplikací jednáme jako zpracovatel na pokyn zákazníka (správce).
+  Nahlášený návrh uchováváme 12 měsíců na základě našeho oprávněného zájmu (čl. 6 odst. 1 písm. f)
+  GDPR) k prověření hlášení a zajištění bezpečnosti služby. Pomocníka můžete kdykoli vypnout
+  v nastavení.</p>
+"""
+
+_POMOCNIK_AI_EN = """  <h2>AI assistant</h2>
+  <p>AI assistant (only if enabled). <strong>Purpose:</strong> splitting pasted data into forms and
+  suggesting texts. <strong>Data:</strong> text entered into the assistant, strictly at the moment of use.
+  <strong>Processors:</strong> Amazon Web Services EMEA SARL (Luxembourg) and Cloudflare, Inc. (USA) as the
+  AI gateway provider. The language model processes the data in AWS data centres in the EU; the AI gateway
+  runs on Cloudflare's network. Due to the US parent company of AWS and Cloudflare, any potential access
+  from third countries is safeguarded by the EU–US Data Privacy Framework and Standard Contractual Clauses
+  (SCC). <strong>Retention:</strong> we do not store the content, and zero retention of content is set at
+  AWS. Your content is not used to train AI models and the model's author has no access to it.
+  <strong>Legal basis:</strong> for consumer apps, performance of a contract (Art. 6(1)(b) GDPR); for
+  business apps, we act as a processor on the instructions of the customer (controller). A reported
+  suggestion is kept for 12 months based on our legitimate interest (Art. 6(1)(f) GDPR) to review the
+  report and keep the service secure. You can turn the assistant off in settings at any time.</p>
+"""
+
+_POMOCNIK_AI_PODMINKY_CS = """  <h3>Pomocník AI</h3>
+  <p>Pomocník AI je volitelná součást služby. Jeho výstupy jsou pouze nezávazné návrhy, které mohou
+  obsahovat chyby. Před uložením je zkontrolujte, za správnost uložených údajů odpovídáte vy.
+  U podnikatelů (B2B) neodpovídáme za škodu ani ušlý zisk způsobený použitím nezkontrolovaného návrhu,
+  s výjimkou škody způsobené úmyslně nebo z hrubé nedbalosti; tím nejsou dotčena zákonná práva
+  spotřebitelů. Do pomocníka nesmíte vkládat údaje, ke kterým nemáte oprávnění, ani zvláštní kategorie
+  osobních údajů (například údaje o zdravotním stavu). Předplatné zahrnuje měsíční limit akcí pomocníka
+  uvedený v aktuálním ceníku. Po jeho vyčerpání není pomocník do dalšího zúčtovacího období dostupný
+  a zbytek služby funguje beze změny. Měsíční limit můžeme upravit s oznámením nejméně 30 dnů předem;
+  pokud se změnou nesouhlasíte, máte právo smlouvu před její účinností bez sankce ukončit. Pomocníka
+  můžeme dočasně omezit při hrozbě zneužití nebo překročení technické kapacity.</p>
+"""
+
+_POMOCNIK_AI_PODMINKY_EN = """  <h3>AI assistant</h3>
+  <p>The AI assistant is an optional part of the service. Its outputs are non-binding suggestions that may
+  contain errors. Review them before saving; you are responsible for the accuracy of the data you save.
+  For business users (B2B), we are not liable for any damage or lost profit caused by using an unreviewed
+  suggestion, except for damage caused intentionally or through gross negligence; this does not affect the
+  statutory rights of consumers. You must not enter data you are not entitled to use or special categories
+  of personal data (e.g. health data). The subscription includes a monthly limit of assistant actions
+  stated in the current price list. Once it is used up, the assistant is unavailable until the next billing
+  period and the rest of the service is unaffected. We may adjust the monthly limit with at least 30 days'
+  notice; if you do not agree with the change, you may terminate the contract without penalty before it
+  takes effect. We may temporarily limit the assistant in the event of suspected abuse or technical
+  capacity overruns.</p>
+"""
+
+
 def _retence_html(row: dict) -> str:
     if row.get("retence"):
         return _esc(row["retence"])
@@ -555,7 +627,7 @@ def vykresli_zasady(manifest: dict) -> str:
   </ul>
 
 {_PODPORA_AI_CS}
-  <h2>Předávání mimo Evropskou unii</h2>
+{_POMOCNIK_AI_CS if _ai(manifest) else ""}  <h2>Předávání mimo Evropskou unii</h2>
   <p>Uvedení zpracovatelé jsou společnosti se sídlem ve Spojených státech. Přestože primární
   instance databáze je v EU, může při provozu (zejména při podpoře, ochraně provozu
   a doručování e-mailů) dojít k přístupu k údajům ze Spojených států. Takové předání
@@ -799,7 +871,7 @@ def vykresli_podminky(manifest: dict) -> str:
   práva spotřebitele z vadného plnění ani na náhradu újmy nejsou nijak omezena
   (§ 1814 občanského zákoníku).</p>
   </div>
-
+{_POMOCNIK_AI_PODMINKY_CS if _ai(manifest) else ""}
   <h2>9. Ukončení smlouvy</h2>
   <p>Zákazník může smlouvu ukončit kdykoli a bez sankce smazáním účtu v aplikaci. Smazání
   je nevratné: před jeho dokončením aplikace nabídne stažení dat a vyžádá si potvrzení.
@@ -1518,11 +1590,11 @@ _EN_SLUZBY = {
                "details of the page and an anonymous account fingerprint with whether the subscription is "
                "paid and the account's age — encrypted, GitHub sees only an unreadable block; no e-mail, no "
                "name)", "USA / EU"),
-    "Amazon Web Services": ("Amazon Web Services EMEA SARL", "the AI helper, only when you switch it on: the "
-                            "text you paste or pick for a suggestion is processed by a language model (Claude "
-                            "by Anthropic) in AWS data centres in the EU, which returns a suggestion; we do not "
-                            "store the text and call logging at AWS is switched off; no e-mail or account name",
-                            "EU"),
+    "Amazon Web Services": ("Amazon Web Services EMEA SARL", "the AI assistant, only when you turn it on: a "
+                            "language model (Claude by Anthropic) in AWS data centres in the EU processes the text "
+                            "you paste for a suggestion and returns a suggestion; the content is not retained, not "
+                            "used for training, and the model's author has no access to it (details in the section "
+                            "AI assistant)", "EU"),
     "Mistral AI": ("Mistral AI SAS", "the AI helper (backup provider), only when you switch it on: the text you "
                    "paste or pick for a suggestion is processed by a language model in the EU, which returns a "
                    "suggestion; we do not store the text; no e-mail or account name", "EU"),
@@ -1745,7 +1817,7 @@ def vykresli_privacy(manifest: dict) -> str | None:
   </ul>
 
 {_PODPORA_AI_EN}
-  <h2>Transfers outside the European Union</h2>
+{_POMOCNIK_AI_EN if _ai(manifest) else ""}  <h2>Transfers outside the European Union</h2>
   <p>The processors listed are companies based in the United States. Although the primary database instance
   is in the EU, the data may be accessed from the United States during operation (in particular for support,
   protecting the service and delivering e-mail). Such a transfer is covered by the European Commission's
@@ -1956,7 +2028,7 @@ def vykresli_terms(manifest: dict) -> str | None:
   apply</strong>. A consumer is compensated in full under the law; the consumer's rights for defective
   performance and to compensation are not limited in any way (Section 1814 of the Civil Code).</p>
   </div>
-
+{_POMOCNIK_AI_PODMINKY_EN if _ai(manifest) else ""}
   <h2>9. Ending the contract</h2>
   <p>The customer may end the contract at any time without penalty by deleting the account in the app.
   Deletion is irreversible: before it completes, the app offers to download the data and asks for
@@ -2018,7 +2090,8 @@ def _radky_sluzby_en(manifest: dict) -> str:
     for s in _sluzby(manifest):
         plny, ucel, kde = _EN_SLUZBY.get(s.get("nazev") or "", (s.get("nazev") or "", _en_text(s.get("ucel") or ""), ""))
         odkaz = f' (<a href="{_esc(s["dpa"])}">data processing agreement</a>)' if s.get("dpa") else ""
-        rows.append(f"    <li><strong>{_esc(plny)}</strong> — {_esc(ucel)}{f' ({_esc(kde)})' if kde else ''}{odkaz}</li>")
+        ai_txt = "; also the AI assistant's gateway" if s.get("nazev") == "Cloudflare" and _ai(manifest) else ""
+        rows.append(f"    <li><strong>{_esc(plny)}</strong> — {_esc(ucel)}{ai_txt}{f' ({_esc(kde)})' if kde else ''}{odkaz}</li>")
     return "\n".join(rows)
 
 
