@@ -9,9 +9,16 @@
 // These e-mails go to people who are NOT our customers, from SimteGen's
 // sender — so the abuse limits are part of the feature (security review,
 // build 1): anyone can open a trial account and type in any addresses.
-//   - per account and day: 10 e-mails in the trial, 100 when paid;
-//   - per product and day: 200 from all trial accounts together, 1000 in all
-//     (vLimitu in D1, like the login limits — not a counter in memory);
+//   - per account: 20 calls an hour, and 10 e-mails a day in the trial, 100
+//     when paid. The daily budget is taken ATOMICALLY in D1 (vLimitu: one
+//     INSERT … ON CONFLICT … RETURNING) right before each e-mail, so parallel
+//     requests cannot each see the full budget; an attempt that fails at
+//     Resend still costs it, so retries cannot loop for free;
+//   - per product and day, two SEPARATE pools: 200 for all trial accounts
+//     together, 1000 for paid accounts — a trial account can never use up
+//     what paying customers need. A pool is counted only after the
+//     account's own budget said yes, so an account that is out of budget
+//     cannot drain a pool by calling again and again (security review);
 //   - the firm's name, the gate's label and address are stripped of links,
 //     e-mail addresses, domains and line breaks before they enter the mail;
 //   - Reply-To is the account's own e-mail, the one it signs in with (proven
@@ -28,7 +35,8 @@
 // account and the invented example.cz/.com addresses of the sample data are
 // recorded as sent without any e-mail leaving.
 //
-// → {odeslano: e-mails, vrat: gates, preskoceno, odhlaseno, zbyva_dnes, vyvoj?}
+// → {odeslano: e-mails, vrat: gates, selhalo, preskoceno, odhlaseno,
+//    omezeno?: "limit_zkusebni"|"limit_dne"|"limit_produktu" (stopped part-way), vyvoj?}
 //   Development mode only (VYVOJ, never production — like the login link in
 //   prihlaseni.js): odhlasovaci_tokeny, so the acceptance tests can follow
 //   the opt-out link that would have gone by e-mail.
@@ -43,9 +51,15 @@ import {
 
 const MAX_EMAILU_DEN = 100;
 const MAX_EMAILU_DEN_ZKUSEBNI = 10;
-const MAX_PRODUKT_DEN = 1000;
-const MAX_PRODUKT_DEN_ZKUSEBNI = 200;
+const MAX_PLACENE_DEN = 1000;
+const MAX_ZKUSEBNI_DEN = 200;
+const MAX_VOLANI_HODINA = 20;
 const DEN_S = 86400;
+const LIMITY = {
+  limit_zkusebni: "Ve zkušebním období odejde nejvýš 10 připomínek denně. Další pošlete zítra.",
+  limit_dne: "Dnes už odešlo 100 připomínek. Další pošlete zítra.",
+  limit_produktu: "Odesílání připomínek je dnes vytížené. Zkuste to prosím zítra.",
+};
 // An opt-out link works for a year after the reminder it came in.
 const PLATNOST_ODKAZU_S = 365 * DEN_S;
 const BARVA = "#a84300";
@@ -93,8 +107,13 @@ export async function onRequestPost(context) {
   if (!data.uzivatel) return json({ chyba: "Nejste přihlášeni.", kod: "neprihlasen" }, 401);
   const stop = vyzadujPredplatne(context);
   if (stop) return stop;
-  const telo = (await ctiTelo(request)) || {};
   const ucet = data.uzivatel.id;
+  // Calls per account and hour (D1): no tight loop of requests, whatever
+  // each of them would send.
+  if (!(await vLimitu(env, "pripominky_volani", String(ucet), MAX_VOLANI_HODINA, 3600))) {
+    return chyba("moc_pokusu", "Příliš mnoho pokusů. Zkuste to prosím za hodinu.", 429);
+  }
+  const telo = (await ctiTelo(request)) || {};
   const zkusebni = !data.predplatne || data.predplatne.stav !== "aktivni";
 
   const ulozena = await env.DB.prepare(
@@ -149,16 +168,18 @@ export async function onRequestPost(context) {
 
   const nyni = ted();
   const dnes = Math.floor(nyni / DEN_S) * DEN_S;
-  const dnesOdeslano = await env.DB.prepare(
-    "SELECT COUNT(DISTINCT klient_id || ':' || odeslano) AS n FROM pripominky_servisu " +
-    "WHERE uzivatel_id = ? AND odeslano > ?"
-  ).bind(ucet, nyni - DEN_S).first();
   const maxDen = zkusebni ? MAX_EMAILU_DEN_ZKUSEBNI : MAX_EMAILU_DEN;
-  let volno = Math.max(0, maxDen - Number((dnesOdeslano && dnesOdeslano.n) || 0));
-  if (podleKlienta.size && !volno) {
-    return zkusebni
-      ? chyba("limit_zkusebni", "Ve zkušebním období odejde nejvýš 10 připomínek denně. Další pošlete zítra.", 429)
-      : chyba("limit_dne", "Dnes už odešlo 100 připomínek. Další pošlete zítra.", 429);
+  const limitUctu = zkusebni ? "limit_zkusebni" : "limit_dne";
+
+  // One e-mail's budget, taken atomically in D1 before it goes. The
+  // account's own budget first: only when it says yes is the pool of its
+  // kind counted — trial accounts and paid accounts never share a pool.
+  async function rezervuj() {
+    if (!(await vLimitu(env, "pripominky_ucet", String(ucet), maxDen, DEN_S))) return limitUctu;
+    const pool = zkusebni
+      ? await vLimitu(env, "pripominky_zkusebni", "vse", MAX_ZKUSEBNI_DEN, DEN_S)
+      : await vLimitu(env, "pripominky_placene", "vse", MAX_PLACENE_DEN, DEN_S);
+    return pool ? null : "limit_produktu";
   }
 
   // Expired opt-out links of this account go (housekeeping without a scheduler).
@@ -178,22 +199,16 @@ export async function onRequestPost(context) {
 
   const zaklad = new URL(request.url).origin;
   const vyvojoveTokeny = [];
-  let odeslano = 0, vrat = 0, selhalo = 0, plnyProdukt = false;
+  let odeslano = 0, vrat = 0, selhalo = 0, omezeno = null;
   for (const k of podleKlienta.values()) {
-    if (!volno) break;
     const bezOdeslani = vyvojovy || BEZ_ODESLANI.test(k.email);
     if (bezOdeslani && vyvoj(env)) {
       // Development mode: the link the e-mail would carry, for the tests.
       vyvojoveTokeny.push(await odkazOdhlaseni(k));
     }
     if (!bezOdeslani) {
-      // The product's daily ceiling across all accounts (D1, per day).
-      const vProduktu = await vLimitu(env, "pripominky_produkt", "vse", MAX_PRODUKT_DEN, DEN_S);
-      const vZkusebnich = !zkusebni || await vLimitu(env, "pripominky_zkusebni", "vse", MAX_PRODUKT_DEN_ZKUSEBNI, DEN_S);
-      if (!vProduktu || !vZkusebnich) {
-        plnyProdukt = true;
-        break;
-      }
+      omezeno = await rezervuj();
+      if (omezeno) break;
       const odhlasit = `${zaklad}/odhlaseni?t=${await odkazOdhlaseni(k)}`;
       const z = zprava(firma, k, k.vrata, dnes, odhlasit);
       let ok = false;
@@ -222,15 +237,13 @@ export async function onRequestPost(context) {
     ).bind(ucet, v.vrata_id, k.id, v.pristi_servis, nyni)));
     odeslano += 1;
     vrat += k.vrata.length;
-    volno -= 1;
   }
-  if (plnyProdukt && !odeslano) {
-    return chyba("limit_produktu", "Odesílání připomínek je dnes vytížené. Zkuste to prosím zítra.", 429);
-  }
+  if (omezeno && !odeslano) return chyba(omezeno, LIMITY[omezeno], 429);
   if (selhalo && !odeslano) {
     return chyba("pripominky_neodeslany", "Připomínky se nepodařilo odeslat. Zkuste to prosím znovu.", 503);
   }
-  return json({ odeslano, vrat, selhalo, preskoceno, odhlaseno, zbyva_dnes: volno,
+  return json({ odeslano, vrat, selhalo, preskoceno, odhlaseno,
+    ...(omezeno ? { omezeno } : {}),
     ...(vyvojovy ? { vyvoj: true } : {}),
     ...(vyvoj(env) ? { odhlasovaci_tokeny: vyvojoveTokeny } : {}) });
 }

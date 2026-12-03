@@ -431,6 +431,8 @@
       if (v.data.odhlaseno) {
         zprava += " " + t("pripominky.odhlaseno", { pocet: SimteGen.pocet(v.data.odhlaseno, "vrata_pocet") });
       }
+      // Stopped part-way by a daily limit: say which, the rest goes tomorrow.
+      if (v.data.omezeno) zprava += " " + SimteGen.chyba({ kod: v.data.omezeno }, "");
       toast(zprava);
       nactiTerminy();
     });

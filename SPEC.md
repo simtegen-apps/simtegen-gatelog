@@ -81,8 +81,13 @@ SQL filtruje `uzivatel_id`, cizí id vrací 404, chyby nesou `kod`.
 Připomínky odcházejí z odesílatele SimteGenu lidem, kteří nejsou naši zákazníci,
 a zkušební účet si založí kdokoli. Proto:
 
-- **Denní stropy:** 10 e-mailů na účet ve zkušebním období, 100 s předplatným;
-  na celý produkt 200 denně ze všech zkušebních účtů a 1000 celkem (`vLimitu` v D1).
+- **Stropy:** nejvýš 20 volání odeslání za hodinu na účet. Denně 10 e-mailů na účet
+  ve zkušebním období, 100 s předplatným. Rozpočet účtu se bere atomicky v D1
+  (`vLimitu`) těsně před každým e-mailem, takže souběžné požadavky nevidí každý plný
+  rozpočet; pokus, který Resend odmítne, se započítá taky. Na produkt dva oddělené
+  denní stropy: 200 pro všechny zkušební účty dohromady a 1000 pro placené. Strop
+  se počítá až poté, co ho povolil rozpočet účtu, takže účet bez rozpočtu ho opakovaným
+  voláním nevyčerpá a zkušební účty nesáhnou na strop placených.
 - **Texty od zákazníka bez odkazů:** název firmy, označení a adresa vrat jdou do
   předmětu i těla e-mailu (a na veřejný štítek) bez URL, e-mailových adres, domén
   a odřádkování (`bezOdkazu` v `gatelog.js`). Podpis je název a telefon (ověřený tvar).
