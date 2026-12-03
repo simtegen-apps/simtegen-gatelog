@@ -15,7 +15,8 @@ zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
   sdílené pomůcky v `gatelog.js`, data v migracích `db/migrace/0007_servisni_kniha.sql`,
   `0008_odhlasene_adresy.sql` a `0009_odhlasovaci_odkazy.sql`.
 - Připomínky jdou lidem, kteří nejsou naši zákazníci, proto mají pojistky: 20 volání
-  za hodinu a 10 e-mailů denně na zkušební účet, 100 na placený (atomicky v D1 před
+  za hodinu a 10 e-mailů denně na zkušební účet, 100 na skutečně zaplacený (ochranná
+  lhůta po nezaplacené objednávce se za zaplacení nepočítá; atomicky v D1 před
   každým e-mailem), oddělené denní stropy produktu pro zkušební a placené účty, bez
   odkazů a odřádkování v textech od zákazníka, Reply-To jen na ověřený přihlašovací
   e-mail účtu a odkaz na odhlášení s náhodným tokenem pro každý e-mail (v databázi jen

@@ -10,7 +10,8 @@
 // sender — so the abuse limits are part of the feature (security review,
 // build 1): anyone can open a trial account and type in any addresses.
 //   - per account: 20 calls an hour, and 10 e-mails a day in the trial, 100
-//     when paid. The daily budget is taken ATOMICALLY in D1 (vLimitu: one
+//     when paid — "paid" meaning a period actually paid (predplatne.plati_do),
+//     never the template's grace period after an unpaid order. The daily budget is taken ATOMICALLY in D1 (vLimitu: one
 //     INSERT … ON CONFLICT … RETURNING) right before each e-mail, so parallel
 //     requests cannot each see the full budget; an attempt that fails at
 //     Resend still costs it, so retries cannot loop for free;
@@ -42,7 +43,7 @@
 //   the opt-out link that would have gone by e-mail.
 
 import { json, novyToken, otisk, ted } from "../../spolecne.js";
-import { vyzadujPredplatne } from "../../predplatne.js";
+import { stavPredplatneho, vyzadujPredplatne } from "../../predplatne.js";
 import { vLimitu, vyvoj } from "../../ochrana.js";
 import { htmlEmailu, PRILOHA_LOGA } from "../../email_obal.js";
 import {
@@ -114,7 +115,16 @@ export async function onRequestPost(context) {
     return chyba("moc_pokusu", "Příliš mnoho pokusů. Zkuste to prosím za hodinu.", 429);
   }
   const telo = (await ctiTelo(request)) || {};
-  const zkusebni = !data.predplatne || data.predplatne.stav !== "aktivni";
+  // Paid = a period actually paid (plati_do in predplatne, written only by
+  // the payment workflow / Google Play), read again here. NOT the request's
+  // data.predplatne: the template's grace period (ochrannaLhuta in
+  // functions/api/_middleware.js) shows "aktivni" for 17 days after any
+  // open order — unpaid, with made-up billing details — and such an account
+  // would get the paid budget and the paid customers' pool (security review).
+  // Access to the app stays the template's call; only the reminder limits
+  // ask for real money.
+  const zaplaceno = await stavPredplatneho(env, data.uzivatel);
+  const zkusebni = zaplaceno.stav !== "aktivni" || Boolean(data.predplatne && data.predplatne.ochranna_lhuta);
 
   const ulozena = await env.DB.prepare(
     "SELECT nazev, telefon FROM firma WHERE uzivatel_id = ?"

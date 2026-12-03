@@ -87,7 +87,10 @@ a zkušební účet si založí kdokoli. Proto:
   rozpočet; pokus, který Resend odmítne, se započítá taky. Na produkt dva oddělené
   denní stropy: 200 pro všechny zkušební účty dohromady a 1000 pro placené. Strop
   se počítá až poté, co ho povolil rozpočet účtu, takže účet bez rozpočtu ho opakovaným
-  voláním nevyčerpá a zkušební účty nesáhnou na strop placených.
+  voláním nevyčerpá a zkušební účty nesáhnou na strop placených. Za placený se účet
+  bere jen se skutečně zaplaceným obdobím (`plati_do` v tabulce `predplatne`, zapisuje
+  ji jen platební workflow). Ochranná lhůta šablony po nezaplacené objednávce dává
+  dál přístup do aplikace, ale pro připomínky platí limity zkušebního účtu.
 - **Texty od zákazníka bez odkazů:** název firmy, označení a adresa vrat jdou do
   předmětu i těla e-mailu (a na veřejný štítek) bez URL, e-mailových adres, domén
   a odřádkování (`bezOdkazu` v `gatelog.js`). Podpis je název a telefon (ověřený tvar).
