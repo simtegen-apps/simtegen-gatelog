@@ -1,7 +1,7 @@
 # Gatelog — servisní kniha vrat a bran (v1.0, build 1)
 
 Webová aplikace pro drobné servisní firmy vrat, bran a pohonů: evidence vrat
-podle klientů, zápis servisu s kontrolními body a tiskem protokolu, termíny
+podle klientů (Vrata → Přidat klienta / Přidat vrata), zápis servisu s kontrolními body a tiskem protokolu, termíny
 příštích prohlídek, připomínky klientům e-mailem jedním klepnutím (Termíny →
 Odeslat připomínky) a veřejný QR štítek na vrata (`/stitek?k=KOD`), který ukazuje
 servis vrat a kontakt na firmu, nikdy údaje klienta. Česky i anglicky (jazyk

@@ -30,7 +30,7 @@ každý rok a štítky na vratech ukazují servisní data jen s aktivním předp
 |---|---|---|---|
 | Úvod (nepřihlášený) | přehled | Poslat přihlašovací odkaz | dva sloupce: text a štítek / přihlášení |
 | Termíny | přehled (velké číslo = vrata po termínu + tento měsíc; na telefonu číslo a akce nahoře) | Odeslat připomínky (panel s počtem) | tabulka vlevo, číslo, akce a deník odeslaných vpravo |
-| Vrata | přehled, seskupený podle klientů, hledání | Přidat vrata | seznam vlevo, výzva k výběru vpravo |
+| Vrata | přehled, seskupený podle klientů, hledání | Přidat vrata (nahoře, vedle Přidat klienta) | seznam vlevo, výzva k výběru vpravo |
 | Detail vrat | přehled: příští servis, historie, QR štítek | Zapsat servis | seznam vlevo, detail vpravo (bez přechodu) |
 | Zápis servisu | formulář s konceptem | Uložit servis | kontrolní body vlevo, závady a výsledek vpravo |
 | Protokol | přehled k tisku | Vytisknout protokol | karta přes šířku |
@@ -149,7 +149,15 @@ a zkušební účet si založí kdokoli. Proto:
    by další kroky účtu A neprošly. Obsah scénáře je stejný.
 8. **Ukázková data neposílají e-maily:** adresy `@example.cz` se při odeslání připomínek
    jen zapíšou (ochrana pověsti odesílací domény).
-9. **Fotky protokolů, import z Excelu, tým, SMS a objednání servisu ze štítku** nejsou
+9. **Hlavní akce v toku stránky nahoře, ne v `.lista-dole`.** Na telefonu se `.lista-dole`
+   i spodní menu šablony lepí ke spodnímu okraji a menu tlačítko zakrývalo („Zapsat
+   servis“, „Přidat vrata“ pod položkou Vrata — naměřeno u person). Vrata mají nahoře
+   „Přidat vrata“ a vedle „Přidat klienta“ (po uložení klienta se otevře formulář jeho
+   prvních vrat), detail vrat má pod údaji „Zapsat servis“ a „Protokol posledního
+   servisu“, protokol má „Vytisknout protokol“ nad sebou, zápis servisu „Uložit servis“
+   na konci formuláře. Chybí-li údaje firmy, vyplní se přímo v okně „Odeslat připomínky“
+   a připomínky odejdou týmž klepnutím. „Náhled štítku“ se otevírá ve stejném okně.
+10. **Fotky protokolů, import z Excelu, tým, SMS a objednání servisu ze štítku** nejsou
    ve v1 (viz „vynechano“ ve schválené spec).
 
 ## Jak to ověřit

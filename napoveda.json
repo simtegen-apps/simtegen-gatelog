@@ -6,8 +6,8 @@
       "text": "Na obrazovce Termíny projděte tři kroky: vyplňte název firmy a telefon, přidejte první vrata a zapište první servis.\n\nChcete si aplikaci nejdřív prohlédnout? Klepněte na Naplnit ukázkovými daty. Ukázku pak odstraníte jedním klepnutím v pruhu nahoře."
     },
     {
-      "nadpis": "Jak přidat vrata",
-      "text": "Otevřete Vrata a klepněte na Přidat vrata. Vyberte klienta nebo vyplňte nového, zadejte označení vrat (např. Garáž 1) a interval prohlídek.\n\nZnáte datum posledního servisu před Gatelogem? Vyplňte ho a aplikace z něj hned spočítá příští termín."
+      "nadpis": "Jak přidat klienta a vrata",
+      "text": "Otevřete Vrata. Nahoře klepněte na Přidat klienta, vyplňte jméno, e-mail a telefon a uložte; hned se otevře formulář jeho prvních vrat. Nebo klepněte rovnou na Přidat vrata a nového klienta vyplňte v něm. Zadejte označení vrat (např. Garáž 1) a interval prohlídek.\n\nZnáte datum posledního servisu před Gatelogem? Vyplňte ho a aplikace z něj hned spočítá příští termín."
     },
     {
       "nadpis": "Jak zapsat servis",
@@ -15,15 +15,15 @@
     },
     {
       "nadpis": "Jak poslat připomínky klientům",
-      "text": "Na obrazovce Termíny klepněte na Odeslat připomínky. Každý klient s e-mailem dostane jeden e-mail se všemi svými vraty, kterým se blíží termín. Podepíše ho název a telefon firmy z Účtu, odpovědi přijdou na e-mail, kterým se přihlašujete.\n\nKaždá připomínka odejde pro jeden termín jen jednou, ve zkušebním období nejvýš 10 e-mailů denně, se zaplaceným předplatným 100. Klient se může odkazem v e-mailu odhlásit; pak mu připomínky vypneme. Klienty bez e-mailu najdete v Termínech s odkazem Zavolat."
+      "text": "Na obrazovce Termíny klepněte na Odeslat připomínky. Každý klient s e-mailem dostane jeden e-mail se všemi svými vraty, kterým se blíží termín. Podepíše ho název a telefon firmy z Účtu (chybí-li, vyplníte je přímo v okně odeslání), odpovědi přijdou na e-mail, kterým se přihlašujete.\n\nKaždá připomínka odejde pro jeden termín jen jednou, ve zkušebním období nejvýš 10 e-mailů denně, se zaplaceným předplatným 100. Klient se může odkazem v e-mailu odhlásit; pak mu připomínky vypneme. Klienty bez e-mailu najdete v Termínech s odkazem Zavolat."
     },
     {
       "nadpis": "QR štítek na vratech",
-      "text": "V detailu vrat klepněte na Vytisknout štítek a nalepte ho na vrata nebo pohon. Kdo štítek naskenuje telefonem, uvidí poslední a příští servis a telefon vaší firmy. Jméno ani kontakt klienta štítek neukazuje."
+      "text": "V detailu vrat klepněte na Vytisknout štítek a nalepte ho na vrata nebo pohon. Co uvidí klient, ukáže Náhled štítku. Kdo štítek naskenuje telefonem, uvidí poslední a příští servis a telefon vaší firmy. Jméno ani kontakt klienta štítek neukazuje."
     },
     {
       "nadpis": "Tisk protokolu pro klienta",
-      "text": "V detailu vrat klepněte na servis v Historii servisů a pak na Vytisknout protokol. V dialogu tisku zvolte tiskárnu, nebo Uložit jako PDF."
+      "text": "V detailu vrat klepněte na Protokol posledního servisu (nebo na servis v Historii servisů) a pak na Vytisknout protokol. V dialogu tisku zvolte tiskárnu, nebo Uložit jako PDF."
     },
     {
       "nadpis": "Jazyk, data a smazání účtu",
@@ -48,8 +48,8 @@
         "text": "On the Due dates screen, follow three steps: fill in your company name and phone, add your first gate and log your first service.\n\nWant a look around first? Tap Fill with sample data. Remove the sample later with one tap in the bar at the top."
       },
       {
-        "nadpis": "Adding a gate",
-        "text": "Open Gates and tap Add a gate. Pick a client or fill in a new one, enter a gate label (e.g. Garage 1) and the inspection interval.\n\nKnow the date of the last service before Gatelog? Enter it and the app works out the next due date right away."
+        "nadpis": "Adding a client and a gate",
+        "text": "Open Gates. At the top, tap Add a client, fill in the name, e-mail and phone and save; the form for their first gate opens right away. Or tap Add a gate and fill in a new client there. Enter a gate label (e.g. Garage 1) and the inspection interval.\n\nKnow the date of the last service before Gatelog? Enter it and the app works out the next due date right away."
       },
       {
         "nadpis": "Logging a service",
@@ -57,15 +57,15 @@
       },
       {
         "nadpis": "Sending reminders to clients",
-        "text": "On the Due dates screen, tap Send reminders. Every client with an e-mail gets one e-mail listing all their gates that are coming due. It is signed with your company name and phone from Account, and replies come to the e-mail you sign in with.\n\nEach reminder goes out only once per due date, at most 10 e-mails a day during the trial and 100 with a paid subscription. A client can unsubscribe with the link in the e-mail; we then turn their reminders off. Clients without an e-mail show in Due dates with a Call link."
+        "text": "On the Due dates screen, tap Send reminders. Every client with an e-mail gets one e-mail listing all their gates that are coming due. It is signed with your company name and phone from Account (if they are missing, you fill them in right in the sending window), and replies come to the e-mail you sign in with.\n\nEach reminder goes out only once per due date, at most 10 e-mails a day during the trial and 100 with a paid subscription. A client can unsubscribe with the link in the e-mail; we then turn their reminders off. Clients without an e-mail show in Due dates with a Call link."
       },
       {
         "nadpis": "The QR label on the gate",
-        "text": "In the gate's detail, tap Print the label and stick it on the gate or the drive. Anyone who scans it with a phone sees the last and next service and your company phone. The label never shows the client's name or contact details."
+        "text": "In the gate's detail, tap Print the label and stick it on the gate or the drive. Preview the label shows what the client sees. Anyone who scans it with a phone sees the last and next service and your company phone. The label never shows the client's name or contact details."
       },
       {
         "nadpis": "Printing a report for the client",
-        "text": "In the gate's detail, tap a service in Service history, then Print the report. In the print dialog pick a printer, or Save as PDF."
+        "text": "In the gate's detail, tap Report of the last service (or a service in Service history), then Print the report. In the print dialog pick a printer, or Save as PDF."
       },
       {
         "nadpis": "Language, data and deleting the account",

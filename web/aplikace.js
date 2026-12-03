@@ -394,36 +394,81 @@
     if (!k.emailu) info.push(t("pripominky.nic"));
     if (d.bez_emailu) info.push(t("pripominky.bez_emailu", { pocet: SimteGen.pocet(d.bez_emailu, "vrata_pocet") }));
     $("pp-info").textContent = info.join(" ");
-    var chyba = $("pp-chyba");
-    chyba.hidden = d.pruvodce.firma;
-    chyba.textContent = d.pruvodce.firma ? "" : t("chyba.firma_chybi");
-    $("pp-firma").hidden = d.pruvodce.firma;
+    $("pp-chyba").hidden = true;
+    ukazFirmuVPanelu(!d.pruvodce.firma);
     var odeslat = $("pp-odeslat");
-    odeslat.hidden = !k.emailu || !d.pruvodce.firma;
+    odeslat.hidden = !k.emailu;
     odeslat.disabled = false;
     odeslat.textContent = t("pripominky.odeslat_n", { n: k.emailu });
     panelPripominek = SimteGen.panel($("panel-pripominky"));
   }
 
+  // Missing company details are filled in right here and the reminders go
+  // in the same tap — no detour to Account (personas got stuck there).
+  var formPanelFirma = $("pp-firma");
+  var fPanelFirma = SimteGen.formular(formPanelFirma);
+  function ukazFirmuVPanelu(ukazat) {
+    formPanelFirma.hidden = !ukazat;
+    if (!ukazat) return;
+    var f = stav.firma || {};
+    if (!formPanelFirma.elements.nazev.value) formPanelFirma.elements.nazev.value = f.nazev || "";
+    if (!formPanelFirma.elements.telefon.value) formPanelFirma.elements.telefon.value = f.telefon || "";
+  }
+
+  function ulozFirmuZPanelu() {
+    if (formPanelFirma.hidden) return Promise.resolve(true);
+    if (!fPanelFirma.kontroluj()) return Promise.resolve(false);
+    var el = formPanelFirma.elements;
+    var stara = stav.firma || {};
+    return api("/api/firma", "PUT", {
+      nazev: el.nazev.value, telefon: el.telefon.value, email_odpovedi: stara.email_odpovedi || "",
+    }).then(function (v) {
+      if (!v.ok) {
+        var pole = { firma_nazev: "nazev", telefon_neplatny: "telefon" }[v.data.kod];
+        if (pole) fPanelFirma.chyba(pole, SimteGen.chyba(v.data, t("ucet.firma_chyba")));
+        else {
+          $("pp-chyba").hidden = false;
+          $("pp-chyba").textContent = textChyby(v, t("ucet.firma_chyba"));
+        }
+        return false;
+      }
+      fPanelFirma.hotovo();
+      stav.firma = v.data.firma;
+      if (stav.terminy) stav.terminy.pruvodce.firma = true;
+      formPanelFirma.hidden = true;
+      // The Account form shows the same details next time.
+      formFirma.elements.nazev.value = v.data.firma.nazev || "";
+      formFirma.elements.telefon.value = v.data.firma.telefon || "";
+      return true;
+    });
+  }
+
   Array.prototype.forEach.call(document.querySelectorAll("[data-odeslat-pripominky]"), function (b) {
     b.addEventListener("click", otevriPripominky);
   });
-  $("pp-firma").addEventListener("click", function () {
-    if (panelPripominek) panelPripominek.zavri();
-    jdi("#ucet");
-    setTimeout(function () { $("firma-nazev").focus(); }, 200);
+  formPanelFirma.addEventListener("submit", function (e) {
+    e.preventDefault();
+    $("pp-odeslat").click();
   });
   $("pp-odeslat").addEventListener("click", function () {
     var tlacitko = $("pp-odeslat");
+    $("pp-chyba").hidden = true;
     tlacitko.disabled = true;
-    tlacitko.textContent = t("pripominky.odesilam");
-    api("/api/pripominky", "POST", {}).then(function (v) {
+    ulozFirmuZPanelu().then(function (ulozeno) {
+      if (!ulozeno) {
+        tlacitko.disabled = false;
+        return null;
+      }
+      tlacitko.textContent = t("pripominky.odesilam");
+      return api("/api/pripominky", "POST", {});
+    }).then(function (v) {
+      if (!v) return;
       if (!v.ok) {
         tlacitko.disabled = false;
         tlacitko.textContent = t("pripominky.odeslat");
         $("pp-chyba").hidden = false;
         $("pp-chyba").textContent = textChyby(v, t("pripominky.chyba"));
-        $("pp-firma").hidden = v.data.kod !== "firma_chybi";
+        ukazFirmuVPanelu(v.data.kod === "firma_chybi");
         return;
       }
       if (panelPripominek) panelPripominek.zavri();
@@ -545,17 +590,21 @@
   var klientId = null;
   var panelKlient = null;
 
+  // id = an existing client to edit; null = a new client (Vrata → Přidat
+  // klienta), after which the gate form opens with that client chosen.
   function otevriKlienta(id) {
-    var k = stav.klienti.filter(function (x) { return x.id === id; })[0];
+    var k = id ? stav.klienti.filter(function (x) { return x.id === id; })[0] : {};
     if (!k) return;
     klientId = id;
     fKlient.hotovo();
     formKlient.elements.nazev.value = k.nazev || "";
     formKlient.elements.email.value = k.email || "";
     formKlient.elements.telefon.value = k.telefon || "";
-    formKlient.elements.posilat_pripominky.checked = Number(k.posilat_pripominky) === 1;
-    formKlient.elements.jazyk.value = k.jazyk === "en" ? "en" : "cs";
+    formKlient.elements.posilat_pripominky.checked = id ? Number(k.posilat_pripominky) === 1 : true;
+    formKlient.elements.jazyk.value = id ? (k.jazyk === "en" ? "en" : "cs") : SimteGen.jazyk();
     $("pk-chyba").hidden = true;
+    $("pk-nadpis").textContent = t(id ? "klient.titulek" : "klient.pridat");
+    $("pk-smazat").hidden = !id;
     panelKlient = SimteGen.panel($("panel-klient"));
   }
 
@@ -563,7 +612,8 @@
   formKlient.addEventListener("submit", function (e) {
     e.preventDefault();
     var el = formKlient.elements;
-    api("/api/klienti/" + klientId, "PUT", {
+    var novy = !klientId;
+    api(novy ? "/api/klienti" : "/api/klienti/" + klientId, novy ? "POST" : "PUT", {
       nazev: el.nazev.value, email: el.email.value, telefon: el.telefon.value,
       posilat_pripominky: el.posilat_pripominky.checked, jazyk: el.jazyk.value,
     }).then(function (v) {
@@ -577,6 +627,12 @@
       fKlient.hotovo();
       if (panelKlient) panelKlient.zavri();
       toast(t("klient.ulozeno"));
+      if (novy) {
+        // The next step of the work: the client's first gate.
+        stav.vrata = null;
+        nactiVrata().then(function () { otevriPanelVrata(null, v.data.id); });
+        return;
+      }
       obnovData();
     });
   });
@@ -637,7 +693,9 @@
     prepniNovehoKlienta();
   }
 
-  function otevriPanelVrata(vrata) {
+  // vrata = a gate to edit, or null for a new one; klient = the client a new
+  // gate is for (chosen in advance after "Přidat klienta").
+  function otevriPanelVrata(vrata, klient) {
     var pripraveno = stav.vrata ? Promise.resolve() : nactiVrata();
     pripraveno.then(function () {
       upravovana = vrata ? vrata.id : null;
@@ -660,7 +718,7 @@
         el.interval_mesicu.value = String(vrata.interval_mesicu || 12);
         el.posledni_servis.value = isoZDne(vrata.posledni_servis_pred);
       } else {
-        naplnKlienty(stav.klienti.length === 1 ? stav.klienti[0].id : null);
+        naplnKlienty(klient || (stav.klienti.length === 1 ? stav.klienti[0].id : null));
       }
       panelVrata = SimteGen.panel($("panel-vrata"));
     });
@@ -801,6 +859,10 @@
       historie.appendChild(li);
     });
     $("detail-bez-historie").hidden = d.servisy.length > 0;
+    // The latest protocol one tap from the gate (to print it for the client).
+    var protokol = $("detail-protokol");
+    protokol.hidden = !d.servisy.length;
+    if (d.servisy.length) protokol.href = "#protokol/" + d.servisy[0].id;
 
     var adresa = adresaStitku(v.stitek_kod);
     $("detail-nahled").href = adresa;
@@ -1248,6 +1310,8 @@
       setTimeout(function () { $("firma-nazev").focus(); }, 200);
     } else if (akce === "pridat-vrata") {
       otevriPanelVrata(null);
+    } else if (akce === "pridat-klienta") {
+      otevriKlienta(null);
     } else if (akce === "zapsat") {
       var prvni = stav.vrata && stav.vrata[0];
       jdi(prvni ? "#servis/" + prvni.id : "#vrata");

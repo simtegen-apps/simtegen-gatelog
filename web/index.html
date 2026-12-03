@@ -181,6 +181,12 @@
         <div class="mrizka">
           <div class="sloupec s5">
             <h2 id="vrata-nadpis" tabindex="-1" data-t="vrata.titulek">Vrata</h2>
+            <!-- Akce nahoře v toku stránky: lepená ke spodku (.lista-dole) ji na
+                 telefonu zakrývalo spodní menu. -->
+            <div class="radka" id="vrata-lista" hidden>
+              <button type="button" class="tlacitko" data-akce="pridat-vrata" data-t="vrata.pridat">Přidat vrata</button>
+              <button type="button" class="tlacitko vedlejsi" data-akce="pridat-klienta" data-t="klient.pridat">Přidat klienta</button>
+            </div>
             <div class="pole">
               <label for="hledat" data-t="vrata.hledat">Hledat</label>
               <input id="hledat" type="search" autocomplete="off" placeholder="Klient, adresa, označení, pohon"
@@ -202,16 +208,6 @@
             </div>
             <div id="vrata-nic" class="hlaska" hidden data-t="vrata.nic">Nic neodpovídá hledání.</div>
             <div id="vrata-seznam" class="sloupec"></div>
-            <!-- Telefon: akce v dosahu palce; tablet a notebook: tlačítko na šířku
-                 sloupce (.lista-dole má tam pevnou šířku, ve sloupci .s5 by přetekla). -->
-            <div id="vrata-lista" style="display: contents" hidden>
-              <div class="lista-dole jen-telefon">
-                <button type="button" class="tlacitko" data-akce="pridat-vrata" data-t="vrata.pridat">Přidat vrata</button>
-              </div>
-              <div class="jen-siroke">
-                <button type="button" class="tlacitko plne" data-akce="pridat-vrata" data-t="vrata.pridat">Přidat vrata</button>
-              </div>
-            </div>
           </div>
           <div class="sloupec s7 jen-siroke">
             <div class="prazdno">
@@ -250,6 +246,13 @@
               </div>
               <div class="popisek" id="detail-podnadpis"></div>
               <div class="popisek" id="detail-pohon"></div>
+              <!-- Hlavní akce nahoře v toku stránky (na telefonu ji .lista-dole
+                   u spodního okraje zakrývalo spodní menu). -->
+              <div class="radka">
+                <button type="button" class="tlacitko" id="detail-zapsat" data-t="detail.zapsat">Zapsat servis</button>
+                <a class="tlacitko vedlejsi" id="detail-protokol" href="#vrata" hidden data-t="detail.protokol">
+                  <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#dokument"/></svg>Protokol posledního servisu</a>
+              </div>
 
               <div class="sekce-titulek"><span data-t="detail.pristi">Příští servis</span></div>
               <div class="radek">
@@ -261,7 +264,7 @@
               <ul class="seznam" id="detail-historie"></ul>
               <div id="detail-bez-historie" class="popisek" hidden data-t="detail.bez_historie">Zatím žádný servis.</div>
 
-              <div class="sekce-titulek"><span data-t="detail.stitek">QR štítek</span><a id="detail-nahled" href="/stitek" target="_blank" rel="noopener" data-t="detail.nahled">Náhled štítku</a></div>
+              <div class="sekce-titulek"><span data-t="detail.stitek">QR štítek</span><a id="detail-nahled" href="/stitek" data-t="detail.nahled">Náhled štítku</a></div>
               <div id="stitek-tisk" class="karta vykres">
                 <div class="radka mezi"><strong data-t="stitek.servisni_kniha">Servisní kniha vrat</strong><span class="kod" id="stitek-kod"></span></div>
                 <div id="stitek-qr" class="radka"></div>
@@ -271,10 +274,6 @@
               </div>
               <button type="button" class="tlacitko vedlejsi" data-tisk="#stitek-tisk" data-t="detail.tisk_stitku">
                 <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#tisk"/></svg>Vytisknout štítek</button>
-
-              <div class="lista-dole">
-                <button type="button" class="tlacitko" id="detail-zapsat" data-t="detail.zapsat">Zapsat servis</button>
-              </div>
             </div>
           </div>
         </div>
@@ -325,7 +324,7 @@
               </div>
               <div class="popisek" data-t="servis.upozorneni">Servisní záznam, nenahrazuje revizi podle předpisů.</div>
               <div id="servis-chyba" class="hlaska chyba" role="alert" hidden></div>
-              <div class="lista-dole">
+              <div class="radka">
                 <button type="submit" class="tlacitko" id="servis-ulozit" data-t="servis.ulozit">Uložit servis</button>
               </div>
             </div>
@@ -341,6 +340,13 @@
           <div class="kostra" style="height: 12rem"></div>
         </div>
         <div id="protokol-chyba" class="hlaska chyba" role="alert" hidden></div>
+        <!-- Akce nad protokolem, v toku stránky (u spodního okraje je na telefonu
+             zakrývalo spodní menu). -->
+        <div class="radka" id="protokol-akce" hidden>
+          <button type="button" class="tlacitko" data-tisk="#protokol" data-t="protokol.tisk">
+            <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#tisk"/></svg>Vytisknout protokol</button>
+          <button type="button" class="tlacitko varovne" id="protokol-smazat" data-t="protokol.smazat">Smazat záznam</button>
+        </div>
         <article id="protokol" class="karta vykres" hidden>
           <h2 id="protokol-nadpis" tabindex="-1"></h2>
           <div class="tabulka-obal"><table class="tabulka"><tbody id="protokol-udaje"></tbody></table></div>
@@ -353,10 +359,6 @@
           <strong id="protokol-vysledek"></strong>
           <div class="popisek" data-t="servis.upozorneni">Servisní záznam, nenahrazuje revizi podle předpisů.</div>
         </article>
-        <div class="lista-dole" id="protokol-akce" hidden>
-          <button type="button" class="tlacitko" data-tisk="#protokol" data-t="protokol.tisk">Vytisknout protokol</button>
-          <button type="button" class="tlacitko varovne" id="protokol-smazat" data-t="protokol.smazat">Smazat záznam</button>
-        </div>
       </section>
 
       <!-- Účet: firma, předplatné, nastavení a práva zákazníka. -->
@@ -449,8 +451,20 @@
         <h2 data-t="pripominky.titulek">Odeslat připomínky</h2>
         <ul class="seznam" id="pp-seznam"></ul>
         <div class="zprava" id="pp-info"></div>
+        <!-- Chybí-li firma, vyplní se tady a připomínky odejdou rovnou —
+             bez odchodu do Účtu (persony v panelu uvízly). -->
+        <form id="pp-firma" class="sloupec" data-formular hidden>
+          <strong data-t="pripominky.podpis">Připomínku podepíše vaše firma</strong>
+          <div class="pole">
+            <label for="pp-firma-nazev" data-t="ucet.firma_nazev">Název firmy</label>
+            <input id="pp-firma-nazev" name="nazev" type="text" required maxlength="120" autocomplete="organization">
+          </div>
+          <div class="pole">
+            <label for="pp-firma-telefon" data-t="ucet.firma_telefon">Telefon</label>
+            <input id="pp-firma-telefon" name="telefon" type="tel" required maxlength="40" autocomplete="tel" pattern="[+0-9 ()/\-]{3,40}">
+          </div>
+        </form>
         <div class="hlaska chyba" id="pp-chyba" role="alert" hidden></div>
-        <button type="button" class="tlacitko vedlejsi" id="pp-firma" hidden data-t="pripominky.vyplnit_firmu">Vyplnit údaje firmy</button>
         <div class="radka">
           <button type="button" class="tlacitko" id="pp-odeslat" data-t="pripominky.odeslat">Odeslat připomínky</button>
           <button type="button" class="tlacitko vedlejsi" data-zavrit data-t="zrusit">Zrušit</button>
@@ -539,7 +553,7 @@
       </div>
 
       <div class="panel" id="panel-klient" hidden>
-        <h2 data-t="klient.titulek">Klient</h2>
+        <h2 id="pk-nadpis" data-t="klient.titulek">Klient</h2>
         <form id="form-klient" data-formular class="sloupec">
           <div class="pole">
             <label for="pk-nazev" data-t="klient.nazev">Jméno nebo název klienta</label>

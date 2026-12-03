@@ -119,6 +119,9 @@ SimteGen.slovnik({
     "interval.24": "Každých 24 měsíců",
 
     "klient.titulek": "Klient",
+    "klient.pridat": "Přidat klienta",
+    "detail.protokol": "Protokol posledního servisu",
+    "pripominky.podpis": "Připomínku podepíše vaše firma",
     "klient.nazev": "Jméno nebo název klienta",
     "klient.nazev_priklad": "SVJ Lipová 12",
     "klient.email": "E-mail klienta",
@@ -436,6 +439,9 @@ SimteGen.slovnik({
     "interval.24": "Every 24 months",
 
     "klient.titulek": "Client",
+    "klient.pridat": "Add a client",
+    "detail.protokol": "Report of the last service",
+    "pripominky.podpis": "Your company signs the reminder",
     "klient.nazev": "Client name",
     "klient.nazev_priklad": "Maple Court Residents",
     "klient.email": "Client e-mail",
