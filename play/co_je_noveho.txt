@@ -1,0 +1,1 @@
+První verze Gatelogu: evidence vrat a bran podle klientů, zápis servisu s kontrolními body a tiskem protokolu, termíny příštích prohlídek, připomínky klientům e-mailem jedním klepnutím a QR štítek na vrata se servisní historií a kontaktem na vaši firmu.

@@ -1,26 +1,28 @@
 {
-  "produkt": "",
-  "popis": "",
+  "produkt": "Gatelog",
+  "popis": "Servisní kniha vrat a bran pro servisní firmy: evidence vrat, protokol prohlídky, QR štítek na vratech a připomínky ročního servisu klientům.",
   "provozovatel": "SimteGen, s.r.o.",
-  "kontakt_email": "",
-  "ico": "",
-  "dic": "",
-  "sidlo": "",
-  "zapis_or": "",
-  "datova_schranka": "",
+  "kontakt_email": "support@simtegen.com",
+  "ico": "13980351",
+  "dic": "CZ13980351",
+  "sidlo": "Korunní 2569/108, Vinohrady, 101 00 Praha 10",
+  "zapis_or": "Městským soudem v Praze pod spisovou značkou C 357544",
+  "datova_schranka": "f57tb7i",
   "verze_dokumentu": "2.0",
   "ucinnost_od": "",
-  "cena_dph": "",
+  "cena_dph": "bez DPH, poskytovatel není plátcem DPH",
   "zkusebni_dni": 30,
   "retence_logy": "",
   "retence_podpora": "",
   "retence_doklady": "10 let",
-  "odpovedna_osoba": "",
-  "zastup": "",
-  "ucetni": "",
+  "odpovedna_osoba": "jednatel společnosti",
+  "zastup": "nestanoven",
+  "ucetni": "účetnictví vede správce sám",
   "balancni_test": "",
-  "obsah_zakaznika_popis": "",
-  "subjekty_obsahu": "",
+  "obsah_zakaznika_popis": "jméno nebo název, e-mail a telefon klientů servisní firmy, adresy a označení jejich vrat a bran, údaje o pohonu, servisní záznamy (datum, technik, výsledek kontroly a popis závad) a záznam o odeslaných připomínkách servisu",
+  "obsah_zakaznika_popis_en": "name, e-mail and phone of the service company's clients, addresses and labels of their gates and doors, drive details, service records (date, technician, check results and faults found) and a record of the service reminders sent",
+  "subjekty_obsahu": "klienti servisní firmy (domácnosti, společenství vlastníků jednotek a firmy, u nichž servisuje vrata a brány) a technici servisní firmy",
+  "subjekty_obsahu_en": "the service company's clients (households, owners' associations and businesses whose gates it services) and the company's technicians",
   "obsah_zakaznika": "uklada_se",
   "zpracovani": "worker_a_databaze_eu",
   "externi_pozadavky": "jen_deklarovane",
@@ -157,6 +159,145 @@
       "play_ucely": [
         "funkce"
       ]
+    },
+    {
+      "entita": "firma",
+      "ucel": "údaje vaší servisní firmy, které se ukazují na QR štítku vrat a v protokolu; název a telefon podepisují připomínky klientům",
+      "pole": "odkaz na účet, název firmy, telefon, e-mail na štítku a v protokolu, čas změny",
+      "retence": "do smazání účtu zákazníkem",
+      "en": {
+        "ucel": "your service company's details shown on the gate's QR label and in the service report; the name and phone sign the reminders to your clients",
+        "pole": "link to the account, company name, phone, e-mail on the label and report, time of change",
+        "retence": "until the customer deletes the account"
+      },
+      "play_typy": [
+        "jmeno",
+        "telefon",
+        "email"
+      ],
+      "play_ucely": [
+        "funkce"
+      ]
+    },
+    {
+      "entita": "klienti",
+      "role": "zpracovatel",
+      "ucel": "klienti servisní firmy, jejichž vrata servisujete (komu připomenout servis a kam volat)",
+      "pole": "odkaz na účet, jméno nebo název klienta, e-mail, telefon, zda posílat připomínky, jazyk připomínky, poznámka, čas založení a smazání",
+      "retence": "do smazání záznamu nebo účtu zákazníkem; smazaný záznam lze 30 dní vrátit, pak se trvale odstraní",
+      "en": {
+        "ucel": "the service company's clients whose gates you service (whom to remind of a service and whom to call)",
+        "pole": "link to the account, client name, e-mail, phone, whether to send reminders, reminder language, note, time created and deleted",
+        "retence": "until the customer deletes the record or the account; a deleted record can be restored for 30 days, then it is removed for good"
+      },
+      "play_typy": [
+        "jmeno",
+        "email",
+        "telefon"
+      ],
+      "play_ucely": [
+        "funkce"
+      ]
+    },
+    {
+      "entita": "vrata",
+      "role": "zpracovatel",
+      "ucel": "evidence vrat a bran klientů: označení, adresa, pohon, interval a termín příští prohlídky a náhodný kód QR štítku",
+      "pole": "odkaz na účet a klienta, označení vrat, druh, adresa, výrobce a model pohonu, výrobní číslo, rok montáže, interval prohlídek, datum posledního servisu před evidencí, termín příští prohlídky, kód štítku, čas založení a smazání",
+      "retence": "do smazání záznamu nebo účtu zákazníkem; smazaný záznam lze 30 dní vrátit, pak se trvale odstraní",
+      "en": {
+        "ucel": "the register of clients' gates and doors: label, address, drive, interval and date of the next inspection, and the random code of the QR label",
+        "pole": "link to the account and the client, gate label, type, address, drive maker and model, serial number, year installed, inspection interval, last service before the log, next inspection date, label code, time created and deleted",
+        "retence": "until the customer deletes the record or the account; a deleted record can be restored for 30 days, then it is removed for good"
+      },
+      "play_typy": [
+        "adresa"
+      ],
+      "play_ucely": [
+        "funkce"
+      ]
+    },
+    {
+      "entita": "servisy",
+      "role": "zpracovatel",
+      "ucel": "servisní záznamy (protokoly) vrat: kdy, kdo a s jakým výsledkem vrata prohlédl nebo opravil",
+      "pole": "odkaz na účet a vrata, datum, druh servisu, jméno technika, výsledky kontrolních bodů, popis závad, výsledek, čas založení a smazání",
+      "retence": "do smazání záznamu nebo účtu zákazníkem; smazaný záznam lze 30 dní vrátit, pak se trvale odstraní",
+      "en": {
+        "ucel": "service records (reports) of the gates: when, by whom and with what result a gate was inspected or repaired",
+        "pole": "link to the account and the gate, date, type of service, technician's name, checklist results, faults found, result, time created and deleted",
+        "retence": "until the customer deletes the record or the account; a deleted record can be restored for 30 days, then it is removed for good"
+      },
+      "play_typy": [
+        "jmeno",
+        "osobni_jine"
+      ],
+      "play_ucely": [
+        "funkce"
+      ]
+    },
+    {
+      "entita": "pripominky_servisu",
+      "role": "zpracovatel",
+      "ucel": "záznam o připomínkách termínu servisu, které jste klientům poslali e-mailem, aby každá odešla pro jeden termín jen jednou",
+      "pole": "odkaz na účet, vrata a klienta, termín prohlídky, čas odeslání, kanál (e-mail)",
+      "retence": "do smazání vrat nebo účtu zákazníkem",
+      "en": {
+        "ucel": "a record of the service reminders you sent to clients by e-mail, so that each goes out only once per due date",
+        "pole": "link to the account, the gate and the client, inspection date, time sent, channel (e-mail)",
+        "retence": "until the customer deletes the gate or the account"
+      },
+      "play_typy": [
+        "osobni_jine"
+      ],
+      "play_ucely": [
+        "funkce"
+      ]
+    },
+    {
+      "entita": "odhlasene_adresy",
+      "ucel": "respektovat odhlášení: příjemce, který si připomínky servisu odhlásil, už nedostane žádnou připomínku přes Gatelog od žádné servisní firmy",
+      "pole": "otisk (SHA-256) e-mailové adresy příjemce, nikdy adresa sama; čas odhlášení; nepatří žádnému účtu",
+      "zaklad": "oprávněný zájem — respektovat odhlášení příjemce a chránit ho před nevyžádanými e-maily",
+      "zaklad_cl": "čl. 6/1/f — oprávněný zájem",
+      "subjekty": "příjemci připomínek servisu (klienti zákazníků)",
+      "retence": "5 let od odhlášení",
+      "en": {
+        "ucel": "honouring an unsubscribe: a recipient who unsubscribed from service reminders gets no further reminder through Gatelog from any service company",
+        "pole": "a fingerprint (SHA-256) of the recipient's e-mail address, never the address itself; time of unsubscribing; not linked to any account",
+        "zaklad": "legitimate interest — honouring the recipient's unsubscribe and protecting them from unwanted e-mail",
+        "retence": "5 years from unsubscribing"
+      },
+      "play_typy": [],
+      "play_ucely": []
+    },
+    {
+      "entita": "odhlasovaci_odkazy",
+      "role": "zpracovatel",
+      "ucel": "odkaz pro odhlášení v každé připomínce servisu: náhodný token, kterým se odhlásí jen příjemce té připomínky",
+      "pole": "odkaz na účet, který připomínku poslal, otisk (SHA-256) náhodného tokenu z odkazu, otisk (SHA-256) e-mailové adresy příjemce, čas vytvoření a vypršení",
+      "retence": "1 rok od odeslání připomínky, dřív při smazání účtu zákazníkem",
+      "en": {
+        "ucel": "the unsubscribe link in every service reminder: a random token with which only the recipient of that reminder can unsubscribe",
+        "pole": "link to the account that sent the reminder, a fingerprint (SHA-256) of the link's random token, a fingerprint (SHA-256) of the recipient's e-mail address, time created and expiry",
+        "retence": "1 year from sending the reminder, earlier when the customer deletes the account"
+      },
+      "play_typy": [
+        "osobni_jine"
+      ],
+      "play_ucely": [
+        "funkce"
+      ]
+    }
+  ],
+  "verejna_api": [
+    {
+      "soubor": "functions/api/stitek.js",
+      "proc": "QR štítek na vratech otevře kdokoli telefonem (klient, správce domu, technik) bez účtu: endpoint jen čte podle náhodného kódu štítku a vrací označení a druh vrat, data servisu a kontakt na servisní firmu — nikdy jméno, adresu ani e-mail klienta; počet dotazů z jedné adresy je omezený"
+    },
+    {
+      "soubor": "functions/api/odhlaseni-pripominek.js",
+      "proc": "příjemce připomínky servisu (klient našeho zákazníka) nemá účet a musí se umět odhlásit; endpoint (GET, volá ho tlačítko na stránce odhlášení, ne otevření odkazu) přijme jen náhodný token z odkazu v připomínce (32 bajtů, uložený jen jako otisk, platí rok; neznámý token nic nezapíše) a zapíše otisk adresy příjemce do seznamu odhlášených — adresu samu nedostane ani neukládá a zápis jen zastaví připomínky; omezeno na adresu sítě za hodinu a na nové řádky za den (D1)"
     }
   ],
   "agregaty": [
@@ -171,7 +312,8 @@
     },
     {
       "nazev": "Resend",
-      "ucel": "odeslání e-mailů k účtu: přihlašovací odkaz, potvrzení objednávky a upozornění na konec zkušebního a předplaceného období a odpovědi na hlášení",
+      "ucel": "odeslání e-mailů k účtu: přihlašovací odkaz, potvrzení objednávky a upozornění na konec zkušebního a předplaceného období a odpovědi na hlášení; a připomínky termínu servisu klientům zákazníka, odeslané na jeho pokyn (e-mail klienta, označení vrat, termín, název a telefon servisní firmy, e-mail zákazníka pro odpověď a odkaz na odhlášení)",
+      "ucel_en": "sending account e-mails: the sign-in link, order confirmations, notices about the end of the trial and of prepaid periods, and answers to reports; and service due-date reminders to the customer's clients, sent on the customer's instruction (the client's e-mail, the gate label, the due date, the service company's name and phone, the customer's e-mail for replies and an unsubscribe link)",
       "domena": "api.resend.com",
       "dpa": "https://resend.com/legal/dpa"
     },
@@ -182,7 +324,14 @@
       "dpa": "https://github.com/customer-terms/github-data-protection-agreement"
     }
   ],
-  "uloziste_v_prohlizeci": [],
+  "uloziste_v_prohlizeci": [
+    {
+      "nazev": "koncept-servis",
+      "typ": "localStorage",
+      "ucel": "rozepsaný zápis servisu se drží v zařízení, aby se při zavření aplikace nebo výpadku signálu u vrat neztratil",
+      "trvani": "do uložení servisu, odhlášení nebo smazání účtu, nejvýš 30 dní"
+    }
+  ],
   "cookies": [
     {
       "nazev": "__Host-relace",
@@ -190,5 +339,6 @@
       "trvani": "30 dní od posledního použití, nejdéle 90 dní"
     }
   ],
-  "poznamka": "Jediny zdroj pravdy o datech produktu. Zasady, obchodni podminky, zpracovatelska smlouva, formular pro odstoupeni, zaznam o zpracovani i postup pri incidentu se GENERUJI z tohoto souboru (python3 vykresli_zasady.py) a kontrola_manifestu.py shazuje build, kdyz se kod nebo vygenerovane soubory s manifestem rozejdou. Kazda nova tabulka = zaznam v ukladame + migrace v db/migrace/ se sloupcem uzivatel_id. Prazdne sloty (ico, sidlo, dic, zapis_or, kontakt_email, ucinnost_od, cena_dph, retence_logy, retence_podpora, odpovedna_osoba, zastup, ucetni, balancni_test) se vykresli cervene jako (doplnit ...) - s nimi se nesmi jit do produkce. obsah_zakaznika_popis a subjekty_obsahu popisuji obsah, ktery do produktu vklada zakaznik (zpracovatelska smlouva, cl. 2) - stavitel je vyplni podle produktu. agregaty = tabulky bez uzivatel_id, ktere smi obsahovat jen souhrnna cisla (den, stranka, pocet) - kontrola hlida, ze v nich neni zadny osobni sloupec."
+  "poznamka": "Jediny zdroj pravdy o datech produktu. Zasady, obchodni podminky, zpracovatelska smlouva, formular pro odstoupeni, zaznam o zpracovani i postup pri incidentu se GENERUJI z tohoto souboru (python3 vykresli_zasady.py) a kontrola_manifestu.py shazuje build, kdyz se kod nebo vygenerovane soubory s manifestem rozejdou. Kazda nova tabulka = zaznam v ukladame + migrace v db/migrace/ se sloupcem uzivatel_id. Prazdne sloty (ico, sidlo, dic, zapis_or, kontakt_email, ucinnost_od, cena_dph, retence_logy, retence_podpora, odpovedna_osoba, zastup, ucetni, balancni_test) se vykresli cervene jako (doplnit ...) - s nimi se nesmi jit do produkce. obsah_zakaznika_popis a subjekty_obsahu popisuji obsah, ktery do produktu vklada zakaznik (zpracovatelska smlouva, cl. 2) - stavitel je vyplni podle produktu. agregaty = tabulky bez uzivatel_id, ktere smi obsahovat jen souhrnna cisla (den, stranka, pocet) - kontrola hlida, ze v nich neni zadny osobni sloupec.",
+  "adresa": "https://simtegen-gatelog.pages.dev"
 }

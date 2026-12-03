@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="application-name" content="Gatelog">
+  <meta name="simtegen-verze" content="1.0">
+  <meta name="simtegen-jazyky" content="cs en">
+  <meta name="robots" content="noindex">
+  <title>Gatelog — servisní štítek vrat</title>
+  <link rel="stylesheet" href="styl.css">
+  <link rel="stylesheet" href="produkt.css">
+</head>
+<body>
+  <script src="simtegen.js"></script>
+  <script src="texty.js"></script>
+  <header class="hlavicka">
+    <h1>Gatelog</h1>
+    <button type="button" class="nahlasit-chybu jen-telefon" aria-label="Nahlásit chybu" data-t-aria-label="nahlasit">
+      <svg aria-hidden="true"><use href="ikony.svg#nahlasit-chybu"/></svg>
+    </button>
+  </header>
+  <main class="obsah">
+    <!-- Veřejný štítek: kdo naskenuje QR na vratech, vidí servis vrat a kontakt
+         na firmu — nikdy jméno, adresu ani e-mail klienta. -->
+    <section id="obrazovka-stitek" class="obrazovka aktivni">
+      <div id="stitek-nacitani">
+        <div class="kostra" style="height: 2.5rem; width: 60%"></div>
+        <div class="kostra" style="height: 6rem"></div>
+        <div class="kostra" style="height: 3.5rem"></div>
+      </div>
+      <div id="stitek-neznamy" class="prazdno" hidden>
+        <svg class="ikona-velka" aria-hidden="true"><use href="ikony.svg#info"/></svg>
+        <h2 data-t="stitek.neznamy">Tento štítek v evidenci není.</h2>
+        <span class="popisek" data-t="stitek.neznamy_rada">Zavolejte firmě, která vrata servisuje.</span>
+      </div>
+      <div id="stitek-chyba" hidden>
+        <div class="hlaska chyba" role="alert" id="stitek-chyba-text"></div>
+        <button type="button" class="tlacitko vedlejsi" id="stitek-znovu" data-t="stitek.znovu">Zkusit znovu</button>
+      </div>
+      <div id="stitek-obsah" class="mrizka" hidden>
+        <div class="sloupec s6" id="stitek-vrata">
+          <h2 id="stitek-nazev"></h2>
+          <div class="popisek" id="stitek-druh"></div>
+          <ul class="seznam">
+            <li class="radek">
+              <span class="hlavni"><strong data-t="stitek.posledni">Poslední servis</strong><span id="stitek-vysledek"></span></span>
+              <span class="vpravo" id="stitek-posledni"></span>
+            </li>
+            <li class="radek">
+              <span class="hlavni"><strong data-t="stitek.pristi">Příští prohlídka</strong><span id="stitek-pristi-stav"></span></span>
+              <span class="vpravo" id="stitek-pristi"></span>
+            </li>
+          </ul>
+        </div>
+        <div class="sloupec s6">
+          <div class="sekce-titulek"><span data-t="stitek.servis">Servis</span></div>
+          <strong id="stitek-firma"></strong>
+          <div class="popisek" id="stitek-kontakt"></div>
+          <div class="lista-dole">
+            <a class="tlacitko" id="stitek-zavolat" href="#" hidden data-t="stitek.zavolat">Zavolat servis</a>
+          </div>
+          <a class="tlacitko vedlejsi" id="stitek-napsat" href="#" hidden data-t="stitek.napsat">Napsat e-mail</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="paticka">
+    <a href="zasady.html" data-t="paticka.zasady">Zásady zpracování údajů</a>
+    <button type="button" class="nahlasit-chybu odkaz" data-t="nahlasit">Nahlásit chybu</button>
+  </footer>
+  <script src="stitek.js" defer></script>
+</body>
+</html>

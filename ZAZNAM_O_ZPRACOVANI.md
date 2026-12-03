@@ -1,11 +1,11 @@
 <!-- GENEROVANÝ SOUBOR — neupravuj ručně. Zdroj: data-manifest.json, generátor: vykresli_zasady.py. -->
-# Záznam o činnostech zpracování — Produkt SimteGen
+# Záznam o činnostech zpracování — Gatelog
 
-**Verze:** 2.1 · **poslední aktualizace:** 24. 11. 2026 · **zpracoval:** (doplnit jméno)
+**Verze:** 2.1 · **poslední aktualizace:** 24. 11. 2026 · **zpracoval:** jednatel společnosti
 **Přezkoumat:** nejméně 1× ročně a při každé změně zpracování, zpracovatelů nebo účelů.
 
-**Správce:** SimteGen, s.r.o., IČO (doplnit), se sídlem (doplnit),
-e-mail (doplnit), datová schránka (doplnit).
+**Správce:** SimteGen, s.r.o., IČO 13980351, se sídlem Korunní 2569/108, Vinohrady, 101 00 Praha 10,
+e-mail support@simtegen.com, datová schránka f57tb7i.
 **Zástupce podle čl. 27 GDPR:** nejmenován (správce je usazen v EU).
 **Pověřenec pro ochranu osobních údajů:** nejmenován — nesplněna žádná z podmínek čl. 37 GDPR.
 
@@ -30,6 +30,8 @@ správcem, a **B** pro zpracování prováděná pro zákazníky, kde je SimteGe
 | zkusebni_doba | upozornění na blížící se a uplynulý konec zkušebního období (v aplikaci a nejvýš třemi provozními e-maily — 2–3 dny a 1 den před koncem a po jeho uplynutí; žádná reklama) | zákazníci služby | odkaz na účet, datum konce zkušebního období, jak ho aplikace odvodí z vašeho účtu | čl. 6/1/b — plnění smlouvy | do smazání účtu zákazníkem |
 | upominky | aby každé upozornění na konec zkušebního nebo předplaceného období a každý e-mail s odpovědí na hlášení odešel nejvýš jednou; a aby otázka, proč nepokračujete, šla za každé skončené období zodpovědět jen jednou (pamatujeme si, že jste odpověděli, ne co) | zákazníci služby | odkaz na účet, druh upozornění, čas odeslání | čl. 6/1/b — plnění smlouvy | do smazání účtu zákazníkem |
 | ukazkova_data | na vaše přání naplnit prázdný účet vymyšlenými ukázkovými záznamy a jedním klepnutím je zase odstranit | zákazníci služby | odkaz na účet, čísla ukázkových záznamů, čas nahrání (ukázková data sama jsou vymyšlená) | čl. 6/1/b — plnění smlouvy | do odstranění ukázkových dat nebo smazání účtu zákazníkem |
+| firma | údaje vaší servisní firmy, které se ukazují na QR štítku vrat a v protokolu; název a telefon podepisují připomínky klientům | zákazníci služby | odkaz na účet, název firmy, telefon, e-mail na štítku a v protokolu, čas změny | čl. 6/1/b — plnění smlouvy | do smazání účtu zákazníkem |
+| odhlasene_adresy | respektovat odhlášení: příjemce, který si připomínky servisu odhlásil, už nedostane žádnou připomínku přes Gatelog od žádné servisní firmy | příjemci připomínek servisu (klienti zákazníků) | otisk (SHA-256) e-mailové adresy příjemce, nikdy adresa sama; čas odhlášení; nepatří žádnému účtu | čl. 6/1/f — oprávněný zájem | 5 let od odhlášení |
 | zdroj příchodu | zjistit, která naše propagace (reklama, katalog) přivádí zákazníky | zákazníci a návštěvníci | název zdroje a kampaně z odkazu, kterým jste přišli (např. „sklik“, „jarni-akce“), u účtu; souhrnné počty návštěv podle zdroje bez vazby na osobu. Nic se neukládá do vašeho prohlížeče. | čl. 6/1/f — oprávněný zájem | u účtu do jeho smazání; souhrnné počty bez osobních údajů |
 | chyby aplikace | najít a opravit chyby, na které v aplikaci narazíte, i když nám je nenahlásíte | zákazníci a návštěvníci | souhrnné počty chyb skriptu podle dne, obrazovky a místa v našem kódu — bez textu chyby, bez vazby na osobu nebo zařízení. Nic se neukládá do vašeho prohlížeče. | čl. 6/1/f — oprávněný zájem | souhrnné počty bez osobních údajů |
 | proč zákazníci nepokračují | zjistit, proč zákazníci po zkušební době nebo předplatném nepokračují, a podle toho produkt zlepšit | zákazníci | souhrnné počty důvodů podle dne a cesty — vaše odpověď na nepovinnou otázku po konci zkušebního nebo předplaceného období a důvod zrušení předplatného, který zaznamená Google Play — bez vazby na osobu. U účtu si pamatujeme jen to, že jste na otázku za dané období odpověděli (aby se neopakovala), ne co jste odpověděli. | čl. 6/1/f — oprávněný zájem | souhrnné počty bez osobních údajů |
@@ -44,7 +46,7 @@ proveden 24. 11. 2026 (dokument vede správce, na vyžádání jej předloží).
 
 ### A.2 Kategorie příjemců
 
-Zpracovatelé uvedení v části A.3; účetnictví: (doplnit obchodní firmu účetního); orgány veřejné moci
+Zpracovatelé uvedení v části A.3; účetnictví: účetnictví vede správce sám; orgány veřejné moci
 v rozsahu, v jakém to ukládá zákon. Údaje se neprodávají ani nepředávají k reklamním účelům.
 
 ### A.3 Zpracovatelé a předávání mimo EU
@@ -52,7 +54,7 @@ v rozsahu, v jakém to ukládá zákon. Údaje se neprodávají ani nepředávaj
 | Zpracovatel | Co dělá | Umístění | Záruky pro předání mimo EU |
 |---|---|---|---|
 | Cloudflare, Inc. (USA) | hosting aplikace a databáze (primární instance v EU) | primární instance databáze v EU | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
-| Resend (Plus Five Five, Inc.) (USA) | odeslání e-mailů k účtu: přihlašovací odkaz, potvrzení objednávky a upozornění na konec zkušebního a předplaceného období a odpovědi na hlášení | USA / EU | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
+| Resend (Plus Five Five, Inc.) (USA) | odeslání e-mailů k účtu: přihlašovací odkaz, potvrzení objednávky a upozornění na konec zkušebního a předplaceného období a odpovědi na hlášení; a připomínky termínu servisu klientům zákazníka, odeslané na jeho pokyn (e-mail klienta, označení vrat, termín, název a telefon servisní firmy, e-mail zákazníka pro odpověď a odkaz na odhlášení) | USA / EU | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
 | GitHub, Inc. (Microsoft) (USA) | evidence hlášení zákazníků pro podporu (text hlášení, technické údaje o stránce a anonymní otisk účtu s údajem, zda je předplatné zaplacené, a stářím účtu — šifrovaně, GitHub vidí jen nečitelný blok; bez e-mailu a jména) | USA / EU | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
 | Anthropic, PBC (USA) | automatické třídění hlášení a dotazů zaslaných podpoře a odpovědi na běžné dotazy pomocí umělé inteligence (text hlášení a technické údaje o stránce, bez e-mailu a jména, pokud je sami do textu nenapíšete); data se nepoužívají k trénování modelů; složitější a právní věci vyřizuje člověk | USA | standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů |
 
@@ -76,15 +78,25 @@ do aplikace vkládají údaje třetích osob. Právním rámcem je
 
 | Položka | Obsah |
 |---|---|
-| **Správci, pro které se zpracovává** | zákazníci služby Produkt SimteGen; jmenný seznam vede správce v evidenci účtů (viz entita `uzivatele`) |
+| **Správci, pro které se zpracovává** | zákazníci služby Gatelog; jmenný seznam vede správce v evidenci účtů (viz entita `uzivatele`) |
 | **Kategorie zpracování** | uložení v databázi, zpřístupnění a zobrazení v aplikaci, zálohování, export na pokyn správce, výmaz |
-| **Kategorie subjektů údajů** | osoby, jejichž údaje správce do služby vloží — typicky jeho zákazníci a kontaktní osoby jeho obchodních partnerů, případně jeho pracovníci |
-| **Kategorie údajů** | identifikační a kontaktní údaje (jméno, adresa, telefon, e-mail), údaje o zakázce nebo objednávce (popis, termíny, cena, místo plnění), fakturační údaje a obsah poznámek a volných textových polí, které správce vyplní |
+| **Kategorie subjektů údajů** | klienti servisní firmy (domácnosti, společenství vlastníků jednotek a firmy, u nichž servisuje vrata a brány) a technici servisní firmy |
+| **Kategorie údajů** | jméno nebo název, e-mail a telefon klientů servisní firmy, adresy a označení jejich vrat a bran, údaje o pohonu, servisní záznamy (datum, technik, výsledek kontroly a popis závad) a záznam o odeslaných připomínkách servisu |
 | **Zvláštní kategorie (čl. 9/10)** | služba k nim není určena; jejich vkládání je smluvně vyloučeno |
 | **Další zpracovatelé** | Cloudflare, Inc.; Resend (Plus Five Five, Inc.); GitHub, Inc. (Microsoft); Anthropic, PBC (viz A.3) |
 | **Předání mimo EU** | jen na pokyn správce nebo v rámci dalších zpracovatelů, se zárukami podle A.3 |
 | **Doba zpracování** | po dobu trvání smlouvy o službě; poté výmaz nebo vrácení dle volby správce |
 | **Technická a organizační opatření** | shodná s A.4 |
+
+Entity, ve kterých jsou údaje vložené zákazníkem:
+
+| Entita | Účel | Kategorie údajů | Doba uložení (nesmaže-li je správce dříve) |
+|---|---|---|---|
+| klienti | klienti servisní firmy, jejichž vrata servisujete (komu připomenout servis a kam volat) | odkaz na účet, jméno nebo název klienta, e-mail, telefon, zda posílat připomínky, jazyk připomínky, poznámka, čas založení a smazání | do smazání záznamu nebo účtu zákazníkem; smazaný záznam lze 30 dní vrátit, pak se trvale odstraní |
+| vrata | evidence vrat a bran klientů: označení, adresa, pohon, interval a termín příští prohlídky a náhodný kód QR štítku | odkaz na účet a klienta, označení vrat, druh, adresa, výrobce a model pohonu, výrobní číslo, rok montáže, interval prohlídek, datum posledního servisu před evidencí, termín příští prohlídky, kód štítku, čas založení a smazání | do smazání záznamu nebo účtu zákazníkem; smazaný záznam lze 30 dní vrátit, pak se trvale odstraní |
+| servisy | servisní záznamy (protokoly) vrat: kdy, kdo a s jakým výsledkem vrata prohlédl nebo opravil | odkaz na účet a vrata, datum, druh servisu, jméno technika, výsledky kontrolních bodů, popis závad, výsledek, čas založení a smazání | do smazání záznamu nebo účtu zákazníkem; smazaný záznam lze 30 dní vrátit, pak se trvale odstraní |
+| pripominky_servisu | záznam o připomínkách termínu servisu, které jste klientům poslali e-mailem, aby každá odešla pro jeden termín jen jednou | odkaz na účet, vrata a klienta, termín prohlídky, čas odeslání, kanál (e-mail) | do smazání vrat nebo účtu zákazníkem |
+| odhlasovaci_odkazy | odkaz pro odhlášení v každé připomínce servisu: náhodný token, kterým se odhlásí jen příjemce té připomínky | odkaz na účet, který připomínku poslal, otisk (SHA-256) náhodného tokenu z odkazu, otisk (SHA-256) e-mailové adresy příjemce, čas vytvoření a vypršení | 1 rok od odeslání připomínky, dřív při smazání účtu zákazníkem |
 
 ---
 

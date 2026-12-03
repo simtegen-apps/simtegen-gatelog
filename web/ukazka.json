@@ -1,0 +1,360 @@
+{
+ "popis": "Ukázková data Gatelogu: vymyšlení klienti servisní firmy, jejich vrata a servisy. Data servisů jsou relativní (-400d = před 400 dny), aby Termíny vždy ukázaly vrata po termínu, tento i příští měsíc (servis před 365 dny s ročním intervalem má termín dnes, takže sekce Tento měsíc je plná i poslední den v měsíci). Nastavení firmy se nemění.",
+ "kroky": [
+  {
+   "pozadavek": "POST /api/vrata",
+   "telo": {
+    "klient": {
+     "nazev": "SVJ Lipová 12",
+     "email": "vybor.lipova@example.cz",
+     "telefon": "+420 600 000 101",
+     "jazyk": "cs"
+    },
+    "oznaceni": "Garáž 1",
+    "druh": "sekcni",
+    "adresa": "Lipová 12, Brno",
+    "vyrobce_pohonu": "Sommer",
+    "model_pohonu": "Duo Vision 500",
+    "vyrobni_cislo": "SM-48213",
+    "rok_montaze": 2016,
+    "interval_mesicu": 12
+   },
+   "uloz": {
+    "lipova": "klient_id",
+    "g1": "id"
+   }
+  },
+  {
+   "pozadavek": "POST /api/servisy",
+   "telo": {
+    "vrata_id": "{g1}",
+    "datum": "-765d",
+    "druh": "prohlidka",
+    "technik": "Petr Malý",
+    "body": {
+     "mechanika": "ok",
+     "vedeni": "ok",
+     "pohon": "ok",
+     "sila": "ok",
+     "fotobunky": "ok",
+     "odblokovani": "ok",
+     "vystraha": "ok",
+     "ovladani": "ok"
+    },
+    "vysledek": "vyhovuje"
+   }
+  },
+  {
+   "pozadavek": "POST /api/servisy",
+   "telo": {
+    "vrata_id": "{g1}",
+    "datum": "-400d",
+    "druh": "prohlidka",
+    "technik": "Petr Malý",
+    "body": {
+     "mechanika": "ok",
+     "vedeni": "ok",
+     "pohon": "ok",
+     "sila": "ok",
+     "fotobunky": "zavada",
+     "odblokovani": "ok",
+     "vystraha": "ok",
+     "ovladani": "ok"
+    },
+    "zavady": "Znečištěná fotobuňka, vyčištěno. Doporučena výměna spodní lišty při příští prohlídce.",
+    "vysledek": "s_vyhradou"
+   }
+  },
+  {
+   "pozadavek": "POST /api/vrata",
+   "telo": {
+    "klient_id": "{lipova}",
+    "oznaceni": "Garáž 2",
+    "druh": "sekcni",
+    "adresa": "Lipová 12, Brno",
+    "vyrobce_pohonu": "Sommer",
+    "model_pohonu": "Duo Vision 650",
+    "vyrobni_cislo": "SM-51907",
+    "rok_montaze": 2018,
+    "interval_mesicu": 12
+   },
+   "uloz": {
+    "g2": "id"
+   }
+  },
+  {
+   "pozadavek": "POST /api/servisy",
+   "telo": {
+    "vrata_id": "{g2}",
+    "datum": "-350d",
+    "druh": "prohlidka",
+    "technik": "Petr Malý",
+    "body": {
+     "mechanika": "ok",
+     "vedeni": "ok",
+     "pohon": "ok",
+     "sila": "ok",
+     "fotobunky": "ok",
+     "odblokovani": "ok",
+     "vystraha": "ok",
+     "ovladani": "ok"
+    },
+    "vysledek": "vyhovuje"
+   }
+  },
+  {
+   "pozadavek": "POST /api/vrata",
+   "telo": {
+    "klient_id": "{lipova}",
+    "oznaceni": "Vjezdová brána",
+    "druh": "posuvna",
+    "adresa": "Lipová 12, Brno",
+    "vyrobce_pohonu": "Nice",
+    "model_pohonu": "Robus 600",
+    "rok_montaze": 2019,
+    "interval_mesicu": 6
+   },
+   "uloz": {
+    "g3": "id"
+   }
+  },
+  {
+   "pozadavek": "POST /api/servisy",
+   "telo": {
+    "vrata_id": "{g3}",
+    "datum": "-170d",
+    "druh": "prohlidka",
+    "technik": "Jana Horká",
+    "body": {
+     "mechanika": "ok",
+     "vedeni": "ok",
+     "pohon": "ok",
+     "sila": "ok",
+     "fotobunky": "ok",
+     "odblokovani": "ok",
+     "vystraha": "ok",
+     "ovladani": "ok"
+    },
+    "vysledek": "vyhovuje"
+   }
+  },
+  {
+   "pozadavek": "POST /api/vrata",
+   "telo": {
+    "klient": {
+     "nazev": "Autoservis Novotný s.r.o.",
+     "email": "dilna.novotny@example.cz",
+     "telefon": "+420 600 000 202",
+     "jazyk": "cs"
+    },
+    "oznaceni": "Dílna — vrata 1",
+    "druh": "prumyslova",
+    "adresa": "Průmyslová 8, Brno",
+    "vyrobce_pohonu": "Hörmann",
+    "model_pohonu": "WA 300",
+    "vyrobni_cislo": "HO-77310",
+    "rok_montaze": 2014,
+    "interval_mesicu": 6
+   },
+   "uloz": {
+    "novotny": "klient_id",
+    "g4": "id"
+   }
+  },
+  {
+   "pozadavek": "POST /api/servisy",
+   "telo": {
+    "vrata_id": "{g4}",
+    "datum": "-380d",
+    "druh": "oprava",
+    "technik": "Jana Horká",
+    "body": {
+     "mechanika": "zavada",
+     "vedeni": "ok",
+     "pohon": "ok",
+     "sila": "ok",
+     "fotobunky": "ok",
+     "odblokovani": "ok",
+     "vystraha": "ok",
+     "ovladani": "ok"
+    },
+    "zavady": "Prasklá torzní pružina, vyměněna za novou. Vrata seřízena.",
+    "vysledek": "vyhovuje"
+   }
+  },
+  {
+   "pozadavek": "POST /api/servisy",
+   "telo": {
+    "vrata_id": "{g4}",
+    "datum": "-200d",
+    "druh": "prohlidka",
+    "technik": "Petr Malý",
+    "body": {
+     "mechanika": "ok",
+     "vedeni": "ok",
+     "pohon": "ok",
+     "sila": "ok",
+     "fotobunky": "ok",
+     "odblokovani": "ok",
+     "vystraha": "ok",
+     "ovladani": "ok"
+    },
+    "vysledek": "vyhovuje"
+   }
+  },
+  {
+   "pozadavek": "POST /api/vrata",
+   "telo": {
+    "klient_id": "{novotny}",
+    "oznaceni": "Závora parkoviště",
+    "druh": "zavora",
+    "adresa": "Průmyslová 8, Brno",
+    "vyrobce_pohonu": "Came",
+    "model_pohonu": "Gard 4000",
+    "rok_montaze": 2021,
+    "interval_mesicu": 12
+   },
+   "uloz": {
+    "g5": "id"
+   }
+  },
+  {
+   "pozadavek": "POST /api/servisy",
+   "telo": {
+    "vrata_id": "{g5}",
+    "datum": "-20d",
+    "druh": "prohlidka",
+    "technik": "Petr Malý",
+    "body": {
+     "mechanika": "ok",
+     "vedeni": "ok",
+     "pohon": "ok",
+     "sila": "ok",
+     "fotobunky": "ok",
+     "odblokovani": "ok",
+     "vystraha": "ok",
+     "ovladani": "ok"
+    },
+    "vysledek": "vyhovuje"
+   }
+  },
+  {
+   "pozadavek": "POST /api/vrata",
+   "telo": {
+    "klient": {
+     "nazev": "Dvořákovi",
+     "telefon": "+420 600 000 303",
+     "jazyk": "cs"
+    },
+    "oznaceni": "Garáž u domu",
+    "druh": "vyklopna",
+    "adresa": "Polní 3, Kuřim",
+    "vyrobce_pohonu": "Nice",
+    "model_pohonu": "Spin 23",
+    "rok_montaze": 2012,
+    "interval_mesicu": 12
+   },
+   "uloz": {
+    "g6": "id"
+   }
+  },
+  {
+   "pozadavek": "POST /api/servisy",
+   "telo": {
+    "vrata_id": "{g6}",
+    "datum": "-360d",
+    "druh": "prohlidka",
+    "technik": "Jana Horká",
+    "body": {
+     "mechanika": "ok",
+     "vedeni": "ok",
+     "pohon": "ok",
+     "sila": "nehodnoceno",
+     "fotobunky": "ok",
+     "odblokovani": "ok",
+     "vystraha": "ok",
+     "ovladani": "ok"
+    },
+    "vysledek": "vyhovuje"
+   }
+  },
+  {
+   "pozadavek": "POST /api/vrata",
+   "telo": {
+    "klient": {
+     "nazev": "Pekárna U Mlýna",
+     "email": "provoz.mlyn@example.cz",
+     "telefon": "+420 600 000 404",
+     "jazyk": "cs"
+    },
+    "oznaceni": "Sklad — rolovací vrata",
+    "druh": "rolovaci",
+    "adresa": "Mlýnská 21, Brno",
+    "vyrobce_pohonu": "Came",
+    "model_pohonu": "BX 708",
+    "rok_montaze": 2017,
+    "interval_mesicu": 12
+   },
+   "uloz": {
+    "pekarna": "klient_id",
+    "g7": "id"
+   }
+  },
+  {
+   "pozadavek": "POST /api/servisy",
+   "telo": {
+    "vrata_id": "{g7}",
+    "datum": "-340d",
+    "druh": "prohlidka",
+    "technik": "Petr Malý",
+    "body": {
+     "mechanika": "ok",
+     "vedeni": "ok",
+     "pohon": "ok",
+     "sila": "ok",
+     "fotobunky": "ok",
+     "odblokovani": "ok",
+     "vystraha": "ok",
+     "ovladani": "ok"
+    },
+    "vysledek": "vyhovuje"
+   }
+  },
+  {
+   "pozadavek": "POST /api/vrata",
+   "telo": {
+    "klient_id": "{pekarna}",
+    "oznaceni": "Vjezd do dvora",
+    "druh": "kridlova",
+    "adresa": "Mlýnská 21, Brno",
+    "vyrobce_pohonu": "Nice",
+    "model_pohonu": "Wingo 3524",
+    "rok_montaze": 2020,
+    "interval_mesicu": 12
+   },
+   "uloz": {
+    "g8": "id"
+   }
+  },
+  {
+   "pozadavek": "POST /api/servisy",
+   "telo": {
+    "vrata_id": "{g8}",
+    "datum": "-365d",
+    "druh": "prohlidka",
+    "technik": "Jana Horká",
+    "body": {
+     "mechanika": "ok",
+     "vedeni": "ok",
+     "pohon": "ok",
+     "sila": "ok",
+     "fotobunky": "ok",
+     "odblokovani": "ok",
+     "vystraha": "ok",
+     "ovladani": "ok"
+    },
+    "vysledek": "vyhovuje"
+   }
+  }
+ ]
+}
