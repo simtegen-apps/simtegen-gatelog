@@ -1,4 +1,30 @@
-# Produkt SimteGen — šablona s pamětí
+# Gatelog — servisní kniha vrat a bran (v1.0, build 1)
+
+Webová aplikace pro drobné servisní firmy vrat, bran a pohonů: evidence vrat
+podle klientů (Vrata → Přidat klienta / Přidat vrata), zápis servisu s kontrolními body a tiskem protokolu, termíny
+příštích prohlídek, připomínky klientům e-mailem jedním klepnutím (Termíny →
+Odeslat připomínky) a veřejný QR štítek na vrata (`/stitek?k=KOD`), který ukazuje
+servis vrat a kontakt na firmu, nikdy údaje klienta. Česky i anglicky (jazyk
+zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
+
+- Frontend: `web/index.html` + `web/aplikace.js` (obrazovky podle `#adresy`),
+  `web/stitek.html` + `web/stitek.js` (veřejný štítek), `web/odhlaseni.html` +
+  `web/odhlaseni.js` (odhlášení příjemce připomínek), `web/qr.js` (QR kodér bez
+  knihoven, načítá se až v detailu vrat), slova v `web/texty.js`.
+- API: `functions/api/{firma,klienti,vrata,servisy,terminy,pripominky,stitek,odhlaseni-pripominek}`,
+  sdílené pomůcky v `gatelog.js`, data v migracích `db/migrace/0007_servisni_kniha.sql`,
+  `0008_odhlasene_adresy.sql` a `0009_odhlasovaci_odkazy.sql`.
+- Připomínky jdou lidem, kteří nejsou naši zákazníci, proto mají pojistky: 20 volání
+  za hodinu a 10 e-mailů denně na zkušební účet, 100 na skutečně zaplacený (ochranná
+  lhůta po nezaplacené objednávce se za zaplacení nepočítá; atomicky v D1 před
+  každým e-mailem), oddělené denní stropy produktu pro zkušební a placené účty, bez
+  odkazů a odřádkování v textech od zákazníka, Reply-To jen na ověřený přihlašovací
+  e-mail účtu a odkaz na odhlášení s náhodným tokenem pro každý e-mail (v databázi jen
+  jeho otisk; seznam odhlášených adres platí pro všechny účty).
+- Ukázková data `play/ukazka.json`, akceptační scénáře `uat/scenare.json`,
+  nápověda `napoveda.json`.
+
+# Šablona s pamětí (pravidla)
 
 Repozitář vznikl ze šablony `simtegen-sablona-pamet`: produkt, který si smí
 pamatovat data zákazníka. Oproti základní šabloně nese účty (přihlášení

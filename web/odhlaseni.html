@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="application-name" content="Gatelog">
+  <meta name="simtegen-verze" content="1.0">
+  <meta name="simtegen-jazyky" content="cs en">
+  <meta name="robots" content="noindex">
+  <title>Gatelog — odhlášení připomínek</title>
+  <link rel="stylesheet" href="styl.css">
+  <link rel="stylesheet" href="produkt.css">
+</head>
+<body>
+  <script src="simtegen.js"></script>
+  <script src="texty.js"></script>
+  <header class="hlavicka">
+    <h1>Gatelog</h1>
+    <button type="button" class="nahlasit-chybu jen-telefon" aria-label="Nahlásit chybu" data-t-aria-label="nahlasit">
+      <svg aria-hidden="true"><use href="ikony.svg#nahlasit-chybu"/></svg>
+    </button>
+  </header>
+  <main class="obsah">
+    <!-- Odhlášení příjemce připomínek: odkaz z každé připomínky vede sem.
+         Odhlásí až tlačítko (skener pošty, který odkaz otevře, nic neodhlásí). -->
+    <section id="obrazovka-odhlaseni" class="obrazovka aktivni">
+      <div id="odhlaseni-neplatny" class="prazdno" hidden>
+        <svg class="ikona-velka" aria-hidden="true"><use href="ikony.svg#info"/></svg>
+        <h2 data-t="odhlaseni.neplatny">Odkaz pro odhlášení není platný.</h2>
+      </div>
+      <div id="odhlaseni-obsah" class="sloupec">
+        <h2 data-t="odhlaseni.titulek">Odhlásit připomínky servisu</h2>
+        <p data-t="odhlaseni.veta">Na tuto adresu už nepřijde žádná připomínka servisu odeslaná přes Gatelog.</p>
+        <div id="odhlaseni-chyba" class="hlaska chyba" role="alert" hidden></div>
+        <div class="lista-dole">
+          <button type="button" class="tlacitko" id="odhlaseni-tlacitko" data-t="odhlaseni.akce">Odhlásit připomínky</button>
+        </div>
+      </div>
+      <div id="odhlaseni-hotovo" class="hlaska uspech" role="status" hidden data-t="odhlaseni.hotovo">Hotovo. Připomínky servisu na tuto adresu už nepřijdou.</div>
+    </section>
+  </main>
+  <footer class="paticka">
+    <a href="zasady.html" data-t="paticka.zasady">Zásady zpracování údajů</a>
+    <button type="button" class="nahlasit-chybu odkaz" data-t="nahlasit">Nahlásit chybu</button>
+  </footer>
+  <script src="odhlaseni.js" defer></script>
+</body>
+</html>
