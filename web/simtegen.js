@@ -1566,6 +1566,8 @@
    * in a product's HTML and JS (kontrola_manifestu.py).
    *
    *   SimteGen.potvrd(text, {popis, ano, ne, nebezpecne})  → Promise<boolean>
+   *     popis: text, or [text, {text, href: "podminky.html"}, …] with links to this site's pages,
+   *            or [[…], […]] — several paragraphs (the AI photo notice B2 has three)
    *   SimteGen.zeptej(text, {popis, popisek, hodnota, typ, ano, ne}) → Promise<string|null>
    *   SimteGen.vratitelne(text, vratit, {ms})  → toast „… · Vrátit“; vratit() may return a Promise
    *
@@ -1652,6 +1654,35 @@
   var otevrenyDialog = null;
   var dialogu = 0;
 
+  // A description may name the product's own pages it is about — the AI
+  // consent (text B0, lawyer 6. 12. 2026) links the terms, the processing
+  // agreement and the policy it accepts: an array of strings and
+  // {text, href} parts. Only a page of this site by its file name becomes a
+  // link, opened in a new tab so the open question survives; any other href
+  // stays plain text. Built with textContent, never HTML, like every text here.
+  var MISTNI_STRANKA = /^[a-z0-9-]+\.html(#[a-z0-9-]+)?$/;
+  function odstavec(popis) {
+    if (!Array.isArray(popis)) return prvek("p", "", popis);
+    var p = prvek("p", "");
+    popis.forEach(function (cast) {
+      if (cast && typeof cast === "object") {
+        var text = String(cast.text == null ? "" : cast.text);
+        if (typeof cast.href === "string" && MISTNI_STRANKA.test(cast.href)) {
+          var a = prvek("a", "", text);
+          a.href = cast.href;
+          a.target = "_blank";
+          a.rel = "noopener";
+          p.appendChild(a);
+        } else {
+          p.appendChild(doc.createTextNode(text));
+        }
+      } else if (cast != null) {
+        p.appendChild(doc.createTextNode(String(cast)));
+      }
+    });
+    return p;
+  }
+
   function dialog(volby) {
     return new Promise(function (hotovo) {
       if (otevrenyDialog) otevrenyDialog();  // a newer question replaces the open one
@@ -1665,7 +1696,11 @@
       var nadpis = prvek("h2", "", volby.text);
       nadpis.id = id;
       okno.appendChild(nadpis);
-      if (volby.popis) okno.appendChild(prvek("p", "", volby.popis));
+      if (volby.popis) {
+        var odstavce = Array.isArray(volby.popis) && volby.popis.length && volby.popis.every(Array.isArray)
+          ? volby.popis : [volby.popis];
+        odstavce.forEach(function (o) { okno.appendChild(odstavec(o)); });
+      }
       var vstup = null;
       if (volby.pole) {
         var pole = prvek("div", "pole");
@@ -2177,7 +2212,7 @@
     t: tr, chyba: chyba, jazyk: function () { return jazyk; }, jazyky: function () { return produktJazyky.slice(); },
     slovnik: slovnik, preloz: preloz, nastavJazyk: nastavJazyk,
     cenik: cenik, mena: function () { return menaTed; }, nastavMenu: nastavMenu,
-    potvrd: potvrd, zeptej: zeptej, vratitelne: vratitelne, doporucit: doporucit, formular: formular,
+    potvrd: potvrd, potvrdOdkazy: true, zeptej: zeptej, vratitelne: vratitelne, doporucit: doporucit, formular: formular,
     zapomenKoncepty: zapomenKoncepty, panel: otevriPanel, pruvodce: pruvodce };
 
   /* Google Play v aplikaci — nákup předplatného a „Vyzkoušet ukázku“ —

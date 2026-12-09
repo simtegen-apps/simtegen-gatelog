@@ -328,6 +328,19 @@ def mluvi_anglicky(web: Path = Path("web")) -> bool:
     return bool(m) and "en" in re.split(r"[\s,]+", m.group(1))
 
 
+# The store's promo video: Google Play takes only a YouTube link — the
+# whole watch URL of an ordinary film (not a Short, not youtu.be). SimteGen
+# writes it from the firm's own published film (profily.video_do_obchodu);
+# any other shape is refused by the check (_chyby_obchodu) and left out of
+# the listing, never sent to Google half-right.
+_VIDEO_OBCHODU = re.compile(r"https://www\.youtube\.com/watch\?v=[A-Za-z0-9_-]{11}")
+
+
+def _video_obchodu(a: dict) -> str:
+    video = str(a.get("video") or "").strip()
+    return video if _VIDEO_OBCHODU.fullmatch(video) else ""
+
+
 def _preklady(a: dict) -> dict:
     """The English listing (aplikace.en) in the shape of the Czech one —
     only when it is there; its shape is the CI's job (_chyby_en)."""
@@ -340,6 +353,7 @@ def _preklady(a: dict) -> dict:
         "dlouhy_popis": str(en.get("dlouhy_popis") or ""),
         "hlavni_veta": str(en.get("hlavni_veta") or ""),
         "snimky": [s for s in en.get("snimky") or [] if isinstance(s, dict)],
+        "video": _video_obchodu(en),
     }}
 
 
@@ -360,6 +374,7 @@ def _zaznam(manifest: dict) -> dict:
         "kontakt_email": str(a.get("kontakt_email") or manifest.get("kontakt_email") or ""),
         "hlavni_veta": str(a.get("hlavni_veta") or a.get("popis") or ""),
         "snimky": [s for s in a.get("snimky") or [] if isinstance(s, dict)],
+        "video": _video_obchodu(a),
         # Paths, not URLs: the product's address is known to the release
         # workflow (custom domain or <repo>.pages.dev), not to the repo.
         # One privacy URL per app in Google Play, and its default listing is
@@ -977,6 +992,10 @@ def _chyby_obchodu(manifest: dict) -> list[str]:
             chyby.append(f"aplikace.snimky[{i}].kliky je seznam nejvýš 3 CSS selektorů.")
     if snimky and not any(isinstance(s, dict) and s.get("tablet") for s in snimky):
         chyby.append("aplikace.snimky: aspoň jeden snímek označ „tablet“: true — z něj vznikne snímek tabletu.")
+    for misto, x in (("aplikace", a), ("aplikace.en", a.get("en"))):
+        if isinstance(x, dict) and x.get("video") not in (None, "") and not _video_obchodu(x):
+            chyby.append(f"{misto}.video je odkaz na video firmy na YouTube ve tvaru "
+                         "https://www.youtube.com/watch?v=<11 znaků> (jiný Google Play nebere).")
     nazev = str(a.get("nazev") or "")
     if len(nazev) > NAZEV_OBCHODU_DELKA:
         chyby.append(f"aplikace.nazev má nejvýš {NAZEV_OBCHODU_DELKA} znaků (limit názvu v Google Play).")

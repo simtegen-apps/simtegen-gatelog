@@ -465,6 +465,10 @@ bez něj odmítne:
   "trvani": "do odeslání formuláře, odhlášení nebo smazání účtu, nejvýš 30 dní"}]
 ```
 
+Zásady z položky vypíšou název, účel i dobu — piš je pro zákazníka. Mluví-li
+produkt anglicky, položka nese i `"en": {"ucel": …, "trvani": …}` (anglické
+zásady `privacy.html`).
+
 Koncept patří k delším formulářům, které se vyplňují v terénu (zakázka,
 měření, protokol). Přihlášení, hledání a krátká pole ho nepotřebují.
 

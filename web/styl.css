@@ -169,6 +169,18 @@ code, kbd, .mono { font-family: var(--pismo-mono); }
 .sekce-titulek a { color: var(--barva-inkoust); font-size: var(--velikost-4); font-weight: 500; letter-spacing: 0; }
 .rozmer { font-family: var(--pismo-mono); font-size: var(--velikost-5); color: var(--barva-tuzka); }
 
+/* The AI module's label (SimteGen.ai.stitek, approved text C): a line of its
+   own under the suggestion. Left inline it ran into the text before it
+   ("A2-03Návrh od AI", Pneusklad 5. 12. 2026), and "Nahlásit" showed as a
+   grey system button. Inline like any text link — a link in a sentence is
+   not a thumb target, and a 44 px button would double every row. */
+.sg-ai-stitek { display: block; margin-top: var(--mezera-1); font-size: var(--velikost-4); color: var(--barva-tuzka); }
+.sg-ai-stitek button {
+  display: inline; padding: 0; border: 0; background: none; font: inherit; color: var(--barva-inkoust);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.sg-ai-stitek button:hover { color: var(--barva-produktu); }
+
 /* ── Kostra aplikace ──────────────────────────────────────────────── */
 .appka { min-height: 100dvh; display: flex; flex-direction: column; }
 .hlavicka {
