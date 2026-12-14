@@ -1,7 +1,7 @@
 // The product's mails to its customers in the product's own dress.
 //
 // Every mail goes out as multipart: the text part is what it always was
-// (the record — § 1837 l "textual form", the words the tests pin), and this
+// (the record — the "textual form" of the order, the words the tests pin), and this
 // builds the HTML part from THAT text, line for line: no new sentences, the
 // legal ones byte-identical. A customer knows the product, not the firm, so
 // the head is the product's name with its colour square; SimteGen signs

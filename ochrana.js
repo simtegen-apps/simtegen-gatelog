@@ -141,6 +141,29 @@ export async function brzdaHlaseni(env) {
   return vLimitu(env, "hlaseni_produkt", "vse", Number.isFinite(n) && n > 0 ? n : LIMIT_HLASENI_HODINA, 3600);
 }
 
+// The per-product cap on login links for mailboxes with no account
+// (functions/api/_middleware.js, LIMIT_PRIHLASENI_HODINA) answers "sent"
+// and sends nothing — on purpose, so the answer never tells who has an
+// account. That also meant a script with a few dozen addresses could keep
+// new customers out for hours and nobody knew (audit 12. 12. 2026, A-07).
+// So every refusal over the cap is counted per UTC day — one row, no
+// address, no mailbox — and /api/provoz hands the count to the firm's
+// operations watch (hlidac.py), which tells the owner from the first one.
+// The row outlives its day by two, so the daily ask always finds it.
+export const DRUH_STROP_SCHRANEK = "prihlaseni_strop_den";
+
+export async function zapisStropSchranek(env) {
+  try {
+    const den = Math.floor(Date.now() / 1000 / 86400);
+    await env.DB.prepare(
+      "INSERT INTO limity (druh, klic, okno, pocet, vyprsi) VALUES (?, 'vse', ?, 1, ?) " +
+      "ON CONFLICT(druh, klic, okno) DO UPDATE SET pocet = pocet + 1"
+    ).bind(DRUH_STROP_SCHRANEK, den, (den + 3) * 86400).run();
+  } catch {
+    // A count not written is a warning missed, never a failed request.
+  }
+}
+
 // One counter row per (kind, key, window). The key is a digest that
 // includes the window number, so the same address gives a different key
 // every window: nothing here links one hour to the next, and rows are
@@ -174,38 +197,77 @@ async function uklid(env, nyni) {
 
 const HTML_ZNAKY = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 
-export function potvrzeniPrihlaseni(token) {
-  // The e-mailed link only shows this page; the login happens on the
-  // button's POST. Mail scanners and link previews open links with GET —
-  // with a GET that logs in, they spent the customer's link before the
-  // customer clicked it. The token is checked (format) by the caller.
-  const t = String(token).replace(/[&<>"']/g, (z) => HTML_ZNAKY[z]);
+function escapuj(text) {
+  return String(text).replace(/[&<>"']/g, (z) => HTML_ZNAKY[z]);
+}
+
+// The header a page of this file carries when it does not yet name the
+// account (an older product's overeni.js calls potvrzeniPrihlaseni(token)
+// alone). functions/api/_middleware.js sees it, looks the link up and
+// answers the page that names the account instead — so every product that
+// uses this page gets the fix with the template refresh, its own
+// overeni.js untouched. Never leaves the middleware.
+export const ZNACKA_POTVRZENI = "X-SimteGen-Potvrzeni";
+
+const TEXTY_POTVRZENI = {
+  cs: {
+    titulek: "Přihlášení",
+    nadpis: "Přihlášení",
+    uvod: "Přihlášení dokončíte tlačítkem níže.",
+    jako: (e) => `Přihlásit se jako ${e}?`,
+    vysvetleni: (e) => `Odkaz z e-mailu vás přihlásí do účtu ${e}. Pokud to není vaše adresa, nepokračujte — `
+      + "odkaz vám mohl poslat někdo jiný, aby viděl, co do aplikace zapíšete.",
+    jiny: (j, e) => `Pozor: v tomto prohlížeči jste teď přihlášeni jako ${j}. Tlačítkem se z tohoto účtu `
+      + `odhlásíte a přihlásíte se do účtu ${e}.`,
+    znaky: "Zvýrazněné znaky v adrese nejsou z běžné abecedy. Než budete pokračovat, zkontrolujte, že je to opravdu vaše adresa.",
+    domena: "Doména adresy má znaky mimo běžnou abecedu, proto ji ukazujeme v zápisu, na který e-mail opravdu šel (xn--…). Zkontrolujte, že je to opravdu vaše adresa.",
+    tlacitko: "Přihlásit se",
+    zpet: "Zpět na úvod bez přihlášení",
+    neplatny: "Odkaz už neplatí",
+    neplatnyText: "Přihlašovací odkaz je použitý nebo vypršel. Nechte si prosím poslat nový.",
+    uvodni: "Zpět na úvod",
+  },
+  en: {
+    titulek: "Sign in",
+    nadpis: "Sign in",
+    uvod: "Finish signing in with the button below.",
+    jako: (e) => `Sign in as ${e}?`,
+    vysvetleni: (e) => `The link from the e-mail signs you in to the account ${e}. If this is not your address, `
+      + "do not continue — someone else may have sent you the link to see what you enter in the app.",
+    jiny: (j, e) => `Note: this browser is signed in as ${j} right now. The button signs you out of that account `
+      + `and in to the account ${e}.`,
+    znaky: "The highlighted characters in the address are not from the usual alphabet. Before you continue, check that it really is your address.",
+    domena: "The address's domain has characters outside the usual alphabet, so we show it in the form the e-mail really went to (xn--…). Check that it really is your address.",
+    tlacitko: "Sign in",
+    zpet: "Back to the start without signing in",
+    neplatny: "This link no longer works",
+    neplatnyText: "The sign-in link has been used or has expired. Please ask for a new one.",
+    uvodni: "Back to the start",
+  },
+};
+
+function stranka(jazyk, titulek, obsah, status, hlavicky = {}) {
   const html = `<!doctype html>
-<html lang="cs">
+<html lang="${jazyk}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Přihlášení</title>
+<title>${titulek}</title>
 <link rel="stylesheet" href="/styl.css">
 <link rel="stylesheet" href="/produkt.css">
 </head>
 <body>
 <main class="obsah">
 <section class="karta">
-<h1>Přihlášení</h1>
-<p>Přihlášení dokončíte tlačítkem níže.</p>
-<form method="post" action="/api/overeni">
-<input type="hidden" name="token" value="${t}">
-<button type="submit" class="tlacitko plne">Přihlásit se</button>
-</form>
+${obsah}
 </section>
 </main>
 </body>
 </html>
 `;
   return new Response(html, {
-    status: 200,
+    status,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       // Styles only from this site, the form only back here, never in a
@@ -217,8 +279,106 @@ export function potvrzeniPrihlaseni(token) {
       "Referrer-Policy": "same-origin",
       "Cache-Control": "no-store",
       "X-Robots-Tag": "noindex",
+      ...hlavicky,
     },
   });
+}
+
+// The e-mailed link only shows this page; the login happens on the
+// button's POST. Mail scanners and link previews open links with GET —
+// with a GET that logs in, they spent the customer's link before the
+// customer clicked it. The token is checked (format) by the caller.
+//
+// `ucet` = { email, jiny, jazyk }: the page names the account the link
+// opens and warns when this browser is signed in to another one (audit
+// 12. 12. 2026, A-03). A link slipped to someone — "here is your new link
+// to the app" — otherwise signed them quietly in to the sender's account,
+// and what they typed next went to the sender. The WHOLE address, escaped:
+// a masked one ("ja***@example.cz") the sender matches by choosing an
+// address with the same first letters, and it hides nothing — whoever
+// holds the token sees the address in the app a click later.
+// Without `ucet` the page is the plain one, marked for the middleware.
+// An address as the confirmation page shows it (review of #441, round 2):
+// escaped, and a character that only looks like another one made visible.
+// The local part keeps ASCII and the Czech and Slovak letters as they are
+// (jiří.novák@… reads as typed); every other character is highlighted with
+// its code point in the title, and a control or format character (U+202E
+// turning the text around, a zero-width joiner) is shown AS its code
+// point. A domain outside ASCII is shown in punycode (xn--…), the form the
+// mail actually went to — "kočka.cz" and a Cyrillic look-alike differ there
+// — highlighted, with a sentence saying why (review of #441, round 3). The
+// whole address sits in <bdi dir="ltr">: a right-to-left letter in it must
+// not reorder the sentence around it.
+const BEZNE_MISTNI = /^[\x21-\x7e]$|^[áäčďéěíĺľňóôŕřšťúůýžÁÄČĎÉĚÍĹĽŇÓÔŔŘŠŤÚŮÝŽ]$/u;
+const BEZNE_DOMENA = /^[\x21-\x7e]$/;
+function viditelnaAdresa(email) {
+  const adresa = String(email);
+  const zavinac = adresa.lastIndexOf("@");
+  const mistni = zavinac >= 0 ? adresa.slice(0, zavinac) : adresa;
+  let domena = zavinac >= 0 ? adresa.slice(zavinac + 1) : "";
+  let punycode = false;
+  if (/[^\x00-\x7f]/.test(domena)) {
+    try {
+      const host = new URL(`http://${domena}/`).hostname;
+      if (host && !/[^\x00-\x7f]/.test(host)) {
+        domena = host;
+        punycode = true;
+      }
+    } catch {
+      // Not a host name at all: highlighted character by character below.
+    }
+  }
+  let zvyrazneno = false;
+  const kus = (text, bezne) => [...text].map((z) => {
+    if (bezne.test(z)) return escapuj(z);
+    zvyrazneno = true;
+    const kod = `U+${z.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}`;
+    return `<mark title="${kod}">${/[\p{Cc}\p{Cf}\p{Z}]/u.test(z) ? kod : escapuj(z)}</mark>`;
+  }).join("");
+  const domenaHtml = punycode ? `<mark title="punycode">${escapuj(domena)}</mark>` : kus(domena, BEZNE_DOMENA);
+  return { html: `<bdi dir="ltr">${kus(mistni, BEZNE_MISTNI)}${zavinac >= 0 ? `@${domenaHtml}` : ""}</bdi>`,
+    zvyrazneno, punycode };
+}
+
+// Tables a product endpoint never writes — the same set as
+// CHRANENE_TABULKY in bezpecnostni_kontrola.py, which CI enforces on the
+// product's code (tests/test_audit_sablona_s3.py keeps the two equal).
+// Here for the template's own code that must leave them alone at run time:
+// "Odstranit ukázková data" (functions/api/ukazka-uctu.js). In this file,
+// not in spolecne.js: the template refresh brings ochrana.js to every
+// product, spolecne.js stays the product's own.
+export const CHRANENE_TABULKY = Object.freeze(["predplatne", "platby", "relace", "prihlasovaci_odkazy", "uzivatele",
+  "ai_ucty", "ai_kredity", "ai_pouziti", "upominky"]);
+
+export function potvrzeniPrihlaseni(token, ucet = null) {
+  const t = escapuj(token);
+  const jazyk = ucet && ucet.jazyk === "en" ? "en" : "cs";
+  const x = TEXTY_POTVRZENI[jazyk];
+  const tlacitko = `<form method="post" action="/api/overeni">
+<input type="hidden" name="token" value="${t}">
+<button type="submit" class="tlacitko plne">${x.tlacitko}</button>
+</form>`;
+  if (!ucet || !ucet.email) {
+    return stranka("cs", x.titulek, `<h1>${x.nadpis}</h1>\n<p>${x.uvod}</p>\n${tlacitko}`, 200,
+      { [ZNACKA_POTVRZENI]: "1" });
+  }
+  const adresa = viditelnaAdresa(ucet.email);
+  const jiny = ucet.jiny ? viditelnaAdresa(ucet.jiny) : null;
+  const e = adresa.html;
+  const varovani = jiny ? `\n<p class="zprava chyba" role="alert">${x.jiny(jiny.html, e)}</p>` : "";
+  const znaky = (adresa.zvyrazneno || (jiny && jiny.zvyrazneno) ? `\n<p class="zprava chyba">${x.znaky}</p>` : "")
+    + (adresa.punycode || (jiny && jiny.punycode) ? `\n<p class="zprava chyba">${x.domena}</p>` : "");
+  return stranka(jazyk, x.titulek, `<h1>${x.jako(e)}</h1>\n<p>${x.vysvetleni(e)}</p>${znaky}${varovani}\n${tlacitko}\n`
+    + `<p><a href="/">${x.zpet}</a></p>`, 200);
+}
+
+// A link that is spent, expired or unknown: said on the GET already, so the
+// customer does not press a button that can only fail.
+export function neplatnyOdkaz(jazyk) {
+  const j = jazyk === "en" ? "en" : "cs";
+  const x = TEXTY_POTVRZENI[j];
+  return stranka(j, x.neplatny, `<h1>${x.neplatny}</h1>\n<p>${x.neplatnyText}</p>\n`
+    + `<p><a class="tlacitko" href="/">${x.uvodni}</a></p>`, 410);
 }
 
 export async function tokenZPotvrzeni(request) {

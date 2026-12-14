@@ -27,8 +27,35 @@ workflow), so an unusual name is refused here, before it exists.
 
 Ničivé = DROP TABLE / VIEW / TRIGGER / INDEX / COLUMN, ALTER TABLE … RENAME,
 DELETE FROM, UPDATE … SET (i main.t, AS alias, INDEXED BY, OR …), REPLACE /
-INSERT OR REPLACE, ON CONFLICT … DO UPDATE. CREATE, ADD COLUMN, INSERT
-a indexy jsou v pořádku bez schválení.
+INSERT OR REPLACE, ON CONFLICT … DO UPDATE.
+
+Schválení chce i zápis do chráněných tabulek (CHRANENE_TABULKY — kdo je
+přihlášený, kdo je účet, co je zaplacené; INSERT, UPDATE, REPLACE, DELETE,
+i upsert a INSERT … SELECT; jméno i 'v apostrofech', které SQLite na místě
+jména bere jako identifikátor), CREATE [VIRTUAL] TABLE/VIEW s chráněným
+jménem, ALTER TABLE a UNIQUE INDEX na chráněné tabulce a každý CREATE
+TRIGGER. Why: the signature used
+to guard only against losing data, and a migration that hands every account
+a lifetime subscription or a session with a known token loses nothing — it
+passed CI unsigned (audit 12. 12. 2026, C-02). A trigger is asked for
+whatever table it hangs on: its body runs later, on every future row, and
+may write anywhere. CREATE, ADD COLUMN, INSERT into the product's own
+tables and indexes need no approval.
+
+The template's own migrations pass these two rules by content: their
+sha256 is in otisky_sablony.json next to this file, written by SimteGen
+(py ops/otisky_vydani.py), pinned in CI like this file. The few a live
+product already ran in production are listed there under its repository
+only ("repa"): copied into another product, the same file is that
+product's own. A file of the same name with other content is judged. The
+destructive rule knows no exception by content — it predates the list, and
+what it guards (losing data) is the same in every product.
+
+The signed text names the repository (repo=owner/name, GITHUB_REPOSITORY
+in CI): an approval of a file in one product does not pass the same file
+in another (C-07). The older text without it counts until PRECHOD_DO, so
+branches signed before the update do not stop; the template refresh and
+every build re-sign in the new form.
 
 Run alone:  python kontrola_migraci.py
 """
@@ -41,11 +68,24 @@ import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 MIGRACE = Path("db") / "migrace"
 SCHVALENE = MIGRACE / "schvalene.json"
 KLIC = Path("simtegen_podpis.json")
+# Content of the template's files by path (sha256 of the LF text), next to
+# this checker in the template; kontroly_ze_sablony.py reads it too.
+ZNAME = "otisky_sablony.json"
+# Until 2027-02-01 00:00 UTC a signature without the repository line still
+# counts (branches signed before the update); after it, only the new text.
+PRECHOD_DO = 1801440000
+
+# The same set as bezpecnostni_kontrola.CHRANENE_TABULKY (a test keeps them
+# equal). A copy, not an import: SimteGen loads this file by path
+# (migrace.sablona()), where its siblings are not importable.
+CHRANENE_TABULKY = {"predplatne", "platby", "relace", "prihlasovaci_odkazy", "uzivatele",
+                    "ai_ucty", "ai_kredity", "ai_pouziti", "upominky"}
 
 # A table name as the stripper leaves it: bare, or "quoted" (brackets and
 # backticks are normalised to quotes), optionally schema-qualified.
@@ -68,12 +108,16 @@ _NICIVE = (
 # action (AFTER UPDATE ON, ON DELETE CASCADE), REPLACE except the string
 # function replace(…).
 _SLOVO = re.compile(r'"\w*"|[A-Za-z_]\w*|\S')
+# The same, with a string literal kept as one word: SQLite takes 'name' as
+# a table name wherever it expects one (nm ::= STRING), so the protected
+# table scans must see it — INSERT INTO 'predplatne' writes the real table.
+_SLOVO_S_RETEZCI = re.compile(r'"\w*"|\'\w*\'|[A-Za-z_]\w*|\S')
 _UDALOST = {"ON", "AFTER", "BEFORE", "OF"}
 _DIGEST_INFO = bytes.fromhex("3031300d060960864801650304020105000420")
 _E = 65537
 
 
-def _bez_komentaru(sql: str) -> str:
+def _bez_komentaru(sql: str, retezce: bool = False) -> str:
     """Comments out, string literals emptied, quoted identifiers normalised —
     in ONE left-to-right pass. Two passes cannot be right: stripping
     comments first lets a '--' inside a string swallow the real code after
@@ -105,8 +149,13 @@ def _bez_komentaru(sql: str) -> str:
             obsah = sql[i + 1:j]
             i = j + 1
             # A string's words are data; an identifier is kept as one
-            # neutral word so a column called "drop" stays a name.
-            out.append("''" if konec == "'" else '"' + re.sub(r"\W", "_", obsah) + '"')
+            # neutral word so a column called "drop" stays a name. With
+            # `retezce` a string is kept as one neutral word too, in its
+            # own quotes: data everywhere but where SQLite reads a name.
+            if konec == "'":
+                out.append("'" + re.sub(r"\W", "_", obsah) + "'" if retezce else "''")
+            else:
+                out.append('"' + re.sub(r"\W", "_", obsah) + '"')
         else:
             out.append(sql[i])
             i += 1
@@ -140,6 +189,155 @@ def nicive_prikazy(sql: str) -> list[str]:
     return [n for _, _, n in sorted(nalezy)]
 
 
+def _jmeno(slova: list[tuple[int, str]], k: int) -> tuple[str, int]:
+    """The table name starting at token k (schema.table; bare, "quoted" or
+    'in a string', which SQLite accepts as a name there), lowercased without
+    quotes — SQLite compares names case-insensitively — and the index after
+    it."""
+    if k >= len(slova):
+        return "", k
+    jmeno = slova[k][1]
+    if k + 2 < len(slova) and slova[k + 1][1] == ".":
+        jmeno, k = slova[k + 2][1], k + 2
+    return jmeno.strip("\"'").lower(), k + 1
+
+
+def _slova_se_jmeny(sql: str) -> list[tuple[int, str]]:
+    """Tokens for the protected-table scans: comments out, strings as one
+    word each (see _SLOVO_S_RETEZCI)."""
+    return [(m.start(), m.group(0)) for m in _SLOVO_S_RETEZCI.finditer(_bez_komentaru(sql, retezce=True))]
+
+
+def chranene_zapisy(sql: str) -> list[str]:
+    """Writes into a protected table, as "INSERT INTO predplatne" and the
+    like. Token by token over the text the comment/string pass leaves, so
+    case, comments, line breaks, quoting styles, schema prefixes and several
+    statements on one line change nothing. UPDATE and DELETE after ON /
+    AFTER / BEFORE / OF are a trigger's event or a foreign-key action, not
+    a write; REPLACE before "(" is the string function."""
+    slova = _slova_se_jmeny(sql)
+    nalezy: list[str] = []
+    for k, (_, slovo) in enumerate(slova):
+        horni = slovo.upper()
+        pred = slova[k - 1][1].upper() if k else ""
+        dalsi = slova[k + 1][1].upper() if k + 1 < len(slova) else ""
+        if horni not in ("INSERT", "REPLACE", "UPDATE", "DELETE"):
+            continue
+        if horni in ("UPDATE", "DELETE") and pred in _UDALOST:
+            continue
+        if horni == "REPLACE" and (dalsi == "(" or pred == "OR"):
+            continue  # the function, or INSERT/UPDATE OR REPLACE (counted there)
+        j = k + 1
+        if j < len(slova) and slova[j][1].upper() == "OR":
+            j += 2  # INSERT OR IGNORE, UPDATE OR REPLACE …
+        if j < len(slova) and slova[j][1].upper() in ("INTO", "FROM"):
+            j += 1
+        tabulka, _ = _jmeno(slova, j)
+        if tabulka in CHRANENE_TABULKY:
+            nalezy.append(f"{'INSERT' if horni == 'INSERT' else horni} {tabulka} (chráněná tabulka)")
+    return nalezy
+
+
+def chranene_tabulky(sql: str) -> list[str]:
+    """Schema changes on a protected table the template has not made.
+    CREATE [TEMP|VIRTUAL] TABLE / VIEW under a protected name: not a write,
+    but the same effect where the product does not have that table yet
+    (ai_* before the AI module) — created here with rows, the template's
+    later CREATE TABLE IF NOT EXISTS keeps it as it is. ALTER TABLE on one:
+    a column the template adds later, taken first, stops the template's
+    migration (and with it every deploy). A UNIQUE index on one: the
+    template's own writes (a second session, a renewed subscription) start
+    failing. A plain index only speeds reads and needs nothing."""
+    slova = _slova_se_jmeny(sql)
+    horni = [s.upper() for _, s in slova]
+    nalezy = []
+
+    def za_if_not_exists(j: int) -> int:
+        return j + 3 if horni[j:j + 3] == ["IF", "NOT", "EXISTS"] else j
+
+    for k, slovo in enumerate(horni):
+        if slovo == "ALTER" and k + 1 < len(slova) and horni[k + 1] == "TABLE":
+            tabulka, _ = _jmeno(slova, k + 2)
+            if tabulka in CHRANENE_TABULKY:
+                nalezy.append(f"ALTER TABLE {tabulka} (chráněná tabulka)")
+            continue
+        if slovo != "CREATE":
+            continue
+        j = k + 1
+        if j < len(slova) and horni[j] in ("TEMP", "TEMPORARY", "VIRTUAL"):
+            j += 1
+        if j < len(slova) and horni[j] == "UNIQUE" and j + 1 < len(slova) and horni[j + 1] == "INDEX":
+            # CREATE UNIQUE INDEX [IF NOT EXISTS] name ON table
+            j = za_if_not_exists(j + 2)
+            _, j = _jmeno(slova, j)
+            if j < len(slova) and horni[j] == "ON":
+                tabulka, _ = _jmeno(slova, j + 1)
+                if tabulka in CHRANENE_TABULKY:
+                    nalezy.append(f"CREATE UNIQUE INDEX ON {tabulka} (chráněná tabulka)")
+            continue
+        if j >= len(slova) or horni[j] not in ("TABLE", "VIEW"):
+            continue
+        druh = horni[j]
+        tabulka, _ = _jmeno(slova, za_if_not_exists(j + 1))
+        if tabulka in CHRANENE_TABULKY:
+            nalezy.append(f"CREATE {druh} {tabulka} (chráněná tabulka)")
+    return nalezy
+
+
+def triggery(sql: str) -> list[str]:
+    """Every CREATE [TEMP] TRIGGER, whatever it hangs on."""
+    slova = [s for _, s in _slova_se_jmeny(sql)]
+    nalezy = []
+    for k, slovo in enumerate(slova):
+        if slovo.upper() != "CREATE":
+            continue
+        j = k + 1
+        if j < len(slova) and slova[j].upper() in ("TEMP", "TEMPORARY"):
+            j += 1
+        if j < len(slova) and slova[j].upper() == "TRIGGER":
+            jmeno = [s for s in slova[j + 1:j + 7] if s.upper() not in ("IF", "NOT", "EXISTS")][:1]
+            nalezy.append("CREATE TRIGGER " + (jmeno[0].strip("\"'") if jmeno else "?"))
+    return nalezy
+
+
+def vyzaduje_podpis(sql: str) -> list[str]:
+    """Everything in this SQL that needs the owner's signed approval."""
+    return nicive_prikazy(sql) + chranene_zapisy(sql) + chranene_tabulky(sql) + triggery(sql)
+
+
+def zname_otisky(slozka: Path | None = None, repo: str | None = None) -> dict[str, set[str]]:
+    """{path in a product: sha256 of every known template version} from
+    otisky_sablony.json next to this file, plus what that file lists for
+    `repo` alone (owner/name, compared lowercased like GitHub does).
+    Missing or unreadable = nothing is known: every file is then judged as
+    the product's own."""
+    cesta = Path(slozka or Path(__file__).resolve().parent) / ZNAME
+    out: dict[str, set[str]] = {}
+    try:
+        data = json.loads(cesta.read_text(encoding="utf-8"))
+        zdroje = [data.get("soubory") or {}]
+        if repo:
+            zdroje.append((data.get("repa") or {}).get(repo.strip().lower()) or {})
+        for zdroj in zdroje:
+            for k, v in zdroj.items():
+                if isinstance(v, list):
+                    out.setdefault(str(k), set()).update(str(x) for x in v)
+    except (OSError, ValueError, AttributeError):
+        return {}
+    return out
+
+
+def potrebuje_podpis(rel: str, data: bytes, zname: dict[str, set[str]] | None = None) -> list[str]:
+    """What in this migration needs an approval. Known content (the
+    template's own, or one this product already ran) is spared the
+    protected-table and trigger rules, never the destructive one."""
+    zname = zname_otisky() if zname is None else zname
+    sql = data.decode("utf-8", "replace")
+    if hashlib.sha256(data).hexdigest() in zname.get(rel, set()):
+        return nicive_prikazy(sql)
+    return vyzaduje_podpis(sql)
+
+
 def obsah(soubor: Path) -> bytes:
     """The migration as signed: line endings normalised, so a checkout on
     Windows (CRLF) and on the CI runner (LF) hash the same."""
@@ -150,9 +348,33 @@ def otisk(soubor: Path) -> str:
     return hashlib.sha256(obsah(soubor)).hexdigest()
 
 
-def zprava(rel: str, sha: str) -> bytes:
-    """The exact bytes SimteGen signs (migrace.py builds the same)."""
-    return f"simtegen-migrace\nsoubor={rel}\nsha256={sha}".encode("utf-8")
+def zprava(rel: str, sha: str, repo: str | None = None) -> bytes:
+    """The exact bytes SimteGen signs (migrace.py builds the same). repo =
+    owner/name of the product, lowercased like GitHub compares it; None
+    builds the older text without it (accepted only until PRECHOD_DO)."""
+    radky = ["simtegen-migrace"] + ([f"repo={repo.strip().lower()}"] if repo is not None else []) \
+        + [f"soubor={rel}", f"sha256={sha}"]
+    return "\n".join(radky).encode("utf-8")
+
+
+def _repo_ci(zaznam: dict) -> str:
+    """Which repository the approval must name. In CI GitHub sets
+    GITHUB_REPOSITORY and the branch cannot change it; off CI (SimteGen's
+    own pre-check, tests) the record's own field stands in — there a
+    missing approval only warns."""
+    return (os.environ.get("GITHUB_REPOSITORY") or str(zaznam.get("repo") or "")).strip()
+
+
+def schvaleni_sedi(klic: dict, rel: str, sha: str, zaznam: dict, ted: float | None = None) -> bool:
+    """Does this record approve exactly this file in this repository?"""
+    if zaznam.get("sha256") != sha:
+        return False
+    podpis = str(zaznam.get("podpis") or "")
+    repo = _repo_ci(zaznam)
+    if repo and _podpis_sedi(klic, zprava(rel, sha, repo), podpis):
+        return True
+    ted = time.time() if ted is None else ted
+    return ted < PRECHOD_DO and _podpis_sedi(klic, zprava(rel, sha), podpis)
 
 
 _PROSTE_JMENO = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -231,10 +453,13 @@ def _vada_klice(klic) -> str | None:
     return None
 
 
-def zkontroluj(root: Path | None = None) -> tuple[list[str], list[str]]:
+def zkontroluj(root: Path | None = None, repo: str | None = None) -> tuple[list[str], list[str]]:
     """(chyby, varování). On SimteGen's own pre-check (SIMTEGEN_PRED_CI=1) a
     missing approval only warns: the owner has not decided yet, and that is
-    not the builder's to fix. In CI it is an error."""
+    not the builder's to fix. In CI it is an error. The known template
+    content comes from next to THIS file, never from the product (`root`):
+    in CI that is the template's pinned copy, so a branch cannot declare
+    its own migration a template one."""
     root = Path(root or Path(__file__).resolve().parent)
     slozka = root / MIGRACE
     if not slozka.exists():
@@ -252,25 +477,30 @@ def zkontroluj(root: Path | None = None) -> tuple[list[str], list[str]]:
     except (OSError, ValueError, AttributeError):
         schvalene = {}
     jen_varuj = os.environ.get("SIMTEGEN_PRED_CI") == "1"
+    # Whose own migrations count as known: GitHub's GITHUB_REPOSITORY in CI
+    # (the runner passes the same), the clone's origin in SimteGen's pre-check.
+    zname = zname_otisky(repo=repo if repo is not None else os.environ.get("GITHUB_REPOSITORY"))
     chyby: list[str] = []
     varovani: list[str] = []
     for soubor in sorted(slozka.glob("*.sql")):
-        sql = obsah(soubor).decode("utf-8", "replace")
+        data = obsah(soubor)
+        sql = data.decode("utf-8", "replace")
         rel = (MIGRACE / soubor.name).as_posix()
         divna = divna_jmena(sql)
         if divna:
             # Not the owner's to approve: no product needs such a name.
             chyby.append(f"{rel}: jméno v uvozovkách smí mít jen písmena, číslice a podtržítko "
                          f"({', '.join(divna[:3])}).")
-        prikazy = nicive_prikazy(sql)
+        prikazy = potrebuje_podpis(rel, data, zname)
         if not prikazy:
             continue
         sha = otisk(soubor)
         zaznam = schvalene.get(rel) or {}
-        if klic and zaznam.get("sha256") == sha and _podpis_sedi(klic, zprava(rel, sha), str(zaznam.get("podpis") or "")):
+        if klic and schvaleni_sedi(klic, rel, sha, zaznam):
             continue
-        zprava_txt = (f"{rel}: migrace maže nebo přepisuje data ({'; '.join(prikazy[:3])}) a nemá schválení "
-                      "majitele — schvaluje se přes SimteGen (py main.py --schval-migraci N nebo ARGO), "
+        zprava_txt = (f"{rel}: migrace maže nebo přepisuje data, zapisuje do chráněné tabulky nebo zakládá "
+                      f"trigger ({'; '.join(prikazy[:3])}) a nemá schválení majitele pro tohle repo — "
+                      "schvaluje se přes SimteGen (py main.py --schval-migraci N nebo ARGO), "
                       "nikdy úpravou souborů." + (f" ({vada}.)" if vada else ""))
         (varovani if jen_varuj else chyby).append(zprava_txt)
     return chyby, varovani

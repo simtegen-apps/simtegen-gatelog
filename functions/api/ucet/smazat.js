@@ -59,6 +59,22 @@ const SMAZANO = "Smazáno na žádost zákazníka.";
 // below it.
 const MAX_ISSUES = 40;
 
+// Where a customer cancels a Play subscription (Google's own page; in the
+// Play app it opens the store). The same address in web/simtegen.js.
+export const PLAY_PREDPLATNE = "https://play.google.com/store/account/subscriptions";
+// The body that says "I know the Play subscription still renews — delete
+// anyway" (web/simtegen.js sends it after its warning).
+const VIM = "vim";
+
+async function potvrzeniPlay(request) {
+  try {
+    const telo = await request.json();
+    return Boolean(telo && telo.play === VIM);
+  } catch {
+    return false; // no body: the product's own button, before the warning
+  }
+}
+
 export async function onRequestPost(context) {
   const { env, data, request } = context;
   if (!data.uzivatel) return json({ chyba: "Nejste přihlášeni." }, 401);
@@ -66,14 +82,23 @@ export async function onRequestPost(context) {
   // erased here, the customer would keep paying for nothing (audit before
   // Play production, 18. 11. 2026). Not cancelled from here: this route
   // lives without the Play module's code, and a deletion is no place for a
-  // call that can fail half-way. The customer cancels in Google Play — the
-  // paid period still runs — and the app then reads it as cancelled
-  // (web/play.js re-sends its purchases on every start).
-  if (await beziPlay(env, data.uzivatel.id)) {
+  // call that can fail half-way. The customer cancels in Google Play.
+  //
+  // A warning, not a wall (the lawyer, 13. 12. 2026, čl. 17 GDPR): the
+  // first request gets 409 zrus_play with the way to Google Play;
+  // web/simtegen.js shows it as a dialog and, confirmed, asks again with
+  // {"play": "vim"} — then the account goes like any other. A product's
+  // own button needs no change: the template's script answers for it.
+  // The message promises no confirmation (the review of #447): a product
+  // that sends its own body never gets the dialog, and it reads this text
+  // as it is — writing to us is the way that holds on every path.
+  const sPlay = await beziPlay(env, data.uzivatel.id);
+  if (sPlay && !await potvrzeniPlay(request)) {
     return json({
-      chyba: "Předplatné v Google Play se dál obnovuje. Nejdřív ho zrušte v Google Play (Spravovat předplatné), "
-        + "pak otevřete aplikaci a účet smažte.",
+      chyba: "Předplatné v Google Play se dál obnovuje a Google ho bude účtovat i po smazání účtu — zrušte ho "
+        + `v Google Play (${PLAY_PREDPLATNE}). Účet jsme nesmazali. Chcete-li ho smazat dřív, napište nám.`,
       kod: "zrus_play",
+      odkaz: PLAY_PREDPLATNE,
     }, 409);
   }
 
@@ -124,7 +149,8 @@ export async function onRequestPost(context) {
 
   await Promise.allSettled(issues.map((cislo) => vymazIssue(env, cislo)));
 
-  return json({ stav: "smazano" }, 200, { "Set-Cookie": cookieHlavicka("", 0, request, env) });
+  return json({ stav: "smazano", ...(sPlay ? { play_bezi: true, odkaz: PLAY_PREDPLATNE } : {}) }, 200,
+    { "Set-Cookie": cookieHlavicka("", 0, request, env) });
 }
 
 async function vymazIssue(env, cislo) {

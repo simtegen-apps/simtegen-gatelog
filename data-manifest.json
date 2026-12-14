@@ -137,7 +137,7 @@
     },
     {
       "entita": "upominky",
-      "ucel": "aby každé upozornění na konec zkušebního nebo předplaceného období a každý e-mail s odpovědí na hlášení odešel nejvýš jednou; a aby otázka, proč nepokračujete, šla za každé skončené období zodpovědět jen jednou (pamatujeme si, že jste odpověděli, ne co)",
+      "ucel": "aby každé upozornění na konec zkušebního nebo předplaceného období a každý e-mail s odpovědí na hlášení odešel nejvýš jednou; a aby otázka, proč nepokračujete, šla za každé skončené období zodpovědět jen jednou (pamatujeme si, že jste odpověděli, ne co); a aby oznámení změny podmínek nebo zásad odešlo každému účtu e-mailem nejvýš jednou",
       "pole": "odkaz na účet, druh upozornění, čas odeslání",
       "retence": "do smazání účtu zákazníkem",
       "play_typy": [
@@ -288,6 +288,29 @@
       "play_ucely": [
         "funkce"
       ]
+    },
+    {
+      "entita": "odstoupeni",
+      "ucel": "přijetí vašeho odstoupení od smlouvy tlačítkem „Odstoupit od smlouvy“ v aplikaci a potvrzení jeho přijetí e-mailem",
+      "pole": "odkaz na účet, od které smlouvy jste odstoupili, čas přijetí odstoupení a odeslání potvrzení; jméno, které v prohlášení uvedete, jen v e-mailu s potvrzením (v aplikaci se neukládá)",
+      "zaklad": "plnění právní povinnosti (§ 1830a občanského zákoníku)",
+      "zaklad_cl": "čl. 6/1/c — právní povinnost",
+      "retence": "do smazání účtu zákazníkem; kopii potvrzení uchovává provozovatel mimo aplikaci jako doklad o vyřízení odstoupení nejdéle 3 roky",
+      "en": {
+        "ucel": "receiving your withdrawal from the contract made with the “Withdraw from contract here” button in the app, and confirming its receipt by e-mail",
+        "pole": "link to the account, which contract you withdrew from, the time the withdrawal was received and the confirmation sent; the name you give in the statement only in the confirmation e-mail (not stored in the app)",
+        "retence": "until the customer deletes the account; the operator keeps a copy of the confirmation outside the app as a record of handling the withdrawal for at most 3 years",
+        "zaklad": "compliance with a legal obligation (Section 1830a of the Civil Code)"
+      },
+      "play_typy": [
+        "id_uzivatele",
+        "jmeno"
+      ],
+      "play_ucely": [
+        "funkce",
+        "komunikace"
+      ],
+      "play_volitelne": true
     }
   ],
   "verejna_api": [
@@ -312,8 +335,8 @@
     },
     {
       "nazev": "Resend",
-      "ucel": "odeslání e-mailů k účtu: přihlašovací odkaz, potvrzení objednávky a upozornění na konec zkušebního a předplaceného období a odpovědi na hlášení; a připomínky termínu servisu klientům zákazníka, odeslané na jeho pokyn (e-mail klienta, označení vrat, termín, název a telefon servisní firmy, e-mail zákazníka pro odpověď a odkaz na odhlášení)",
-      "ucel_en": "sending account e-mails: the sign-in link, order confirmations, notices about the end of the trial and of prepaid periods, and answers to reports; and service due-date reminders to the customer's clients, sent on the customer's instruction (the client's e-mail, the gate label, the due date, the service company's name and phone, the customer's e-mail for replies and an unsubscribe link)",
+      "ucel": "odeslání e-mailů k účtu: přihlašovací odkaz, potvrzení objednávky a upozornění na konec zkušebního a předplaceného období a odpovědi na hlášení; a připomínky termínu servisu klientům zákazníka, odeslané na jeho pokyn (e-mail klienta, označení vrat, termín, název a telefon servisní firmy, e-mail zákazníka pro odpověď a odkaz na odhlášení) a potvrzení přijetí odstoupení od smlouvy",
+      "ucel_en": "sending account e-mails: the sign-in link, order confirmations, notices about the end of the trial and of prepaid periods, and answers to reports; and service due-date reminders to the customer's clients, sent on the customer's instruction (the client's e-mail, the gate label, the due date, the service company's name and phone, the customer's e-mail for replies and an unsubscribe link), and acknowledgements of a withdrawal from the contract",
       "domena": "api.resend.com",
       "dpa": "https://resend.com/legal/dpa"
     },
@@ -340,6 +363,44 @@
     }
   ],
   "poznamka": "Jediny zdroj pravdy o datech produktu. Zasady, obchodni podminky, zpracovatelska smlouva, formular pro odstoupeni, zaznam o zpracovani i postup pri incidentu se GENERUJI z tohoto souboru (python3 vykresli_zasady.py) a kontrola_manifestu.py shazuje build, kdyz se kod nebo vygenerovane soubory s manifestem rozejdou. Kazda nova tabulka = zaznam v ukladame + migrace v db/migrace/ se sloupcem uzivatel_id. Prazdne sloty (ico, sidlo, dic, zapis_or, kontakt_email, ucinnost_od, cena_dph, retence_logy, retence_podpora, odpovedna_osoba, zastup, ucetni, balancni_test) se vykresli cervene jako (doplnit ...) - s nimi se nesmi jit do produkce. obsah_zakaznika_popis a subjekty_obsahu popisuji obsah, ktery do produktu vklada zakaznik (zpracovatelska smlouva, cl. 2) - stavitel je vyplni podle produktu. agregaty = tabulky bez uzivatel_id, ktere smi obsahovat jen souhrnna cisla (den, stranka, pocet) - kontrola hlida, ze v nich neni zadny osobni sloupec.",
-  "adresa": "https://simtegen-gatelog.pages.dev",
-  "sdileci_obrazek": "og.png"
+  "adresa": "https://gatelog.simtegen.com",
+  "sdileci_obrazek": "og.png",
+  "pravni_vydani": {
+    "zasady": {
+      "verze": "2.6",
+      "od": "2027-01-21",
+      "vydano": "2026-12-14",
+      "drive": "2.1",
+      "casti": [
+        "namitka",
+        "uloziste"
+      ]
+    },
+    "podminky": {
+      "verze": "2.6",
+      "od": "2026-12-14",
+      "vydano": "2026-12-14",
+      "drive": "2.1",
+      "casti": [
+        "odstoupeni"
+      ],
+      "oznamit_do": "2027-01-21",
+      "od_zverejneni": true
+    },
+    "dpa": {
+      "verze": "2.6",
+      "od": "2026-12-14",
+      "vydano": "2026-12-14"
+    },
+    "smazani": {
+      "verze": "2.5",
+      "od": "2026-12-14",
+      "vydano": "2026-12-14"
+    },
+    "zaznam": {
+      "verze": "2.3",
+      "od": "2026-12-14",
+      "vydano": "2026-12-14"
+    }
+  }
 }

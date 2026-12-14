@@ -18,9 +18,10 @@ state; each .obrazovka is then shown in turn (the template's ukaz(), or
 plain toggling) and measured at five widths, light and dark. Resizing
 re-runs the media queries live, so one page load covers every width.
 
-All other network is mapped to nowhere (--host-resolver-rules): product
-JavaScript is model-written, and a check that runs it must not be the
-thing that lets it phone home.
+All other network goes nowhere (names to a resolver rule, addresses to a
+proxy that does not exist — _OFFLINE): product JavaScript is
+model-written, and a check that runs it must not be the thing that lets
+it phone home.
 
 Run alone:  python vizualni_kontrola.py [--snimky DIR] [--json] [--povinne] [--prihlasit]
 """
@@ -33,6 +34,7 @@ import gzip
 import http.server
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -44,10 +46,19 @@ from pathlib import Path
 
 # Pages that are not app screens: generated legal texts (both templates'
 # lists) and the offline shell from vykresli_aplikaci.py.
-PRESKOCIT = {"zasady.html", "podminky.html", "zpracovatelska-smlouva.html",
-             "odstoupeni-formular.html", "smazani-uctu.html", "privacy.html", "terms.html",
-             "data-processing-agreement.html",
-             "offline.html"}
+class _Preskocit(frozenset):
+    """…and the previous wording of a legal page kept beside it while a
+    change waits for its day (<page>-<version>.html, vykresli_zasady.archiv)."""
+    _ARCHIV = re.compile(r"(?:zasady|podminky|zpracovatelska-smlouva|privacy|terms|data-processing-agreement)-\d+(?:\.\d+)+\.html")
+
+    def __contains__(self, jmeno) -> bool:
+        return frozenset.__contains__(self, jmeno) or bool(self._ARCHIV.fullmatch(str(jmeno)))
+
+
+PRESKOCIT = _Preskocit({"zasady.html", "podminky.html", "zpracovatelska-smlouva.html",
+                        "odstoupeni-formular.html", "smazani-uctu.html", "privacy.html", "terms.html",
+                        "data-processing-agreement.html",
+                        "offline.html"})
 
 # (name, width, height, screenshot?) — 360 is the small Android the owner's
 # customers actually carry; 820 is the narrow end of the tablet layout, where
@@ -66,6 +77,15 @@ TELEFON_DO = 768          # below this the thumb rules apply
 RYCHLOST_LIMIT_MS = 2500
 POMALY_MOBIL = {"latency": 150, "downloadThroughput": 1_600_000 / 8, "uploadThroughput": 750_000 / 8}
 POMALY_PROCESOR = 4
+# Always two loads, the better kept. Only while every load so far is over
+# the limit, more — up to RYCHLOST_POKUSU_MAX. The throttling is relative to
+# the machine (4x slower than the machine, not than a phone), so a CI runner
+# busy with other tests measured the stock template at 4.0 s against 1.3 s
+# idle (nightly Windows run, 13. 12. 2026; 12. 12. another test the same).
+# A page that is really slow is slow on every load and still fails; a
+# moment of load on the machine passes on a later one.
+RYCHLOST_POKUSU = 2
+RYCHLOST_POKUSU_MAX = 5
 # Text the local server compresses, as Cloudflare Pages does — without it a
 # page would be judged on bytes no customer ever downloads.
 _KOMPRIMOVAT = {".html", ".htm", ".css", ".js", ".mjs", ".svg", ".json", ".txt", ".webmanifest"}
@@ -813,6 +833,26 @@ def prostredi_prohlizece() -> dict[str, str]:
             if k.upper() in _PROSTREDI_PROHLIZECE or k.upper().startswith(("LC_", "XDG_"))}
 
 
+# Offline, by two locks (audit 12. 12. 2026, B-05). The resolver rule alone
+# maps every NAME to nowhere, but an address written as digits — IPv4,
+# IPv6, an IPv4-mapped [::ffff:…] — is never resolved, so it went straight
+# out: to the LAN, to a cloud runner's metadata service. So all traffic also
+# goes to a proxy that is not there (port 9, discard: nothing listens on
+# the loopback), with only 127.0.0.1 — where the product is served —
+# bypassing it. "<-loopback>" first: Chromium otherwise bypasses the proxy
+# implicitly for localhost, the whole 127/8, [::1] and the link-local
+# 169.254/16 and [fe80::]/10, and link-local is exactly where a metadata
+# service lives. WebRTC may still send UDP around a proxy unless told not
+# to, and QUIC is off so nothing tries UDP at all.
+_MRTVA_PROXY = "127.0.0.1:9"
+_OFFLINE = (
+    "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1",
+    "--proxy-bypass-list=<-loopback>;127.0.0.1",
+    "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+    "--disable-quic",
+)
+
+
 def _spust_prohlizec(exe: str, profil: Path, log, sit: bool = False) -> tuple[subprocess.Popen, _DevTools]:
     """Start the browser and open our own tab over the browser-level socket.
 
@@ -830,12 +870,11 @@ def _spust_prohlizec(exe: str, profil: Path, log, sit: bool = False) -> tuple[su
             # browser's languages) is checked in Czech here and in English
             # only where asked for it (?jazyk=en, the pass below).
             "--lang=cs-CZ", "--accept-lang=cs-CZ,cs",
-            "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1",
             "about:blank"]
-    if sit:
+    if not sit:
         # SimteGen's check of a live product after deploy (overeni.py) loads
         # the real site; everything else here stays offline.
-        argv.remove("--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1")
+        argv[-1:-1] = [*_OFFLINE, f"--proxy-server=http://{_MRTVA_PROXY}"]
     if sys.platform.startswith("linux"):
         # GitHub runners and containers lack the user namespaces Chrome's
         # sandbox wants; the page is our own, served from 127.0.0.1.
@@ -883,7 +922,8 @@ def _sekundy(ms: int) -> str:
 def _rychlost(dt: "_DevTools", url: str) -> dict:
     """The page on a slow phone: {"ms": load, "kb": transferred}. Twice with
     an empty cache, the better run kept — one hiccup of the machine running
-    CI must not fail a product. The throttling is always lifted after."""
+    CI must not fail a product; while every run is over the limit, again
+    (RYCHLOST_POKUSU_MAX). The throttling is always lifted after."""
     vysledky = []
     try:
         dt.volej("Network.enable")
@@ -894,7 +934,12 @@ def _rychlost(dt: "_DevTools", url: str) -> dict:
         dt.volej("Network.setBypassServiceWorker", bypass=True)
         dt.volej("Network.emulateNetworkConditions", offline=False, **POMALY_MOBIL)
         dt.volej("Emulation.setCPUThrottlingRate", rate=POMALY_PROCESOR)
-        for _ in range(2):
+        for pokus in range(RYCHLOST_POKUSU_MAX):
+            if pokus >= RYCHLOST_POKUSU:
+                # No load at all (60 s each) is not a hiccup: no more waiting.
+                if not vysledky or min(m["ms"] for m in vysledky) <= RYCHLOST_LIMIT_MS:
+                    break
+                time.sleep(1)  # let the other work on the machine move on
             dt.volej("Page.navigate", url=url)
             if not dt.cekej_na("Page.loadEventFired", 60):
                 continue

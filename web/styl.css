@@ -169,6 +169,18 @@ code, kbd, .mono { font-family: var(--pismo-mono); }
 .sekce-titulek a { color: var(--barva-inkoust); font-size: var(--velikost-4); font-weight: 500; letter-spacing: 0; }
 .rozmer { font-family: var(--pismo-mono); font-size: var(--velikost-5); color: var(--barva-tuzka); }
 
+/* The AI module's label (SimteGen.ai.stitek, approved text C): a line of its
+   own under the suggestion. Left inline it ran into the text before it
+   ("A2-03Návrh od AI", Pneusklad 5. 12. 2026), and "Nahlásit" showed as a
+   grey system button. Inline like any text link — a link in a sentence is
+   not a thumb target, and a 44 px button would double every row. */
+.sg-ai-stitek { display: block; margin-top: var(--mezera-1); font-size: var(--velikost-4); color: var(--barva-tuzka); }
+.sg-ai-stitek button {
+  display: inline; padding: 0; border: 0; background: none; font: inherit; color: var(--barva-inkoust);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.sg-ai-stitek button:hover { color: var(--barva-produktu); }
+
 /* ── Kostra aplikace ──────────────────────────────────────────────── */
 .appka { min-height: 100dvh; display: flex; flex-direction: column; }
 .hlavicka {
@@ -514,6 +526,12 @@ html:not(.sg-ukazka) [data-ukazka] { display: none !important; }
 .sg-recenze-akce { display: flex; flex-wrap: wrap; gap: var(--mezera-2); }
 .sg-play-cena { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.03em; color: var(--barva-inkoust); }
 .sg-ukazka-pruh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mezera-2) var(--mezera-3); padding: var(--mezera-3) var(--mezera-4); padding-top: calc(var(--mezera-3) + env(safe-area-inset-top)); background: var(--barva-list); border-bottom: 1px solid var(--barva-inkoust); font-size: var(--velikost-4); color: var(--barva-inkoust); }
+
+/* Film produktu pod úvodní větou (vkládá ho simtegen.js z video_webu v
+   manifestu): celá šířka sloupce, 16 : 9 i před načtením (plakát), linka
+   jako u karty — obrázek ve značce, ne vložený přehrávač. */
+.sg-video { margin: var(--mezera-3) 0; }
+.sg-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--barva-list); border: 1px solid var(--barva-linka); }
 
 /* ── Zkušební období a ukázková data (vkládá web/simtegen.js) ─────── */
 /* Pruh nad obsahem, ne přes něj: odjede se stránkou a nic nezakrývá.

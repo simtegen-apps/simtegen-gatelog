@@ -21,6 +21,7 @@ Stdlib only, so the CI step needs nothing but python3.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -80,9 +81,9 @@ ULOZISTE_VZORY = (
     "sessionStorage",
     "indexedDB",
     "document.cookie",
-    # A form draft simtegen.js keeps in the browser (SimteGen.formular):
-    # the product asks for it with this attribute, so the product declares it.
-    "data-koncept",
+    # Not data-koncept (a form draft simtegen.js keeps): since 9. 12. 2026
+    # the template names the draft's real keys in the policy itself
+    # (vykresli_zasady.koncepty), so the product owes no declaration.
 )
 
 _CREATE_TABLE = re.compile(
@@ -127,9 +128,167 @@ def _zkontroluj_sit(manifest: dict) -> list[str]:
     return chyby
 
 
+# A cookie set by script is a cookie: it belongs in cookies[], where the
+# policy lists it under its validity, not among the storage items.
+ULOZISTE_TYPY = ("localStorage", "sessionStorage", "indexedDB")
+
+
+def _kod_webu() -> str:
+    """The product's own front-end code, to find a declared key in: not the
+    generated legal pages (they print every declared name) and not the
+    template's simtegen.js."""
+    import vykresli_zasady as generator
+
+    generovane = {path.resolve() for path, _ in generator.VYSTUPY}
+    casti = []
+    for path in _soubory(WEB, (".html", ".htm", ".js", ".mjs")):
+        if path.name != "simtegen.js" and path.resolve() not in generovane:
+            casti.append(path.read_text(encoding="utf-8", errors="replace"))
+    return "\n".join(casti)
+
+
+def _klic_v_kodu(nazev: str, kod: str) -> bool:
+    """`nazev` as a whole quoted literal in `kod` ("x", 'x', `x`); a name
+    ending in "…" or "*" is a prefix: a literal that starts with it. A
+    substring was enough before (the review of #417): "a" or "data" is in
+    any code, so any name passed."""
+    predpona = nazev.endswith(("…", "*"))
+    jadro = nazev.rstrip("…*").strip()
+    if len(jadro) < 2:
+        return False
+    konec = "" if predpona else r"\1"
+    return re.search(r"([\"'`])" + re.escape(jadro) + konec, kod) is not None
+
+
+def _tvar_uloziste(manifest: dict, upozorneni: list[str] | None = None) -> list[str]:
+    """Each browser item is a line of the privacy policy now (name, purpose,
+    how long — vykresli_zasady._uloziste). A declaration used to be enough
+    by merely existing: `[{}]` would have silenced the scan below and told
+    the reader nothing. And the name must be the real key: the policy
+    printed Gatelog's "koncept-servis", which no code ever wrote (review of
+    9. 12. 2026). Real = a whole string literal in the product's code
+    (_klic_v_kodu; a key built from a prefix declared as "prefix…" = a
+    literal that starts so), or "sg-koncept:X" for a draft
+    the page asks for, or the template's sg-volba. The older draft label
+    "koncept-X" goes to `upozorneni`, not to errors: a product carrying it
+    must still get the template refresh that renders the real keys."""
+    import vykresli_zasady as generator
+
+    polozky = manifest.get("uloziste_v_prohlizeci")
+    if polozky in (None, []):
+        return []
+    if not isinstance(polozky, list):
+        return ["data-manifest.json: uloziste_v_prohlizeci musí být seznam položek "
+                "{nazev, typ, ucel, trvani}."]
+    chyby: list[str] = []
+    videno: set[str] = set()
+    koncepty = generator.koncepty()
+    kod = None
+    for i, p in enumerate(polozky):
+        kde = f"data-manifest.json: uloziste_v_prohlizeci[{i}]"
+        if not isinstance(p, dict):
+            chyby.append(f"{kde} není objekt {{nazev, typ, ucel, trvani}}.")
+            continue
+        nazev = p.get("nazev") if isinstance(p.get("nazev"), str) else ""
+        koncept = generator.koncept_deklarace(nazev, koncepty) if nazev else None
+        # A draft's duration is the template's code, not the declaration.
+        povinne = ("nazev", "typ", "ucel") if koncept is not None else ("nazev", "typ", "ucel", "trvani")
+        chybi = [k for k in povinne if not isinstance(p.get(k), str) or not p[k].strip()]
+        if chybi:
+            chyby.append(f"{kde} ({p.get('nazev') or '?'}): chybí {', '.join(chybi)} — zásady z položky "
+                         "píšou název, účel a jak dlouho se drží.")
+        if isinstance(p.get("typ"), str) and p["typ"].strip() and p["typ"] not in ULOZISTE_TYPY:
+            chyby.append(f"{kde}: typ {p['typ']!r} — povolené jsou {', '.join(ULOZISTE_TYPY)}.")
+        if koncept is not None and nazev != "sg-koncept:" + koncept and upozorneni is not None:
+            upozorneni.append(f"{kde}: {nazev} přejmenuj na \"sg-koncept:{koncept}\" (skutečný klíč konceptu; "
+                              "zásady ho už vypisují správně).")
+        elif koncept is None and nazev and nazev != "sg-volba":
+            if nazev.startswith("sg-koncept"):
+                chyby.append(f"{kde}: {nazev} — žádná stránka nemá data-koncept=\"{nazev.split(':', 1)[-1]}\"; "
+                             "koncepty a sg-koncept-ucet vypisuje šablona sama.")
+            else:
+                if kod is None:
+                    kod = _kod_webu()
+                if not _klic_v_kodu(nazev, kod):
+                    chyby.append(f"{kde}: {nazev} není klíč, který kód produktu ve web/ píše — zásady musí "
+                                 "jmenovat skutečný klíč (klíč skládaný z předpony deklaruj jako \"předpona…\").")
+        if nazev and nazev in videno:
+            chyby.append(f"{kde}: položka {nazev} je v manifestu dvakrát.")
+        videno.add(nazev)
+        if "en" in p and not (isinstance(p["en"], dict)
+                              and all(isinstance(v, str) for v in p["en"].values())):
+            chyby.append(f"{kde}: \"en\" musí být {{\"ucel\", \"trvani\"}} anglicky (texty).")
+    return chyby
+
+
+def _upozorni_na_uloziste(manifest: dict) -> None:
+    upozorneni: list[str] = []
+    if isinstance(manifest.get("uloziste_v_prohlizeci"), list):
+        _tvar_uloziste(manifest, upozorneni)
+    for radek in upozorneni:
+        print("Upozornění: úložiště prohlížeče:", radek)
+
+
+def _zkontroluj_vydani(manifest: dict) -> list[str]:
+    """The publication stamp (pravni_vydani) names the template's current
+    version of every document — else the page shows a date that belongs
+    to another text, a stamp a branch removed or moved, a date that does
+    not follow from main — the review of #417 bypassed the 30 days' notice
+    with one run by hand (vykresli_zasady.vydani_nesedi). Without main in
+    reach (a copy outside git) only the template's versions are checked,
+    and it says so."""
+    import vykresli_zasady as generator
+
+    main = generator.stav_main()
+    if main is None:
+        # In the product's CI (deploy.yml sets it; a branch cannot change a
+        # workflow) a main out of reach fails the check instead of skipping
+        # it — one failed fetch used to let any date through (the review of
+        # #417, R2). Elsewhere (SimteGen's gate, a copy outside git) it warns.
+        if os.environ.get("SIMTEGEN_MAIN_POVINNY") == "ano":
+            return ["razítko vydání: main produktu nejde načíst (git fetch) — bez porovnání s main "
+                    "kontrola razítka neprojde; spusť CI znovu."]
+        print("Upozornění: razítko vydání: main produktu tu není (git) — porovnání s main přeskočeno.")
+    # What the template's change does to the product's wording: main's
+    # wording against this generator over main's manifest and pages (the
+    # review of #419, C and round 3, 1) — the product's own change on the
+    # branch is no notice, as the generator decided.
+    porovnej = None
+    if main is not None:
+        stranky = generator.stranky_ze_sablony()
+        if stranky is None:
+            return ["razítko vydání: znění z main nejde vykreslit generátorem šablony (git archive) — "
+                    "bez porovnání kontrola razítka neprojde; spusť CI znovu."]
+        porovnej = generator.porovnani(generator.z_main, stranky.__getitem__)
+    return generator.vydani_nesedi(manifest, main=main, porovnej=porovnej)
+
+
+def _upozorni_na_dic(manifest: dict) -> None:
+    """"dic" is no slot any more (the tax adviser, 13. 12. 2026): the legal
+    pack and the invoices print no DIČ, and an empty one is no red
+    "(doplnit …)". A filled one is only stale — said, never failed, so a
+    live product's refresh goes through; its next build empties it."""
+    if str(manifest.get("dic") or "").strip():
+        print("Upozornění: data-manifest.json: dic — DIČ se v zásadách, podmínkách ani na fakturách neuvádí "
+              "(„Nejsme plátci DPH“); pole vyprázdni.")
+
+
+def _upozorni_na_anglictinu(manifest: dict) -> None:
+    """vykresli_zasady.en_chybi: what the English policy and DPA would show
+    in Czech, or in the template's narrower words. Printed, not failed —
+    stavitel's gate returns a build with it; an older bilingual product's
+    template refresh must still go through (and the refresh is what brings
+    it the fixed generator)."""
+    import vykresli_zasady as generator
+
+    if generator._anglicky():
+        for radek in generator.en_chybi(manifest):
+            print("Upozornění: anglické zásady:", radek)
+
+
 def _zkontroluj_uloziste(manifest: dict) -> list[str]:
     if manifest.get("uloziste_v_prohlizeci"):
-        return []
+        return _tvar_uloziste(manifest)
     chyby: list[str] = []
     for path in _soubory(WEB, (".html", ".htm", ".js", ".mjs")):
         # simtegen.js (template infra) stores only the drafts a product asks
@@ -254,6 +413,13 @@ def _nezname_ikony() -> list[str]:
                          "(Ikony), nebo nakresli vlastní inline SVG stejným stylem.")
     return chyby
 PRAVNI_STRANKY = LEGAL_PAGES
+# The previous wording kept beside a legal page while a change waits for its
+# day (vykresli_zasady.archiv): a legal page too, never an app screen.
+_ARCHIV = re.compile(r"(?:zasady|podminky|zpracovatelska-smlouva|privacy|terms|data-processing-agreement)-\d+(?:\.\d+)+\.html")
+
+
+def _pravni_stranka(jmeno: str) -> bool:
+    return jmeno in PRAVNI_STRANKY or bool(_ARCHIV.fullmatch(jmeno))
 _BARVA = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\s*\(")
 _STYL_ATRIBUT = re.compile(r"""\sstyle\s*=\s*("[^"]*"|'[^']*')""", re.IGNORECASE)
 _STYL_BLOK = re.compile(r"<style\b[^>]*>(.*?)</style>", re.IGNORECASE | re.DOTALL)
@@ -322,7 +488,7 @@ _SKRIPTY_SABLONY = {"simtegen.js", "play.js", "sw.js"}
 def _nativni_dialogy() -> list[str]:
     chyby: list[str] = []
     for path in sorted(list(WEB.glob("*.html")) + list(WEB.glob("*.js"))):
-        if path.name in PRAVNI_STRANKY or path.name in _SKRIPTY_SABLONY:
+        if _pravni_stranka(path.name) or path.name in _SKRIPTY_SABLONY:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         nalezy = sorted({m.group(1) for m in _NATIVNI_DIALOG.finditer(text)})
@@ -417,7 +583,7 @@ def _zkontroluj_design() -> list[str]:
     chyby += _nezname_ikony()
     chyby += _zkontroluj_syntaxi()
     for path in sorted(WEB.glob("*.html")):
-        if path.name in PRAVNI_STRANKY or path.name == "offline.html":
+        if _pravni_stranka(path.name) or path.name == "offline.html":
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         for odkaz, co in (('href="styl.css"', "styl.css"), ('href="produkt.css"', "produkt.css"),
@@ -449,7 +615,17 @@ def _zkontroluj_bezpecnost(manifest: dict, preskocit: set[Path]) -> list[str]:
         return ["chybí bezpecnostni_kontrola.py — je součást šablony (stavitel ho obnovuje při stavbě)."]
     import bezpecnostni_kontrola
 
-    chyby, upozorneni = bezpecnostni_kontrola.zkontroluj_vse(Path.cwd(), manifest, preskocit)
+    try:
+        # Template files keep their exceptions only with the template's
+        # content (kontroly_ze_sablony, C-03) — the same verdict the CI gate
+        # gives, here already in the builder's pre-check. A product whose
+        # copy predates it falls back to the check by name; CI does not.
+        import kontroly_ze_sablony
+
+        zkontroluj = kontroly_ze_sablony.bezpecnost_podle_obsahu
+    except (ImportError, AttributeError):
+        zkontroluj = bezpecnostni_kontrola.zkontroluj_vse
+    chyby, upozorneni = zkontroluj(Path.cwd(), manifest, preskocit)
     for u in upozorneni:
         print("Upozornění: bezpečnost:", u)
     return [f"bezpečnost: {c}" for c in chyby]
@@ -608,6 +784,48 @@ def _zkontroluj_jazyky() -> list[str]:
 _AI_JMENO = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 _AI_TYPY = ("text", "cislo", "cele", "ano_ne", "vyber")
 _AI_MIN_PRIPADU = 3
+# SimteGen names each evaluation case "<repo>:<use>:<case>:<model>" and the
+# gateway takes ids up to 80 characters (ai_worker/src/index.js) — a longer
+# one it skips without a word, so the use is never evaluated and runs on the
+# default models with no warning. The repo name is known only on GitHub
+# Actions (GITHUB_REPOSITORY), which is where this check has the last word;
+# a local run without it measures nothing. _AI_MODEL_MAX is the longest
+# model id SimteGen evaluates (ai_hodnoceni.modely — a test keeps them in
+# step).
+_AI_ID_MAX = 80
+_AI_MODEL_MAX = 16
+
+
+def _ai_jmeno_max(pocet_pripadu: int) -> int | None:
+    """The longest use name whose case ids fit the gateway in this repo;
+    None when the repo is not known (not on GitHub Actions)."""
+    import os
+
+    repo = os.environ.get("GITHUB_REPOSITORY", "").rsplit("/", 1)[-1]
+    if not repo:
+        return None
+    return _AI_ID_MAX - len(repo) - len(str(max(pocet_pripadu - 1, 0))) - _AI_MODEL_MAX - 3
+# A photo use's case describes its made-up picture and SimteGen draws it
+# (ai_snimky.py — the same limits): a label or a document as lines of
+# text. Short on purpose: the picture travels inside a signed order whose
+# size the product's own relay limits.
+_AI_SNIMEK_DRUHY = ("stitek", "doklad")
+_AI_SNIMEK_RADKU = 10
+_AI_SNIMEK_RADEK = 100
+_AI_SNIMEK_CELKEM = 600
+
+
+def _ai_snimek(kde: str, snimek) -> list[str]:
+    if (not isinstance(snimek, dict) or snimek.get("druh") not in _AI_SNIMEK_DRUHY
+            or set(snimek) - {"druh", "radky"}):
+        return [f"{kde}: snimek = {{\"druh\": \"stitek\" nebo \"doklad\", \"radky\": [...]}}"]
+    radky = snimek.get("radky")
+    if (not isinstance(radky, list) or not 1 <= len(radky) <= _AI_SNIMEK_RADKU
+            or any(not isinstance(r, str) or not r.strip() or len(r) > _AI_SNIMEK_RADEK for r in radky)):
+        return [f"{kde}: snimek.radky — 1 až {_AI_SNIMEK_RADKU} neprázdných řádků po nejvýš {_AI_SNIMEK_RADEK} znacích"]
+    if sum(len(r) for r in radky) > _AI_SNIMEK_CELKEM:
+        return [f"{kde}: snimek má nejvýš {_AI_SNIMEK_CELKEM} znaků textu"]
+    return []
 
 
 def _ai_hodnota_sedi(p: dict, v) -> bool:
@@ -651,11 +869,19 @@ def _ai_schema(jmeno: str, schema) -> list[str]:
     return chyby
 
 
-def _ai_pripad(jmeno: str, i: int, schema: dict, pripad) -> list[str]:
+def _ai_pripad(jmeno: str, i: int, schema: dict, pripad, foto: bool = False) -> list[str]:
     kde = f"ai-funkce {jmeno}: hodnoceni[{i}]"
-    if not isinstance(pripad, dict) or not isinstance(pripad.get("text"), str) or not pripad["text"].strip():
+    if foto:
+        if not isinstance(pripad, dict):
+            return [f"{kde} potřebuje snimek"]
+        chyby = _ai_snimek(kde, pripad.get("snimek"))
+        if chyby:
+            return chyby
+        if not isinstance(pripad.get("text", ""), str):
+            return [f"{kde}: text je řetězec"]
+    elif not isinstance(pripad, dict) or not isinstance(pripad.get("text"), str) or not pripad["text"].strip():
         return [f"{kde} potřebuje text"]
-    if len(pripad["text"]) > 4000:
+    if len(pripad.get("text", "")) > 4000:
         return [f"{kde}: text nejvýš 4000 znaků"]
     cekano = pripad.get("ocekavano")
     if not isinstance(cekano, dict):
@@ -703,9 +929,16 @@ def _zkontroluj_ai_funkce() -> list[str]:
             chyby.append(f"ai-funkce {jmeno}: produkt mluví anglicky — chybí nazev_en")
         if not isinstance(f.get("ucel"), str) or not f["ucel"].strip() or len(f["ucel"]) > 300:
             chyby.append(f"ai-funkce {jmeno}: ucel 1 až 300 znaků")
+        foto = f.get("vstup", "text") == "foto"
+        if f.get("vstup", "text") not in ("text", "foto"):
+            chyby.append(f"ai-funkce {jmeno}: vstup je text nebo foto")
         schema_chyby = _ai_schema(jmeno, f.get("schema"))
         chyby += schema_chyby
         pripady = f.get("hodnoceni") if isinstance(f.get("hodnoceni"), list) else []
+        nejvic = _ai_jmeno_max(len(pripady))
+        if nejvic is not None and len(jmeno) > nejvic:
+            chyby.append(f"ai-funkce {jmeno}: jméno funkce je v tomhle repu moc dlouhé — nejvýš {nejvic} znaků "
+                         "(firma by ji jinak nevyhodnotila); zkrať ho")
         if len(pripady) < _AI_MIN_PRIPADU:
             chyby.append(f"ai-funkce {jmeno}: hodnoceni potřebuje aspoň {_AI_MIN_PRIPADU} vymyšlené případy "
                          "se známým výsledkem (bez skutečných osob a firem)")
@@ -713,7 +946,7 @@ def _zkontroluj_ai_funkce() -> list[str]:
             chyby.append(f"ai-funkce {jmeno}: produkt mluví anglicky — hodnoceni potřebuje i případ s jazyk en")
         if not schema_chyby:
             for i, p in enumerate(pripady):
-                chyby += _ai_pripad(jmeno, i, f["schema"], p)
+                chyby += _ai_pripad(jmeno, i, f["schema"], p, foto)
     return chyby
 
 
@@ -737,9 +970,12 @@ def main() -> int:
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     _PRESKOCIT.update(_generovane(manifest))
     _upozorni_na_inline()
+    _upozorni_na_anglictinu(manifest)
+    _upozorni_na_dic(manifest)
+    _upozorni_na_uloziste(manifest)
 
     chyby = (_zkontroluj_sit(manifest) + _zkontroluj_uloziste(manifest)
-             + _zkontroluj_zasady(manifest) + _zkontroluj_tabulky(manifest)
+             + _zkontroluj_zasady(manifest) + _zkontroluj_vydani(manifest) + _zkontroluj_tabulky(manifest)
              + _zkontroluj_design() + _zkontroluj_aplikaci(manifest) + _zkontroluj_seo(manifest)
              + _zkontroluj_napovedu() + _zkontroluj_jazyky() + _zkontroluj_ai_funkce()
              + _zkontroluj_bezpecnost(manifest, _PRESKOCIT) + _zkontroluj_migrace()

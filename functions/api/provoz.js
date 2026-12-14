@@ -26,6 +26,11 @@
 import * as klice from "../../schranka_klic.js";
 import { json, ted } from "../../spolecne.js";
 
+// The day counter ochrana.zapisStropSchranek writes (DRUH_STROP_SCHRANEK) —
+// spelled out, not imported: this file must work in a product whose other
+// infrastructure files a refresh has not brought yet.
+const STROP_SCHRANEK = "prihlaseni_strop_den";
+
 const PLATNOST_S = 120;
 const BUDOUCNOST_S = 30;
 const DEN_S = 86400;
@@ -147,11 +152,27 @@ export async function onRequestPost(context) {
     "WHERE r.vytvoreno > ? AND u.email NOT LIKE ?"
   ), t);
 
+  // How often the per-product cap on new mailboxes refused a login link
+  // today and yesterday (two whole UTC days: the counter keeps day rows
+  // only, so "the last 24 hours" cannot be told apart; two days make sure
+  // the daily ask never misses an evening, and a refusal may be told on two
+  // days running). The refused customer read "sent" and got nothing, so any
+  // number above zero is for the owner (A-07, ochrana.zapisStropSchranek).
+  let strop_schranek = null;
+  try {
+    const radek = await DB.prepare(
+      "SELECT COALESCE(SUM(pocet), 0) AS n FROM limity WHERE druh = ? AND klic = 'vse' AND okno >= ?"
+    ).bind(STROP_SCHRANEK, Math.floor(t / DEN_S) - 1).first();
+    strop_schranek = Number((radek && radek.n) || 0);
+  } catch {
+    strop_schranek = null; // before migration 0940: unknown, never a made-up zero
+  }
+
   const prvni = (rada) => (rada ? rada[0] : null);
   const zbytek = (rada) => (rada ? rada.slice(1) : null);
   return json({
     pocty: { odkazy, ucty: prvni(ucty), prihlaseni, hlaseni: prvni(hlaseni),
-             chyby: prvni(chyby), navstevy: prvni(navstevy) },
+             chyby: prvni(chyby), navstevy: prvni(navstevy), strop_schranek },
     predtim: { ucty: zbytek(ucty), hlaseni: zbytek(hlaseni), chyby: zbytek(chyby), navstevy: zbytek(navstevy) },
   }, 200, { "Cache-Control": "no-store" });
 }

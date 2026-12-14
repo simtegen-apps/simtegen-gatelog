@@ -180,6 +180,29 @@
       ]
     },
     {
+      "nazev": "Návštěvník bez přihlášení najde ze štítku i z aplikace Kontakt a nahlášení obsahu s kontaktním e-mailem firmy",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /stitek",
+          "ocekavam": 200,
+          "obsahuje": ["kontakt.html", "paticka.kontakt"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /kontakt",
+          "ocekavam": 200,
+          "obsahuje": ["Nahlásit nezákonný obsah", "Jazyky komunikace", "Prohlašuji v dobré víře", "kontakt.js"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /",
+          "ocekavam": 200,
+          "obsahuje": ["\"provider\"", "\"email\":\"", "kontakt.html"]
+        }
+      ]
+    },
+    {
       "nazev": "Účet B nevidí vrata, klienty ani servisy účtu A a cizí vrata nezmění",
       "kroky": [
         {

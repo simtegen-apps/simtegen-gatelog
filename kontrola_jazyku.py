@@ -28,10 +28,19 @@ from pathlib import Path
 PODPOROVANE = ("cs", "en")
 # Not app screens: generated legal pages and the offline shell (the same
 # list as the visual check) — they get their language from their generator.
-PRESKOCIT = {"zasady.html", "podminky.html", "zpracovatelska-smlouva.html",
-             "odstoupeni-formular.html", "smazani-uctu.html", "privacy.html", "terms.html",
-             "data-processing-agreement.html",
-             "offline.html"}
+class _Preskocit(frozenset):
+    """…and the previous wording of a legal page kept beside it while a
+    change waits for its day (<page>-<version>.html, vykresli_zasady.archiv)."""
+    _ARCHIV = re.compile(r"(?:zasady|podminky|zpracovatelska-smlouva|privacy|terms|data-processing-agreement)-\d+(?:\.\d+)+\.html")
+
+    def __contains__(self, jmeno) -> bool:
+        return frozenset.__contains__(self, jmeno) or bool(self._ARCHIV.fullmatch(str(jmeno)))
+
+
+PRESKOCIT = _Preskocit({"zasady.html", "podminky.html", "zpracovatelska-smlouva.html",
+                        "odstoupeni-formular.html", "smazani-uctu.html", "privacy.html", "terms.html",
+                        "data-processing-agreement.html",
+                        "offline.html"})
 
 _META = re.compile(r'<meta\s+name=["\']simtegen-jazyky["\']\s+content=["\']([^"\']*)["\']', re.I)
 _DATA_T = re.compile(r'data-t(?:-[a-z-]+)?=["\']([\w.-]+)["\']')

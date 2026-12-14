@@ -1,4 +1,4 @@
-# Gatelog — servisní kniha vrat a bran (v1.0, build 1)
+# Gatelog — servisní kniha vrat a bran (v1.0, build 26)
 
 Webová aplikace pro drobné servisní firmy vrat, bran a pohonů: evidence vrat
 podle klientů (Vrata → Přidat klienta / Přidat vrata), zápis servisu s kontrolními body a tiskem protokolu, termíny
@@ -9,7 +9,10 @@ zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
 
 - Frontend: `web/index.html` + `web/aplikace.js` (obrazovky podle `#adresy`),
   `web/stitek.html` + `web/stitek.js` (veřejný štítek), `web/odhlaseni.html` +
-  `web/odhlaseni.js` (odhlášení příjemce připomínek), `web/qr.js` (QR kodér bez
+  `web/odhlaseni.js` (odhlášení příjemce připomínek), `web/kontakt.html` +
+  `web/kontakt.js` (Kontakt a nahlášení obsahu: e-mail kontaktního místa
+  z `kontakt_email` v manifestu a formulář, který připraví e-mail oznamovatele;
+  odkaz v Účtu/Nastavení, v patičce a na štítku), `web/qr.js` (QR kodér bez
   knihoven, načítá se až v detailu vrat), slova v `web/texty.js`.
 - API: `functions/api/{firma,klienti,vrata,servisy,terminy,pripominky,stitek,odhlaseni-pripominek}`,
   sdílené pomůcky v `gatelog.js`, data v migracích `db/migrace/0007_servisni_kniha.sql`,

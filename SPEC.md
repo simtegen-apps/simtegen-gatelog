@@ -40,7 +40,7 @@ NAVIGACE: beze změny, Termíny · Vrata · Účet (3 položky). Ke kontaktu ved
 5. web/stitek.html + web/stitek.js: odkaz v patičce, href doplní stitek.js na kontakt.html?zaznam=encodeURIComponent(location.href). Logika štítku se nemění.
 6. data-manifest.json, migrace, functions/ a zásady: BEZ ZMĚNY. Nová tabulka, pole, veřejné API ani externí volání nepřibývá.
 7. uat/scenare.json: přidat scénář „nikdo“: GET /kontakt.html → 200, obsahuje „Nahlásit nezákonný obsah“; GET / → 200, obsahuje adresu z kontakt_email. Stávající scénáře se nechají beze změny.
-8. SPEC.md a README.md: v nadpisu číslo aktuální stavby (poslední commity jsou build 22, tedy číslo, které této stavbě přidělí firma; podle předchozího ne). Přidat sekci „Kontakt a nahlášení obsahu“ a odchylku „oznámení odchází e-mailem oznamovatele, ne serverem; automatické potvrzení čeká na rozhodnutí majitele“. Projít text, jestli nezmiňuje jiný build.
+8. SPEC.md a README.md: v nadpisu číslo aktuální stavby (build 26). Přidat sekci „Kontakt a nahlášení obsahu“ a odchylku „oznámení odchází e-mailem oznamovatele, ne serverem; automatické potvrzení čeká na rozhodnutí majitele“. Projít text, jestli nezmiňuje jiný build.
 9. Spustit kontrola_jazyku.py, vizualni_kontrola.py (360/390/820/1180/1440, světle i tmavě, ?jazyk=en), bezpecnostni_kontrola.py, kontrola_manifestu.py a uat_kontrola.py.
 
 ## Soubory
@@ -79,5 +79,18 @@ Na telefonu (390 px) otevřít náhled větve:
 - Servisák A — v Účtu v sekci Nastavení klepne na „Kontakt a nahlášení obsahu“ — musí se otevřít stejná stránka a jeho Termíny s tlačítkem „Odeslat připomínky“ i odeslání připomínek fungují dál beze změny.
 - Servisák A — zapíše servis před 340 dny — v GET /api/terminy musí vidět vrata k připomenutí s vypočteným termínem (placená hodnota se změnou nerozbila).
 - Účet B — po přidání kontaktní stránky si vyžádá vrata, klienty a servisy účtu A — musí dostat jen svá data a u cizích id 404; kontaktní stránka nevrací žádná data žádného účtu.
+
+## Jak je to postavené (build 26) — odchylky k potvrzení majitelem
+
+1. **Oznámení odchází e-mailem oznamovatele, ne serverem; automatické potvrzení přijetí
+   čeká na rozhodnutí majitele** (viz „vynechano“). Přijetí zatím potvrzuje podpora
+   odpovědí z kontaktní adresy. Evidence oznámení v databázi není.
+2. **Scénář UAT** volá `GET /kontakt` a `GET /stitek` (bez `.html`): CI nesleduje
+   přesměrování a Pages `.html` přesměrovává. U `GET /` neověřuje konkrétní adresu,
+   ale tvar JSON-LD (`"provider"`, `"email":"`), ze kterého ji stránka čte. Změna
+   `kontakt_email` v manifestu tak scénář nerozbije, změna tvaru bloku ano.
+3. **Shrnutí oznámení** má inline `overflow-wrap: anywhere` (bez barvy): dlouhý odkaz
+   by jinak na telefonu přetekl vodorovně a `styl.css` se v produktu nemění.
+4. **Nápověda:** nová častá otázka „Kde nahlásím nezákonný obsah…“ (česky i anglicky).
 
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._

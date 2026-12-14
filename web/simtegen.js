@@ -107,17 +107,34 @@
       "sg.ukazka.nejde": "Ukázková data teď nejde nahrát.",
       "sg.objednavka.mimo": "Objednávka na fakturu je zatím jen pro zákazníky v Česku.",
       "sg.cena.zmena": "od {datum}: {cena}",
+      "sg.video": "Video: jak aplikace funguje",
       "sg.cena.oznameni": "Od {datum} se mění cena předplatného. Už zaplacené období se nemění; když se změnou nesouhlasíte, můžete předplatné do té doby ukončit.",
       "sg.rozumim": "Rozumím",
+      "sg.pravni.oznameni": "Mění se {co}. Do dne účinnosti platí dosavadní znění.",
+      "sg.pravni.dokument": "{co} — nové znění od {datum}: {zmena}",
+      "sg.pravni.dokument_hned": "{co} — nové znění platí od zveřejnění verze {verze}: {zmena}",
+      "sg.pravni.vypoved": " Když se změnou nesouhlasíte, můžete smlouvu do dne její účinnosti vypovědět.",
+      "sg.pravni.hned": "Mění se {co}. Nové znění už platí.",
+      "sg.pravni.zasady": "zásady ochrany osobních údajů",
+      "sg.pravni.podminky": "obchodní podmínky",
+      "sg.pravni.dpa": "smlouva o zpracování osobních údajů",
+      "sg.pravni.nove": "Nové znění: {co}",
+      "sg.pravni.drive": "předchozí znění",
       "sg.objednavka.mimo_play": "Objednávka na fakturu je zatím jen pro zákazníky v Česku. Předplatné si koupíte v aplikaci pro Android (Google Play).",
       "sg.chyba.objednavka_jen_cesko": "Objednávka na fakturu je zatím jen pro zákazníky v Česku.",
       "sg.chyba.plati_play": "Předplatné vám běží přes Google Play — platí se tam a tam se i ruší.",
       "sg.chyba.ukazka_neobjednava": "V ukázce se nic neobjednává.",
-      "sg.chyba.zrus_play": "Předplatné v Google Play se dál obnovuje. Nejdřív ho zrušte v Google Play (Spravovat předplatné), pak otevřete aplikaci a účet smažte.",
+      "sg.chyba.zrus_play": "Účet jsme nesmazali. Předplatné v Google Play se dál obnovuje — zrušte ho v Google Play (Spravovat předplatné). Chcete-li účet smazat dřív, napište nám.",
+      "sg.smazat_play.otazka": "Smazat účet, i když předplatné v Google Play běží?",
+      "sg.smazat_play.popis": "Smazáním účtu se předplatné v Google Play nezruší — Google ho bude účtovat dál. Zrušte ho prosím v Google Play:",
+      "sg.smazat_play.odkaz": "Spravovat předplatné v Google Play",
+      "sg.smazat_play.ano": "Smazat účet i tak",
       "sg.ukazka.pruh": "V účtu máte ukázková data — vymyšlené záznamy, ať je vidět, jak aplikace vypadá " +
         "v provozu. Až si zapíšete vlastní, ukázku odstraňte.",
       "sg.ukazka.odstranit": "Odstranit ukázková data",
       "sg.ukazka.odstranuji": "Odstraňuji…",
+      "sg.ukazka.ponechano": "Ukázková data jsme odstranili. Některé záznamy jsme nechali — od nahrání se změnily, " +
+        "nebo nešlo bezpečně poznat, že jsou ukázkové. Pokud je nechcete, smažte je ručně.",
       "sg.znovu_nepovedlo": "Nepovedlo se — zkusit znovu",
       "sg.napoveda": "Nápověda",
       "sg.napoveda.zpet": "Zpět do aplikace",
@@ -177,6 +194,26 @@
       "sg.chyba.email_neplatny": "Zadejte prosím platnou e-mailovou adresu.",
       "sg.chyba.email_neodeslan": "Odeslání e-mailu se nepodařilo. Zkuste to prosím znovu.",
       "sg.chyba.neprihlasen": "Nejste přihlášeni.",
+      "sg.odstoupeni.stitek": "Odstoupení od smlouvy",
+      "sg.odstoupeni.uvod": "Jako spotřebitel můžete od smlouvy do 14 dnů odstoupit bez udání důvodu.",
+      "sg.odstoupeni.lhuta": "{smlouva} — odstoupit můžete do {datum}.",
+      "sg.odstoupeni.tlacitko": "Odstoupit od smlouvy",
+      "sg.odstoupeni.nadpis": "Odstoupení od smlouvy",
+      "sg.odstoupeni.prohlaseni": "Oznamuji, že tímto odstupuji od smlouvy: {smlouva}.",
+      "sg.odstoupeni.potvrzeni_na": "Přijetí vám hned potvrdíme e-mailem na {email}.",
+      "sg.odstoupeni.vice": "Co bude dál, popisuje čl. 4 ",
+      "sg.odstoupeni.podminky": "obchodních podmínek",
+      "sg.odstoupeni.jmeno": "Vaše jméno a příjmení",
+      "sg.odstoupeni.potvrdit": "Potvrdit odstoupení od smlouvy",
+      "sg.odstoupeni.prijato": "Odstoupení od smlouvy ({smlouva}) jsme přijali {kdy}, číslo {cislo}. Potvrzení jsme poslali e-mailem na {email}.",
+      "sg.odstoupeni.prijato_bez_emailu": "Odstoupení od smlouvy ({smlouva}) jsme přijali {kdy}, číslo {cislo}. Potvrzení e-mailem se nepodařilo odeslat — tento záznam platí i tak.",
+      "sg.odstoupeni.poslat_znovu": "Poslat potvrzení znovu",
+      "sg.odstoupeni.smlouva": "smlouva",
+      "sg.odstoupeni.neni": "Teď tu nemáte smlouvu, od které by šlo odstoupit — lhůta je 14 dnů od objednávky nebo nákupu. Jde-li o něco jiného, napište nám.",
+      "sg.odstoupeni.nepovedlo": "Odstoupení se nepodařilo odeslat. Zkuste to prosím znovu.",
+      "sg.chyba.odstoupeni_lhuta": "Od téhle smlouvy už tady odstoupit nejde — lhůta 14 dnů uplynula. Napište nám prosím, posoudíme to.",
+      "sg.chyba.odstoupeni_smlouva": "Tuhle smlouvu neznáme. Obnovte prosím stránku.",
+      "sg.chyba.odstoupeni_ukazka": "V ukázce se od ničeho neodstupuje.",
     },
     en: {
       "sg.nacitam": "Loading",
@@ -212,17 +249,34 @@
       "sg.ukazka.nejde": "Sample data cannot be loaded right now.",
       "sg.objednavka.mimo": "Invoice orders are only available to customers in Czechia for now.",
       "sg.cena.zmena": "from {datum}: {cena}",
+      "sg.video": "Video: how the app works",
       "sg.cena.oznameni": "The subscription price changes on {datum}. A period already paid stays as it is; if you do not agree with the change, you can end the subscription before then.",
       "sg.rozumim": "Got it",
+      "sg.pravni.oznameni": "Changing: {co}. The current wording applies until the change takes effect.",
+      "sg.pravni.dokument": "{co} — new wording from {datum}: {zmena}",
+      "sg.pravni.dokument_hned": "{co} — new wording in force since the publication of version {verze}: {zmena}",
+      "sg.pravni.vypoved": " If you do not agree with the change, you can terminate the contract before it takes effect.",
+      "sg.pravni.hned": "Changing: {co}. The new wording already applies.",
+      "sg.pravni.zasady": "privacy policy",
+      "sg.pravni.podminky": "terms",
+      "sg.pravni.dpa": "data processing agreement",
+      "sg.pravni.nove": "New wording: {co}",
+      "sg.pravni.drive": "previous wording",
       "sg.objednavka.mimo_play": "Invoice orders are only available to customers in Czechia for now. You can subscribe in the Android app (Google Play).",
       "sg.chyba.objednavka_jen_cesko": "Invoice orders are only available to customers in Czechia for now.",
       "sg.chyba.plati_play": "Your subscription runs through Google Play — it is paid and cancelled there.",
       "sg.chyba.ukazka_neobjednava": "Nothing is ordered in the demo.",
-      "sg.chyba.zrus_play": "Your Google Play subscription still renews. Cancel it in Google Play first (Manage subscription), then open the app and delete the account.",
+      "sg.chyba.zrus_play": "We have not deleted the account. Your Google Play subscription still renews — cancel it in Google Play (Manage subscription). To delete the account sooner, write to us.",
+      "sg.smazat_play.otazka": "Delete the account although the Google Play subscription runs?",
+      "sg.smazat_play.popis": "Deleting the account does not cancel the Google Play subscription — Google will keep charging for it. Please cancel it in Google Play:",
+      "sg.smazat_play.odkaz": "Manage subscription in Google Play",
+      "sg.smazat_play.ano": "Delete account anyway",
       "sg.ukazka.pruh": "Your account holds sample data — made-up records that show the app at work. " +
         "Once you enter your own, remove the sample.",
       "sg.ukazka.odstranit": "Remove sample data",
       "sg.ukazka.odstranuji": "Removing…",
+      "sg.ukazka.ponechano": "The sample data is gone. A few records were kept — they changed since the sample " +
+        "was loaded, or we could not tell for sure that they are sample data. Delete them by hand if you do not want them.",
       "sg.znovu_nepovedlo": "That did not work — try again",
       "sg.napoveda": "Help",
       "sg.napoveda.zpet": "Back to the app",
@@ -282,6 +336,26 @@
       "sg.chyba.email_neplatny": "Please enter a valid e-mail address.",
       "sg.chyba.email_neodeslan": "The e-mail could not be sent. Please try again.",
       "sg.chyba.neprihlasen": "You are not signed in.",
+      "sg.odstoupeni.stitek": "Withdrawal from the contract",
+      "sg.odstoupeni.uvod": "As a consumer you can withdraw from the contract within 14 days without giving a reason.",
+      "sg.odstoupeni.lhuta": "{smlouva} — you can withdraw until {datum}.",
+      "sg.odstoupeni.tlacitko": "Withdraw from contract here",
+      "sg.odstoupeni.nadpis": "Withdrawal from the contract",
+      "sg.odstoupeni.prohlaseni": "I hereby give notice that I withdraw from the contract: {smlouva}.",
+      "sg.odstoupeni.potvrzeni_na": "We will confirm receipt straight away by e-mail to {email}.",
+      "sg.odstoupeni.vice": "What happens next is set out in Article 4 of the ",
+      "sg.odstoupeni.podminky": "terms",
+      "sg.odstoupeni.jmeno": "Your full name",
+      "sg.odstoupeni.potvrdit": "Confirm withdrawal",
+      "sg.odstoupeni.prijato": "We received your withdrawal from the contract ({smlouva}) on {kdy}, no. {cislo}. The confirmation went by e-mail to {email}.",
+      "sg.odstoupeni.prijato_bez_emailu": "We received your withdrawal from the contract ({smlouva}) on {kdy}, no. {cislo}. The confirmation e-mail could not be sent — this record stands all the same.",
+      "sg.odstoupeni.poslat_znovu": "Send the confirmation again",
+      "sg.odstoupeni.smlouva": "contract",
+      "sg.odstoupeni.neni": "You have no contract to withdraw from right now — the period is 14 days from the order or purchase. If it is about something else, write to us.",
+      "sg.odstoupeni.nepovedlo": "The withdrawal could not be sent. Please try again.",
+      "sg.chyba.odstoupeni_lhuta": "You can no longer withdraw from this contract here — the 14 days have passed. Please write to us and we will look into it.",
+      "sg.chyba.odstoupeni_smlouva": "We do not know this contract. Please reload the page.",
+      "sg.chyba.odstoupeni_ukazka": "Nothing is withdrawn from in the demo.",
     },
   };
   // Formats per language. English follows British order (25 Oct 2026) —
@@ -1178,6 +1252,90 @@
     vlozPruh(p);
   }
 
+  // A substantive change of the policy, the terms or the DPA (the generator
+  // writes pravni-zmena.json with the stamp): the bar until its day, with
+  // the new and the previous wording — the notice the terms promise, with
+  // the e-mail from Upominky. Only to a signed-in customer of a product with
+  // accounts (the /api/ja hook above), where the generator always writes the
+  // file: no request, no 404 in the console anywhere else (overeni counts
+  // console errors). Our own file, yet only plain page names pass into a
+  // link. Not stored when dismissed, like the price notice. Each document
+  // with its own day and its own summary of what changes (the review of
+  // #419: two changes a week apart are two days, and a notice that only
+  // names the document does not say what changes). The summary is our
+  // generator's text, yet it goes in only as textContent. A change the
+  // generator lets hold at once (vykresli_zasady._BEZ_LHUTY, decided
+  // 13. 12. 2026) carries "oznamit_do": the bar shows it until that day,
+  // says the new wording holds already and offers no termination before
+  // a day that has passed. It names no effective day: "od" is the day the
+  // stamp was made, and the merge that publishes it may come days later —
+  // a date would claim the change held before anyone could read it (the
+  // review of #447). "Since the publication of version X" is always true.
+  var PRAVNI = ["zasady", "podminky", "dpa"];
+  // "2027-01-17" is a calendar day: new Date() would read it as UTC
+  // midnight, the day before west of Greenwich.
+  function denIso(s) {
+    var c = String(s).split("-");
+    return new Date(Number(c[0]), Number(c[1]) - 1, Number(c[2]));
+  }
+  function oznamZmenuPodminek() {
+    fetch("pravni-zmena.json", { cache: "no-store", credentials: "omit" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (z) {
+        var t = new Date();
+        var dnes = t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-" + ("0" + t.getDate()).slice(-2);
+        var stranka = /^[a-z][a-z-]*(-\d+(\.\d+)+)?\.html$/;
+        var en = jazyk === "en";
+        // ZMENA_MAX: the same as vykresli_zasady._ZMENA_MAX and Upominky.
+        var ZMENA_MAX = 800;
+        var shrnuti = function (x) {
+          var s = x && x.zmena && typeof x.zmena === "object" ? x.zmena[en ? "en" : "cs"] : "";
+          return typeof s === "string" && s.trim() && s.length <= ZMENA_MAX ? s.trim() : "";
+        };
+        var den = /^\d{4}-\d{2}-\d{2}$/;
+        var hned = function (x) {
+          return den.test(String(x.oznamit_do || "")) && /^\d+(\.\d+)+$/.test(String(x.verze || ""));
+        };
+        var zmeny = (z && Array.isArray(z.zmeny) ? z.zmeny : []).filter(function (x) {
+          return x && PRAVNI.indexOf(x.dokument) >= 0 && den.test(String(x.od || ""))
+            && (x.od > dnes || (hned(x) && x.oznamit_do > dnes))
+            && stranka.test(String(x.stranka || "")) && stranka.test(String(x.predchozi || ""))
+            && shrnuti(x);
+        });
+        if (!zmeny.length) return;
+        var co = zmeny.map(function (x) { return tr("sg.pravni." + x.dokument); }).join(", ");
+        var ceka = zmeny.filter(function (x) { return !hned(x); });
+        var smlouva = ceka.some(function (x) { return x.dokument !== "zasady"; });
+        var p = prvek("div", "sg-pruh sg-pruh--zmena");
+        p.setAttribute("role", "status");
+        p.appendChild(prvek("p", "sg-pruh-text", tr(ceka.length ? "sg.pravni.oznameni" : "sg.pravni.hned", { co: co })
+          + (smlouva ? tr("sg.pravni.vypoved") : "")));
+        zmeny.forEach(function (x) {
+          var nove = en && stranka.test(String(x.stranka_en || "")) ? x.stranka_en : x.stranka;
+          var drive = en && stranka.test(String(x.predchozi_en || "")) ? x.predchozi_en : x.predchozi;
+          var nazev = tr("sg.pravni." + x.dokument);
+          p.appendChild(prvek("p", "sg-pruh-text", tr(hned(x) ? "sg.pravni.dokument_hned" : "sg.pravni.dokument", {
+            co: nazev.charAt(0).toUpperCase() + nazev.slice(1), datum: datum(denIso(x.od).getTime(), { rok: true }),
+            verze: String(x.verze), zmena: shrnuti(x) })));
+          var radek = prvek("p", "sg-pruh-text");
+          var a = prvek("a", "", tr("sg.pravni.nove", { co: tr("sg.pravni." + x.dokument) }));
+          a.href = nove;
+          var b = prvek("a", "", tr("sg.pravni.drive"));
+          b.href = drive;
+          radek.appendChild(a);
+          radek.appendChild(doc.createTextNode(" · "));
+          radek.appendChild(b);
+          p.appendChild(radek);
+        });
+        var k = prvek("button", "tlacitko vedlejsi", tr("sg.rozumim"));
+        k.type = "button";
+        k.addEventListener("click", function () { if (p.parentNode) p.parentNode.removeChild(p); });
+        p.appendChild(k);
+        vlozPruh(p);
+      })
+      .catch(function () { /* no notice file: nothing announced */ });
+  }
+
   var pruhy = null;
   function vlozPruh(pruh) {
     if (!pruhy) {
@@ -1320,7 +1478,17 @@
       t.textContent = tr("sg.ukazka.odstranuji");
       apiJson("/api/ukazka-uctu", "POST", { akce: "odstranit" }).then(function (r) {
         if (!r.ok) throw new Error(r.data.chyba);
-        location.reload();
+        // Rows that changed since the load stay (they may be the customer's
+        // own — functions/api/ukazka-uctu.js); say so before the reload
+        // hides it, so nobody thinks the sample is still half there by mistake.
+        if (!(Number(r.data && r.data.ponechano) > 0)) return location.reload();
+        var text = t.parentNode && t.parentNode.querySelector(".sg-pruh-text");
+        if (text) text.textContent = tr("sg.ukazka.ponechano");
+        var znovu = t.cloneNode(false);
+        znovu.disabled = false;
+        znovu.textContent = tr("sg.rozumim");
+        znovu.addEventListener("click", function () { location.reload(); });
+        t.parentNode.replaceChild(znovu, t);
       }).catch(function () {
         t.disabled = false;
         t.textContent = tr("sg.znovu_nepovedlo");
@@ -1361,6 +1529,159 @@
     return p;
   }
 
+  /* ── Odstoupení od smlouvy (tlačítková novela) ──────────────────────
+   * § 1830a of the Civil Code from 1. 1. 2027 (Art. 11a of Directive
+   * 2011/83/EU): a consumer who made a contract in the app withdraws from it
+   * in the app — a function labelled "Odstoupit od smlouvy", there for
+   * the whole 14 days, a short statement and a "Potvrdit odstoupení od smlouvy"
+   * button; receipt is acknowledged at once (here, and by e-mail on a
+   * durable medium — functions/api/odstoupeni.js).
+   *
+   * Here and not in index.html: a live product's index.html is its own,
+   * this file reaches every product with the template refresh. The card
+   * goes next to the subscription (#predplatne-karta, the Google Play slot
+   * [data-predplatne-play] — never inside a [data-objednavka], which the
+   * Google Play app hides), else at the foot of the page; only while the
+   * account has a contract to withdraw from, or a withdrawal to show.
+   * ?odstoupit in the address (the withdrawal form page links it) brings
+   * the card into view, or says there is nothing to withdraw from now.
+   *
+   * The name is the statement's (the law lets the consumer give it); it
+   * goes to the server once, into the two e-mails, and is kept nowhere —
+   * not in this page's storage either.
+   */
+  var ODSTOUPENI_UKAZAT_DNI = 90;
+  var kartaOdstoupeni = null;
+
+  function mistoOdstoupeni() {
+    var karta = doc.getElementById("predplatne-karta");
+    if (karta && !karta.closest("[data-objednavka]")) return { po: karta };
+    var play = Array.prototype.filter.call(doc.querySelectorAll("[data-predplatne-play]"), function (el) {
+      return !el.closest("[data-objednavka]");
+    })[0];
+    if (play) return { po: play.closest(".karta") || play };
+    var ucet = doc.getElementById("ucet");
+    if (ucet) return { do: ucet };
+    var paticka = doc.querySelector(".paticka");
+    if (paticka) return { pred: paticka };
+    return null;
+  }
+
+  function casPrijeti(unix) {
+    return datum(unix, { rok: true, cas: true });
+  }
+
+  function radekOdstoupeni(o, email) {
+    var li = prvek("li", "radek");
+    var text = tr(o.potvrzeno ? "sg.odstoupeni.prijato" : "sg.odstoupeni.prijato_bez_emailu", {
+      smlouva: o.popis || tr("sg.odstoupeni.smlouva"), kdy: casPrijeti(o.prijato), cislo: o.id, email: email,
+    });
+    li.appendChild(prvek("span", "hlavni", text));
+    if (!o.potvrzeno) {
+      var znovu = prvek("button", "tlacitko vedlejsi", tr("sg.odstoupeni.poslat_znovu"));
+      znovu.type = "button";
+      znovu.addEventListener("click", function () {
+        znovu.disabled = true;
+        apiJson("/api/odstoupeni", "POST", { smlouva: o.smlouva, jazyk: jazyk }).then(function () {
+          nactiOdstoupeni();
+        }, function () { znovu.disabled = false; });
+      });
+      li.appendChild(znovu);
+    }
+    return li;
+  }
+
+  function odstoupit(s, email, tlacitko) {
+    dialog({
+      text: tr("sg.odstoupeni.nadpis"),
+      popis: [[tr("sg.odstoupeni.prohlaseni", { smlouva: s.popis })],
+        [tr("sg.odstoupeni.potvrzeni_na", { email: email })],
+        [tr("sg.odstoupeni.vice"), { text: tr("sg.odstoupeni.podminky"), href: jazyk === "en" ? "terms.html" : "podminky.html" }, "."]],
+      pole: { popisek: tr("sg.odstoupeni.jmeno") },
+      ano: tr("sg.odstoupeni.potvrdit"),
+    }).then(function (jmeno) {
+      if (jmeno === null) return;
+      tlacitko.disabled = true;
+      apiJson("/api/odstoupeni", "POST", { smlouva: s.smlouva, jmeno: jmeno, jazyk: jazyk }).then(function (r) {
+        if (!r.ok) throw r;
+        nactiOdstoupeni(true);
+      }).catch(function (r) {
+        tlacitko.disabled = false;
+        oznam(chyba(r && r.data, tr("sg.odstoupeni.nepovedlo")));
+      });
+    });
+  }
+
+  function vykresliOdstoupeni(data, ukazat) {
+    var smlouvy = data.smlouvy || [];
+    var nyni = Date.now() / 1000;
+    var hotova = (data.odstoupeni || []).filter(function (o) {
+      return o.prijato > nyni - ODSTOUPENI_UKAZAT_DNI * 86400;
+    });
+    if (kartaOdstoupeni && kartaOdstoupeni.parentNode) kartaOdstoupeni.parentNode.removeChild(kartaOdstoupeni);
+    kartaOdstoupeni = null;
+    if (!smlouvy.length && !hotova.length) {
+      if (ukazat) vlozPruh(pruh("", tr("sg.odstoupeni.neni"), tr("sg.rozumim"), function (t) {
+        var p = t.closest(".sg-pruh");
+        if (p && p.parentNode) p.parentNode.removeChild(p);
+      }));
+      return;
+    }
+    var misto = mistoOdstoupeni();
+    if (!misto) return;
+    var karta = prvek("div", "karta sg-odstoupeni");
+    karta.id = "sg-odstoupeni";
+    karta.appendChild(prvek("span", "stitek", tr("sg.odstoupeni.stitek")));
+    if (smlouvy.length) {
+      karta.appendChild(prvek("p", "", tr("sg.odstoupeni.uvod")));
+      var seznam = prvek("ul", "seznam");
+      smlouvy.forEach(function (s) {
+        var li = prvek("li", "radek");
+        li.appendChild(prvek("span", "hlavni", tr("sg.odstoupeni.lhuta", {
+          smlouva: s.popis, datum: datum(s.lhuta_do, { rok: true }) })));
+        var t = prvek("button", "tlacitko vedlejsi", tr("sg.odstoupeni.tlacitko"));
+        t.type = "button";
+        t.addEventListener("click", function () { odstoupit(s, data.email, t); });
+        li.appendChild(t);
+        seznam.appendChild(li);
+      });
+      karta.appendChild(seznam);
+    }
+    if (hotova.length) {
+      var prijata = prvek("ul", "seznam");
+      prijata.setAttribute("aria-live", "polite");
+      hotova.forEach(function (o) { prijata.appendChild(radekOdstoupeni(o, data.email)); });
+      karta.appendChild(prijata);
+    }
+    if (misto.po) misto.po.parentNode.insertBefore(karta, misto.po.nextSibling);
+    else if (misto.do) misto.do.appendChild(karta);
+    else misto.pred.parentNode.insertBefore(karta, misto.pred);
+    kartaOdstoupeni = karta;
+    if (ukazat) {
+      var obrazovka = karta.closest(".obrazovka");
+      if (obrazovka && !obrazovka.classList.contains("aktivni") && typeof window.ukaz === "function") {
+        try { window.ukaz(obrazovka.id); } catch (e) { /* the product's router: best effort */ }
+      }
+      karta.style.scrollMarginTop = "6rem";
+      karta.scrollIntoView({ block: "start" });
+      karta.setAttribute("tabindex", "-1");
+      try { karta.focus({ preventScroll: true }); } catch (e) { karta.focus(); }
+    }
+  }
+
+  function nactiOdstoupeni(ukazat) {
+    return apiJson("/api/odstoupeni?jazyk=" + encodeURIComponent(jazyk), "GET").then(function (r) {
+      if (r.ok) vykresliOdstoupeni(r.data || {}, ukazat);
+    }).catch(function () { /* offline: the card comes with the next load */ });
+  }
+
+  function nabidniOdstoupeni(ja) {
+    if (!ja || !ja.prihlasen) return;
+    var chci = /[?&]odstoupit(?:[=&]|$)/.test(location.search);
+    if (chci) bezParametru("odstoupit");
+    azBudeAplikace(function () { nactiOdstoupeni(chci); });
+  }
+
   // Wait until the product has drawn its first real screen (and, in an app
   // product, until play.js has said web or app) — opening the payment
   // before that would be overwritten by the product's own start.
@@ -1396,6 +1717,45 @@
    * template refresh never touches, so its bar would keep the old word
    * until its next build. This file is refreshed everywhere: it puts the
    * word right on load. The source catches up on the next build. */
+  /* ── The product film ────────────────────────────────────────────────
+   * vykresli_seo.py announces it in the SEO block (<meta name=
+   * "simtegen-video" content="cs en">, from the manifest's video_webu);
+   * SimteGen's studio made it and a merged bot PR put web/video-<jazyk>.mp4
+   * and its poster beside the page. Drawn here, not in index.html: the page
+   * is the builder's, and a marketer's text build may change only its text
+   * nodes (stavitel._KostraStranky) — an element written into the page would
+   * belong to nobody.
+   * Only in the reader's language: the captions are words, and an English
+   * reader gets no film rather than a Czech one. Never autoplay, and
+   * preload="none": a phone on mobile data spends nothing until the visitor
+   * presses play. Our own file, not a YouTube player: no third party, no
+   * cookies, nothing new for the privacy policy, and the page's CSP
+   * (default-src 'self') already allows it.
+   * Where: a slot the builder placed ([data-video-produktu]), else under
+   * the intro sentence (#uvod-podtitulek), else under the first paragraph
+   * of the intro screen — DESIGN.md's "a picture or a drawing" place. A page
+   * with none of them shows no film rather than one in a random spot. */
+  doc.addEventListener("DOMContentLoaded", function () {
+    var meta = doc.querySelector('meta[name="simtegen-video"]');
+    var jazyky = meta ? (meta.getAttribute("content") || "").split(/\s+/) : [];
+    if (jazyky.indexOf(jazyk) < 0 || doc.querySelector(".sg-video")) return;
+    var slot = doc.querySelector("[data-video-produktu]");
+    var za = slot ? null : doc.getElementById("uvod-podtitulek") || doc.querySelector("#obrazovka-prihlaseni p");
+    if (!slot && !(za && za.parentNode)) return;
+    var obal = prvek("figure", "sg-video");
+    var video = doc.createElement("video");
+    video.src = "video-" + jazyk + ".mp4";
+    video.poster = "video-" + jazyk + ".png";
+    video.controls = true;
+    video.muted = true;
+    video.preload = "none";
+    video.setAttribute("playsinline", "");
+    video.setAttribute("aria-label", tr("sg.video"));
+    obal.appendChild(video);
+    if (slot) slot.appendChild(obal);
+    else za.parentNode.insertBefore(obal, za.nextSibling);
+  });
+
   doc.addEventListener("DOMContentLoaded", function () {
     Array.prototype.forEach.call(doc.querySelectorAll(".znacka-slovo"), function (el) {
       if (el.childElementCount === 0 && el.textContent.trim() === "simtegen") el.textContent = "SimteGen";
@@ -1426,6 +1786,8 @@
       var obsah = doc.getElementById("pruh-predplatne") ? null : obsahPruhu(ja.predplatne, Date.now());
       if (obsah) vlozPruh(pruh(obsah.trida, obsah.text, obsah.akce, otevriPlatbu));
       if (r.hlavicky.get("X-SimteGen-Odchod") === "otazka") vlozPruh(pruhOdchodu());
+      oznamZmenuPodminek();
+      nabidniOdstoupeni(ja);
       if (chciPlatbu && ja.predplatne && ja.predplatne.platce !== false) {
         bezParametru("platba");
         azBudeAplikace(otevriPlatbu);
@@ -1566,6 +1928,8 @@
    * in a product's HTML and JS (kontrola_manifestu.py).
    *
    *   SimteGen.potvrd(text, {popis, ano, ne, nebezpecne})  → Promise<boolean>
+   *     popis: text, or [text, {text, href: "podminky.html"}, …] with links to this site's pages,
+   *            or [[…], […]] — several paragraphs (the AI photo notice B2 has three)
    *   SimteGen.zeptej(text, {popis, popisek, hodnota, typ, ano, ne}) → Promise<string|null>
    *   SimteGen.vratitelne(text, vratit, {ms})  → toast „… · Vrátit“; vratit() may return a Promise
    *
@@ -1652,6 +2016,35 @@
   var otevrenyDialog = null;
   var dialogu = 0;
 
+  // A description may name the product's own pages it is about — the AI
+  // consent (text B0, lawyer 6. 12. 2026) links the terms, the processing
+  // agreement and the policy it accepts: an array of strings and
+  // {text, href} parts. Only a page of this site by its file name becomes a
+  // link, opened in a new tab so the open question survives; any other href
+  // stays plain text. Built with textContent, never HTML, like every text here.
+  var MISTNI_STRANKA = /^[a-z0-9-]+\.html(#[a-z0-9-]+)?$/;
+  function odstavec(popis) {
+    if (!Array.isArray(popis)) return prvek("p", "", popis);
+    var p = prvek("p", "");
+    popis.forEach(function (cast) {
+      if (cast && typeof cast === "object") {
+        var text = String(cast.text == null ? "" : cast.text);
+        if (typeof cast.href === "string" && (MISTNI_STRANKA.test(cast.href) || cast.href === PLAY_PREDPLATNE)) {
+          var a = prvek("a", "", text);
+          a.href = cast.href;
+          a.target = "_blank";
+          a.rel = "noopener";
+          p.appendChild(a);
+        } else {
+          p.appendChild(doc.createTextNode(text));
+        }
+      } else if (cast != null) {
+        p.appendChild(doc.createTextNode(String(cast)));
+      }
+    });
+    return p;
+  }
+
   function dialog(volby) {
     return new Promise(function (hotovo) {
       if (otevrenyDialog) otevrenyDialog();  // a newer question replaces the open one
@@ -1665,7 +2058,11 @@
       var nadpis = prvek("h2", "", volby.text);
       nadpis.id = id;
       okno.appendChild(nadpis);
-      if (volby.popis) okno.appendChild(prvek("p", "", volby.popis));
+      if (volby.popis) {
+        var odstavce = Array.isArray(volby.popis) && volby.popis.length && volby.popis.every(Array.isArray)
+          ? volby.popis : [volby.popis];
+        odstavce.forEach(function (o) { okno.appendChild(odstavec(o)); });
+      }
       var vstup = null;
       if (volby.pole) {
         var pole = prvek("div", "pole");
@@ -1897,6 +2294,14 @@
   // this file reaches every product on its next build. So a successful
   // POST to the template's two endpoints clears the drafts, whoever made
   // the call.
+  //
+  // The same road for an account whose Google Play subscription still
+  // renews (the lawyer, 13. 12. 2026, čl. 17 GDPR — a warning, not a
+  // wall): functions/api/ucet/smazat.js answers the product's plain POST
+  // with 409 zrus_play; here it becomes a dialog with the way to Google
+  // Play and, confirmed, the same POST with {"play": "vim"}, whose answer
+  // the product's own code gets as if it had asked. Declined, the product
+  // gets the 409 and shows its message (sg.chyba.zrus_play).
   if (window.fetch) {
     var fetchPuvodni = window.fetch;
     window.fetch = function (vstup, volby) {
@@ -1906,11 +2311,40 @@
         var metoda = String((volby && volby.method) || (vstup && vstup.method) || "GET").toUpperCase();
         if (metoda === "POST" && adresa.origin === location.origin &&
             /^\/api\/(odhlaseni|ucet\/smazat)\/?$/.test(adresa.pathname)) {
+          if (/smazat\/?$/.test(adresa.pathname) && !(volby && volby.body) && typeof vstup === "string") {
+            odpoved = odpoved.then(function (r) { return smazatSPlay(r, vstup, volby); });
+          }
           odpoved.then(function (r) { if (r.ok) zapomenKoncepty(); }, function () { /* nothing happened */ });
         }
       } catch (e) { /* an address URL cannot parse is not ours */ }
       return odpoved;
     };
+  }
+
+  // Google's page where a subscription is cancelled (in the Play app it
+  // opens the store) — the same address as smazat.js PLAY_PREDPLATNE, the
+  // one outside link a dialog may carry.
+  var PLAY_PREDPLATNE = "https://play.google.com/store/account/subscriptions";
+
+  function smazatSPlay(r, adresa, volby) {
+    if (r.status !== 409) return r;
+    return r.clone().json().then(function (data) {
+      if (!data || data.kod !== "zrus_play") return r;
+      return potvrd(tr("sg.smazat_play.otazka"), {
+        popis: [[tr("sg.smazat_play.popis"), " ", { text: tr("sg.smazat_play.odkaz"), href: PLAY_PREDPLATNE }]],
+        ano: tr("sg.smazat_play.ano"), nebezpecne: true,
+      }).then(function (ano) {
+        if (!ano) return r;
+        var hlavicky = new Headers((volby && volby.headers) || {});
+        hlavicky.set("Content-Type", "application/json");
+        var znovu = {};
+        Object.keys(volby || {}).forEach(function (k) { znovu[k] = volby[k]; });
+        znovu.method = "POST";
+        znovu.headers = hlavicky;
+        znovu.body = JSON.stringify({ play: "vim" });
+        return fetchPuvodni.call(window, adresa, znovu);
+      });
+    }, function () { return r; });
   }
 
   function hlaskaPole(pole) {
@@ -2177,7 +2611,7 @@
     t: tr, chyba: chyba, jazyk: function () { return jazyk; }, jazyky: function () { return produktJazyky.slice(); },
     slovnik: slovnik, preloz: preloz, nastavJazyk: nastavJazyk,
     cenik: cenik, mena: function () { return menaTed; }, nastavMenu: nastavMenu,
-    potvrd: potvrd, zeptej: zeptej, vratitelne: vratitelne, doporucit: doporucit, formular: formular,
+    potvrd: potvrd, potvrdOdkazy: true, zeptej: zeptej, vratitelne: vratitelne, doporucit: doporucit, formular: formular,
     zapomenKoncepty: zapomenKoncepty, panel: otevriPanel, pruvodce: pruvodce };
 
   /* Google Play v aplikaci — nákup předplatného a „Vyzkoušet ukázku“ —
