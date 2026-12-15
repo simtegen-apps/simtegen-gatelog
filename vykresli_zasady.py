@@ -2406,6 +2406,11 @@ def vykresli_podminky(manifest: dict) -> str:
 # ── Formulář pro odstoupení ─────────────────────────────────────────
 
 def vykresli_odstoupeni(manifest: dict) -> str:
+    # "Datum objednání" as in the statutory model form (nařízení vlády
+    # č. 29/2023 Sb.): the 14 days run from the paid order, and that is
+    # what functions/api/odstoupeni.js counts. The form used to ask for the
+    # day the account was made — a customer whose free account was older
+    # than 14 days read it as "too late" (the lawyer at Kusovník, 14. 12. 2026).
     produkt = _produkt(manifest)
     return f"""{_hlava(f"Vzorový formulář pro odstoupení od smlouvy — {produkt}")}
   <h1>Vzorový formulář pro odstoupení od smlouvy</h1>
@@ -2426,7 +2431,7 @@ def vykresli_odstoupeni(manifest: dict) -> str:
   <p>Oznamuji, že tímto odstupuji od smlouvy o poskytování služby
   <strong>{_esc(produkt)}</strong>.</p>
 
-  <p>Datum uzavření smlouvy (založení účtu): ______________________</p>
+  <p>Datum objednání předplatného: ______________________</p>
   <p>E-mail účtu: ______________________</p>
   <p>Číslo faktury / dokladu (máte-li): ______________________</p>
   <p>Jméno a příjmení spotřebitele: ______________________</p>

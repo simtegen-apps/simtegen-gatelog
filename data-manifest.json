@@ -349,10 +349,14 @@
   ],
   "uloziste_v_prohlizeci": [
     {
-      "nazev": "koncept-servis",
+      "nazev": "sg-koncept:servis",
       "typ": "localStorage",
       "ucel": "rozepsaný zápis servisu se drží v zařízení, aby se při zavření aplikace nebo výpadku signálu u vrat neztratil",
-      "trvani": "do uložení servisu, odhlášení nebo smazání účtu, nejvýš 30 dní"
+      "trvani": "do uložení servisu, odhlášení nebo smazání účtu, nejvýš 30 dní",
+      "en": {
+        "ucel": "a service record being written is kept on the device so it is not lost if the app closes or the signal drops at the gate",
+        "trvani": "until the service is saved, you sign out or delete the account, at most 30 days"
+      }
     }
   ],
   "cookies": [
@@ -368,8 +372,8 @@
   "pravni_vydani": {
     "zasady": {
       "verze": "2.6",
-      "od": "2027-01-21",
-      "vydano": "2026-12-14",
+      "od": "2027-01-22",
+      "vydano": "2026-12-15",
       "drive": "2.1",
       "casti": [
         "namitka",
@@ -378,29 +382,29 @@
     },
     "podminky": {
       "verze": "2.6",
-      "od": "2026-12-14",
-      "vydano": "2026-12-14",
+      "od": "2026-12-15",
+      "vydano": "2026-12-15",
       "drive": "2.1",
       "casti": [
         "odstoupeni"
       ],
-      "oznamit_do": "2027-01-21",
+      "oznamit_do": "2027-01-22",
       "od_zverejneni": true
     },
     "dpa": {
       "verze": "2.6",
-      "od": "2026-12-14",
-      "vydano": "2026-12-14"
+      "od": "2026-12-15",
+      "vydano": "2026-12-15"
     },
     "smazani": {
       "verze": "2.5",
-      "od": "2026-12-14",
-      "vydano": "2026-12-14"
+      "od": "2026-12-15",
+      "vydano": "2026-12-15"
     },
     "zaznam": {
       "verze": "2.3",
-      "od": "2026-12-14",
-      "vydano": "2026-12-14"
+      "od": "2026-12-15",
+      "vydano": "2026-12-15"
     }
   }
 }
