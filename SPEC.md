@@ -93,4 +93,29 @@ Na telefonu (390 px) otevřít náhled větve:
    by jinak na telefonu přetekl vodorovně a `styl.css` se v produktu nemění.
 4. **Nápověda:** nová častá otázka „Kde nahlásím nezákonný obsah…“ (česky i anglicky).
 
+## Výhrady právníka k recenzi build 26 — mimo tuto stavbu, vráceno firmě
+
+Týkají se šablony (odstoupení od smlouvy, migrace 0980), razítka `pravni_vydani`
+(zapisuje firma) a generovaných zásad a podmínek (`vykresli_zasady.py`). Podnět
+této stavby na zásady, platby ani odstoupení sahat nesmí, proto zde jen ověření:
+
+1. **Úložiště v prohlížeči — v kódu sedí, výhrada vychází z chybného čtení.** Klíč není
+   `data-koncept:servis` (to je atribut formuláře), ale `sg-koncept:<otisk účtu>:<cesta>:servis`
+   (`web/simtegen.js`, `klicKonceptu`). Zásady ho uvádějí jako `sg-koncept:…:…:servis`.
+   `sg-koncept-ucet` kód zapisuje (`KONCEPT_UCET` v `web/simtegen.js`). Beze změny.
+2. **Odstoupení a hlášení.** `functions/api/odstoupeni.js` (šablona) zakládá hlášení
+   s větou, kterou píše kód, **bez jména a bez slov zákazníka** (`textHlaseni`). Jméno jde
+   jen do e-mailů s potvrzením, takže tvrzení v manifestu platí. Zásady už uvádějí, že
+   hlášení třídí AI a že právní věci včetně odstoupení vyřizuje člověk. Popis položky
+   `odstoupeni` ale vazbu na hlášení (GitHub šifrovaně, třídění AI) nezmiňuje. Doplnění
+   je změna zásad a položky šablony a patří do šablony (`kontroly_ze_sablony` / generátor),
+   ne do produktu.
+3. **Účinnost zásad 2.6 až od 22. 1. 2027 při funkci odstoupení od 15. 12. 2026.**
+   `pravni_vydani` zapisuje firma a stavitel ho needituje. Rozhodnutí o rozdělení
+   vydání (informační část od zveřejnění, podstatné změny se lhůtou) patří firmě.
+4. **Podmínky čl. 4: „do 14 dnů ode dne jejího uzavření“.** Kód nabízí tlačítko 14 dní
+   (+1 den rezervy) **od objednávky předplatného** (`objednavky.vytvoreno`, `OKNO`
+   v `odstoupeni.js`), ne od založení účtu. Znění podmínek CZ/EN generuje šablona.
+   Upřesnění „u placeného předplatného ode dne objednávky“ musí doplnit šablona.
+
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
