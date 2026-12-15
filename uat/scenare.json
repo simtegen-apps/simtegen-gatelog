@@ -325,9 +325,15 @@
         {
           "jako": "A",
           "pozadavek": "POST /api/vrata",
-          "telo": {"klient": {"nazev": "UAT-klient-H", "email": "uat-odhlaseni@example.cz"}, "oznaceni": "UAT-vrata-H1"},
+          "telo": {"klient": {"nazev": "UAT-klient-H"}, "oznaceni": "UAT-vrata-H1"},
           "ocekavam": 200,
-          "uloz": {"vrata1": "id", "klient": "klient_id"}
+          "uloz": {"vrata1": "id", "klient": "klient_id", "jedinecne": "stitek_kod"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "PUT /api/klienti/{klient}",
+          "telo": {"nazev": "UAT-klient-H", "email": "uat-odhlaseni-{jedinecne}@example.cz"},
+          "ocekavam": 200
         },
         {
           "jako": "A",
