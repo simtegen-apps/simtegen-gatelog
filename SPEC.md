@@ -118,4 +118,20 @@ této stavby na zásady, platby ani odstoupení sahat nesmí, proto zde jen ově
    v `odstoupeni.js`), ne od založení účtu. Znění podmínek CZ/EN generuje šablona.
    Upřesnění „u placeného předplatného ode dne objednávky“ musí doplnit šablona.
 
+**Vráceno podruhé se stejnými výhradami (15. 12. 2026) — v produktu je opravit nejde, potřebují
+rozhodnutí firmy nebo majitele.** Konkrétně:
+
+- K bodu 1: nic. `kontrola_manifestu.py` sama vyžaduje název `sg-koncept:servis`
+  („skutečný klíč konceptu“) a `vykresli_zasady.py` z něj píše `sg-koncept:…:…:servis`
+  a `sg-koncept-ucet`. Extrakce recenzenta čte atribut `data-koncept`, ne klíč v localStorage.
+  Opravit je potřeba extrakci recenzenta.
+- K bodu 2 (šablona): v položce `odstoupeni` šablony doplnit do `ucel` CZ/EN např. „…; firmě
+  odejde hlášení s větou, kterou píše aplikace (bez jména a bez textu prohlášení), šifrovaně
+  přes GitHub, roztřídí ho AI a vyřídí člověk“. Pak přegenerovat zásady všech produktů.
+- K bodu 3 (firma): v `pravni_vydani.zasady` vydat informační část (řádek `odstoupeni`,
+  rozšířený účel Resend a `upominky`) s `od_zverejneni: true` od 15. 12. 2026, nebo
+  tlačítko odstoupení zapnout až s účinností zásad 22. 1. 2027.
+- K bodu 4 (šablona, `vykresli_zasady.py`, čl. 4 CZ/EN): „u placeného předplatného do 14 dnů
+  ode dne jeho objednání (uzavření smlouvy za úplatu)“. Kód už to tak dělá.
+
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
