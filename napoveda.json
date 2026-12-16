@@ -38,6 +38,10 @@
     {
       "otazka": "Nahrazuje protokol revizi podle předpisů?",
       "odpoved": "Ne. Je to servisní záznam s kontrolními body, ne revizní zpráva podle předpisů."
+    },
+    {
+      "otazka": "Kde nahlásím nezákonný obsah nebo najdu kontakt na provozovatele?",
+      "odpoved": "Klepněte na Kontakt a nahlášení obsahu v Účtu (Nastavení), v patičce nebo na QR štítku. Formulář připraví e-mail, který pak odešlete."
     }
   ],
   "en": {
@@ -80,6 +84,10 @@
       {
         "otazka": "Does the report replace a statutory inspection?",
         "odpoved": "No. It is a service record with a checklist, not a statutory inspection report."
+      },
+      {
+        "otazka": "Where do I report illegal content or find the operator's contact?",
+        "odpoved": "Tap Contact and content reports in Account (Settings), in the footer or on the QR label. The form prepares an e-mail that you then send."
       }
     ]
   }

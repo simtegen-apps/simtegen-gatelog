@@ -35,6 +35,16 @@ Manifest inputs:
               an address, og:image is that picture with its size and the
               Twitter card is the large one.
 
+  video_webu  optional: the languages of the product film on the page,
+              ["cs"] or ["cs", "en"] (SimteGen writes it by a bot PR with
+              web/video-<jazyk>.mp4 and its poster web/video-<jazyk>.png —
+              the film the owner approved on the firm's YouTube). The block
+              then carries <meta name="simtegen-video" content="cs en">
+              and web/simtegen.js draws the player under the intro sentence
+              in the reader's language. Drawn by the script, not written
+              into the page: index.html is the builder's, and a marketer's
+              text build may change only its text nodes.
+
 og:image is the share picture when the manifest names one, else the app
 icon (web/ikona-512.png) and only with the app module: that module is what
 draws the icon. Both are decided by the manifest, never by the files —
@@ -94,6 +104,13 @@ OBRAZEK = "ikona-512.png"
 # size SimteGen's studio renders it at (the Open Graph format).
 _SDILENI = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}\.png$")
 SDILENI_ROZMER = (1200, 630)
+# The product film (video_webu): one per language, under fixed names — the
+# page script builds the file name from the language, so no name from the
+# manifest ever reaches a src attribute. Cloudflare Pages refuses a file
+# over 25 MiB; the cap below leaves room and keeps a public repository
+# from growing by a whole film on every re-cut.
+VIDEO_JAZYKY = ("cs", "en")
+VIDEO_MAX = 20 * 1024 * 1024
 
 # The page's monthly price, as the builder writes it (stavitel _MODUL_UVOD).
 _CENIK = re.compile(r"""window\.CENIK\s*=\s*\{\s*["']?mesic["']?\s*:\s*(\d+)\s*,\s*["']?mena["']?\s*:\s*["']([^"']{1,8})["']""")
@@ -142,6 +159,29 @@ def sdileci_obrazek(manifest: dict) -> str:
     return jmeno if _SDILENI.match(jmeno) else ""
 
 
+def video_webu(manifest: dict) -> list[str]:
+    """The languages of the product film, in a fixed order, or [] without a
+    usable field (_chyby_konfigurace says why)."""
+    jazyky = manifest.get("video_webu")
+    if not isinstance(jazyky, list) or not jazyky or any(j not in VIDEO_JAZYKY for j in jazyky):
+        return []
+    return [j for j in VIDEO_JAZYKY if j in jazyky]
+
+
+def video_soubory(jazyk: str) -> tuple[Path, Path]:
+    """(film, poster) of one language in web/."""
+    return WEB / f"video-{jazyk}.mp4", WEB / f"video-{jazyk}.png"
+
+
+def _je_mp4(cesta: Path) -> bool:
+    # An MP4 starts with its ftyp box: size (4 bytes), then the type.
+    try:
+        with open(cesta, "rb") as soubor:
+            return soubor.read(12)[4:8] == b"ftyp"
+    except OSError:
+        return False
+
+
 def _rozmer_png(cesta: Path) -> tuple[int, int] | None:
     """(width, height) from a PNG's header, or None when it is not one."""
     try:
@@ -167,6 +207,27 @@ def _chyby_konfigurace(manifest: dict) -> list[str]:
     if surovy_obrazek and not sdileci_obrazek(manifest):
         chyby.append(f"data-manifest.json: sdileci_obrazek „{surovy_obrazek[:60]}“ není jméno PNG souboru ve web/ "
                      "(malá písmena, číslice, pomlčky, .png) — doplňuje ho SimteGen, needituj ho ručně.")
+    if "video_webu" in manifest and not video_webu(manifest):
+        chyby.append(f"data-manifest.json: video_webu má být seznam jazyků z {', '.join(VIDEO_JAZYKY)} "
+                     "(např. [\"cs\"]) — doplňuje ho SimteGen, needituj ho ručně.")
+    return chyby
+
+
+def _chyby_videa(manifest: dict) -> list[str]:
+    """CI: every film the block announces is there, is an MP4 Cloudflare
+    will serve, and has its poster — a page that offers a film and then
+    shows a broken player is worse than one without it."""
+    chyby = []
+    for jazyk in video_webu(manifest):
+        film, plakat = video_soubory(jazyk)
+        if not _je_mp4(film):
+            chyby.append(f"{film.as_posix()}: manifest ho uvádí ve video_webu, ale soubor chybí nebo není MP4 "
+                         "— dodává ho SimteGen (studio) spolu s polem video_webu.")
+        elif film.stat().st_size > VIDEO_MAX:
+            chyby.append(f"{film.as_posix()}: má {film.stat().st_size // (1024 * 1024)} MiB, nejvýš "
+                         f"{VIDEO_MAX // (1024 * 1024)} MiB (Cloudflare Pages větší soubor nenasadí).")
+        if _rozmer_png(plakat) is None:
+            chyby.append(f"{plakat.as_posix()}: plakát videa chybí nebo není PNG — dodává ho SimteGen s videem.")
     return chyby
 
 
@@ -319,7 +380,9 @@ def blok(manifest: dict, index_text: str = "") -> str:
     # "summary" for the square icon, which the large card would crop into a
     # strip.
     radky.append(f'<meta name="twitter:card" content="{"summary_large_image" if velky else "summary"}">')
-    data = strukturovana_data(manifest, index_text)
+    if video_webu(manifest):
+        radky.append(f'<meta name="simtegen-video" content="{" ".join(video_webu(manifest))}">')
+    data =strukturovana_data(manifest, index_text)
     if data:
         radky.append(f'<script type="application/ld+json">{_json_ld(data)}</script>')
     radky.append(KONEC)
@@ -403,7 +466,7 @@ def vykresli(manifest: dict) -> list[str]:
 def zkontroluj(manifest: dict) -> list[str]:
     """CI: the block and both files equal the generator, nothing outside
     the block duplicates its tags."""
-    chyby = _chyby_konfigurace(manifest) + _chyby_obrazku(manifest)
+    chyby = _chyby_konfigurace(manifest) + _chyby_obrazku(manifest) + _chyby_videa(manifest)
     oprava = "spusť `python vykresli_seo.py` (generuje se z manifestu, ručně se needituje)"
     if INDEX.exists():
         text = INDEX.read_text(encoding="utf-8").replace("\r\n", "\n")

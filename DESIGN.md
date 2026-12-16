@@ -35,6 +35,10 @@ každé obrazovce:
   výkres, nejvýš tři přednosti po jednom řádku (bez podřádků), jedna cena —
   jen ta, kterou jde koupit (tarif „zatím nejde“ se nezobrazuje), zkušební
   doba jednou větou, „Vyzkoušet ukázku“ a přihlášení. Nic dalšího.
+  Film produktu (když ho SimteGen dodá, `video_webu` v manifestu) vloží
+  `simtegen.js` sám pod větu pod nadpisem (`#uvod-podtitulek`); jiné místo
+  = prázdný prvek `data-video-produktu`. Přehrávač ani `<video>` do stránky
+  nepiš.
 - **Patička** jen na úvodu a v Účtu: právní odkazy jedním řádkem drobného
   písma (zásady, podmínky, smlouva, odstoupení) a „Nahlásit chybu“. Ne
   v každé obrazovce, ne jako seznam pod sebou, ne přepínač jazyka.
@@ -456,14 +460,23 @@ nebo smazání účtu smaže všechny koncepty v zařízení — `simtegen.js` t
 sám po úspěšném `POST /api/odhlaseni` i `/api/ucet/smazat`, vlastní odhlášení
 jinou cestou zavolá `SimteGen.zapomenKoncepty()`. Koncept se vrací až po
 `/api/ja`: `f.obnoveno` platí potom, `await f.koncept` počká.
-Je to ukládání v prohlížeči, takže patří do manifestu — CI `data-koncept`
-bez něj odmítne:
+Je to ukládání v prohlížeči. V šabloně s pamětí ho do zásad vypíše šablona
+sama pod skutečnými klíči — `sg-koncept:<otisk účtu>:<stránka>:<jméno>`
+a `sg-koncept-ucet` (otisk posledního přihlášeného účtu) — i s dobou, kterou
+určuje `simtegen.js`; deklarace v manifestu není potřeba. Vlastní účel
+konceptu dej jen pod skutečným klíčem (v základní šabloně, kde se zásady
+negenerují, je deklarace povinná — CI `data-koncept` bez ní odmítne):
 
 ```json
-"uloziste_v_prohlizeci": [{"nazev": "koncept-zakazka", "typ": "localStorage",
-  "ucel": "rozepsaný formulář se drží v zařízení, aby se při zavření aplikace nebo výpadku signálu neztratil",
-  "trvani": "do odeslání formuláře, odhlášení nebo smazání účtu, nejvýš 30 dní"}]
+"uloziste_v_prohlizeci": [{"nazev": "sg-koncept:zakazka", "typ": "localStorage",
+  "ucel": "rozepsaná zakázka se drží v zařízení, aby se při zavření aplikace nebo výpadku signálu neztratila"}]
 ```
+
+Vlastní úložiště produktu (mimo koncept) deklaruj pod klíčem, který kód
+opravdu píše (klíč skládaný z předpony jako `"předpona…"`), s `ucel`
+a `trvani` — zásady z položky vypíšou název, účel i dobu, piš je pro
+zákazníka. Mluví-li produkt anglicky, položka nese i
+`"en": {"ucel": …, "trvani": …}` (anglické zásady `privacy.html`).
 
 Koncept patří k delším formulářům, které se vyplňují v terénu (zakázka,
 měření, protokol). Přihlášení, hledání a krátká pole ho nepotřebují.

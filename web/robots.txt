@@ -3,4 +3,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://simtegen-gatelog.pages.dev/sitemap.xml
+Sitemap: https://gatelog.simtegen.com/sitemap.xml

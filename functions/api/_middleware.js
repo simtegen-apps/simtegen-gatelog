@@ -39,6 +39,9 @@
 // (bezpečnostní kontrola 7. 11. 2026) — here because this file reaches
 // every product on its next build, the product's handlers do not:
 //
+//   any /api/ path     → only in the one spelling the guards compare: a
+//                        trailing slash, "//", "%", "\" or a capital letter
+//                        is a 404 before anything else (nekanonickaCesta)
 //   any write          → refused from a foreign Origin (or Sec-Fetch-Site):
 //                        every product is "the same site" under
 //                        simtegen.com, so SameSite=Lax alone lets a
@@ -59,7 +62,10 @@
 //                        settings went missing
 //   /api/overeni       → in a product whose handler still logs in on GET,
 //                        GET only shows the confirmation page and its POST is
-//                        handed to that handler (mail scanners open links)
+//                        handed to that handler (mail scanners open links);
+//                        and the confirmation page names the account the
+//                        link opens and warns when the browser is signed in
+//                        to another one (a link slipped to someone else)
 //   every answer       → nosniff, no-store, a CSP for data, HSTS
 //   sessions           → renewed at most 90 days from the login; in a
 //                        product that moved to __Host-relace the old cookie
@@ -88,12 +94,14 @@
 // And the product's colour for its mails (email_obal.js): the light
 // --barva-produktu from web/produkt.css, read once per worker like the
 // name, handed to /api/prihlaseni and /api/objednavka as
-// context.data.barva (with the name, which the order mail now carries too).
+// context.data.barva (with the name, which the order mail now carries too)
+// — and to /api/odstoupeni, whose acknowledgement of a withdrawal (migration
+// 0980, § 1830a obč. zák.) is a mail of the product like the order's.
 
 import { RELACE_COOKIE, cookieHlavicka, ted } from "../../spolecne.js";
 import {
-  adresaKlienta, adresaProPocitani, brzdaHlaseni, jazykZadosti, jazykyZeStranky, otiskSchranky,
-  potvrzeniPrihlaseni, tokenZPotvrzeni, vLimitu, vyvoj,
+  adresaKlienta, adresaProPocitani, brzdaHlaseni, jazykZadosti, jazykyZeStranky, neplatnyOdkaz, otiskSchranky,
+  potvrzeniPrihlaseni, tokenZPotvrzeni, vLimitu, vyvoj, zapisStropSchranek, ZNACKA_POTVRZENI,
 } from "../../ochrana.js";
 import * as overeniProduktu from "./overeni.js";
 import { znackaOdchodu } from "./odchod.js";
@@ -400,7 +408,8 @@ const BEZ_TELA = new Set(["GET", "HEAD", "OPTIONS"]);
 // parse or a handler might take as data. multipart stays allowed (a file
 // upload); the Origin check covers it.
 const FORMULAROVE = new Set(["text/plain", "application/x-www-form-urlencoded"]);
-const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,189}\.[^\s@]{2,}$/;
+// The handler's rule (functions/api/prihlaseni.js): no control or format characters.
+const EMAIL = /^[^\s@\p{Cc}\p{Cf}]{1,64}@[^\s@\p{Cc}\p{Cf}]{1,189}\.[^\s@\p{Cc}\p{Cf}]{2,}$/u;
 const HODINA_S = 3600;
 const NEJDE_EMAIL = "Přihlašování e-mailem teď nefunguje. Zkuste to prosím později, nebo nám chybu nahlaste.";
 // Every refusal here carries a `kod` besides the Czech sentence: a page in
@@ -447,7 +456,12 @@ async function brzdaPrihlaseni(context) {
   } catch {
     return null; // the handler answers a body that is not JSON
   }
-  if (!EMAIL.test(email)) return null; // the handler refuses it; nothing goes out
+  // Refused here, not left to the handler: an older product keeps its own
+  // prihlaseni.js with the looser rule, and an address it accepts but this
+  // rule does not (a bidi override) would skip every limit below.
+  if (!EMAIL.test(email)) {
+    return odpovedJson({ chyba: "Zadejte prosím platnou e-mailovou adresu.", kod: "email_neplatny" }, 422);
+  }
   if (!(await vLimitu(env, "prihlaseni_adresa", adresaProPocitani(email), 3, HODINA_S))) {
     return moc("Příliš mnoho pokusů. Zkuste to prosím za hodinu.");
   }
@@ -463,6 +477,9 @@ async function brzdaPrihlaseni(context) {
   }
   if (!ucet && !(await vLimitu(env, "prihlaseni_produkt", "vse", cislo(env.LIMIT_PRIHLASENI_HODINA, 200),
     HODINA_S))) {
+    // Silent for the caller, not for the owner (A-07): counted for the
+    // operations watch, which warns from the first refusal.
+    await zapisStropSchranek(env);
     return odpovedJson({ stav: "odeslano" }, 200);
   }
   try {
@@ -510,6 +527,7 @@ function zabezpec(odpoved, env) {
   // policy keeps it; an HTML answer (the login confirmation) brings its own.
   const vysledek = new Response(odpoved.body, odpoved);
   const h = vysledek.headers;
+  h.delete(ZNACKA_POTVRZENI); // a note for obsluz, never for the browser
   h.set("X-Content-Type-Options", "nosniff");
   if (!h.has("Referrer-Policy")) h.set("Referrer-Policy", "strict-origin-when-cross-origin");
   if (!h.has("Cache-Control")) h.set("Cache-Control", "no-store");
@@ -702,6 +720,32 @@ async function brzdaHlaseniUctu(context) {
   return null;
 }
 
+// The confirmation page for a link, naming its account (A-03). Read only:
+// the link is spent by the button's POST, never here. A link that is used,
+// expired or unknown is said so at once. The language is the link's own
+// (migration 0950, the page the customer asked from); before it, Czech.
+// Anything that fails here falls back to the plain page — a customer must
+// still be able to sign in.
+async function stranaPotvrzeni(context, token) {
+  const { env, data } = context;
+  let odkaz;
+  try {
+    odkaz = await env.DB.prepare("SELECT * FROM prihlasovaci_odkazy WHERE otisk_tokenu = ?")
+      .bind(await otisk(token)).first();
+  } catch {
+    return potvrzeniPrihlaseni(token);
+  }
+  const jazyk = odkaz && odkaz.jazyk === "en" ? "en" : "cs";
+  if (!odkaz || Number(odkaz.pouzito) || !(Number(odkaz.expirace) > ted())) return neplatnyOdkaz(jazyk);
+  const email = String(odkaz.email || "").trim().toLowerCase();
+  const prihlasen = data && data.uzivatel ? String(data.uzivatel.email || "").trim().toLowerCase() : "";
+  return potvrzeniPrihlaseni(token, {
+    email,
+    jiny: prihlasen && prihlasen !== email ? prihlasen : "",
+    jazyk,
+  });
+}
+
 // The mailbox of the account a login link is about to create, or null (an
 // existing account, a used or unknown link).
 async function emailNovehoUctu(context, token) {
@@ -748,10 +792,36 @@ function staraAdresa(env, url) {
   return host.endsWith(".pages.dev") && host.split(".").length > 3;
 }
 
+// One spelling per API path (audit 12. 12. 2026, A-01). Every guard below
+// compares the path exactly ("/api/prihlaseni"), and so do the modules'
+// middlewares and some handlers. Pages Functions routes more spellings to
+// the same handler: its router matches with an optional trailing slash and
+// without regard to letter case (path-to-regexp, as wrangler bundles it for
+// production too), so "/api/prihlaseni/" or "/api/Prihlaseni" reached the
+// handler past every limit, the demo account's order ban and the report
+// caps. Normalising the path here would not reach the comparisons in other
+// files; refusing every other spelling keeps all of them true at once. The
+// rule is Pneusklad's own (its functions/_middleware.js nekanonickaCesta,
+// which runs before this file and refuses the same set), so the two never
+// disagree. No page calls such a path: the template's and the modules'
+// pages use exact lowercase paths, and dynamic segments are numeric ids.
+// Percent-encoding is refused whole — "%2F" would be a slash the router
+// does not see, "%70" another spelling of a letter, and a non-ASCII path
+// (always encoded by the URL parser) is no API path of ours. "." and ".."
+// segments the URL parser already resolved; a "\" it turned into "/".
+export function nekanonickaCesta(cesta) {
+  if (!/^\/api(?:[/\\%]|$)/i.test(cesta)) return false;
+  return !cesta.startsWith("/api/") || cesta !== cesta.toLowerCase()
+    || /\/\/|\/$|%|\\|\/\.\.?(?:\/|$)/.test(cesta);
+}
+
 async function obsluz(context) {
   const { request, env } = context;
   const url = new URL(request.url);
   const cesta = url.pathname;
+  if (nekanonickaCesta(cesta)) {
+    return odpovedJson({ chyba: "Neznámá adresa.", kod: "neznama_adresa" }, 404);
+  }
   if (staraAdresa(env, url)) {
     return odpovedJson({ chyba: "Tahle adresa aplikace už neplatí.", kod: "stara_adresa" }, 404);
   }
@@ -772,11 +842,18 @@ async function obsluz(context) {
 
   // A product whose handler still logs in on GET (built before the
   // confirmation page): GET shows the page, the page's POST goes to that
-  // handler as the GET it understands.
+  // handler as the GET it understands. And every product whose page is
+  // this template's plain one (ZNACKA_POTVRZENI): the page that names the
+  // account instead (A-03, stranaPotvrzeni). A product with a page of its
+  // own (Pneusklad names the account itself) keeps it.
   const stareOvereni = cesta === "/api/overeni" && typeof overeniProduktu.onRequestPost !== "function";
-  if (stareOvereni && request.method === "GET") {
+  if (cesta === "/api/overeni" && request.method === "GET") {
     const token = url.searchParams.get("token") || "";
-    return /^[0-9a-f]{64}$/.test(token) ? potvrzeniPrihlaseni(token) : context.next();
+    if (/^[0-9a-f]{64}$/.test(token)) {
+      const produktu = stareOvereni ? null : await context.next();
+      return !produktu || produktu.headers.has(ZNACKA_POTVRZENI) ? stranaPotvrzeni(context, token) : produktu;
+    }
+    if (stareOvereni) return context.next();
   }
   let tokenOvereni = null;
   let predat = null;
@@ -826,7 +903,8 @@ async function obsluz(context) {
       // Before migration 0950: the account stays Czech, as before.
     }
   }
-  if (request.method === "POST" && (cesta === "/api/prihlaseni" || cesta === "/api/objednavka")) {
+  if (request.method === "POST" && (cesta === "/api/prihlaseni" || cesta === "/api/objednavka"
+      || cesta === "/api/odstoupeni")) {
     try {
       context.data.produkt = (await nactiNazev(context)) || undefined;
     } catch {

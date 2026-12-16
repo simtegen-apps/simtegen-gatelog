@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="application-name" content="Gatelog">
+  <meta name="simtegen-verze" content="1.0">
+  <meta name="simtegen-jazyky" content="cs en">
+  <meta name="robots" content="noindex">
+  <title>Gatelog — kontakt a nahlášení obsahu</title>
+  <link rel="stylesheet" href="styl.css">
+  <link rel="stylesheet" href="produkt.css">
+</head>
+<body>
+  <script src="simtegen.js"></script>
+  <script src="texty.js"></script>
+  <header class="hlavicka">
+    <h1>Gatelog</h1>
+    <button type="button" class="nahlasit-chybu jen-telefon" aria-label="Nahlásit chybu" data-t-aria-label="nahlasit">
+      <svg aria-hidden="true"><use href="ikony.svg#nahlasit-chybu"/></svg>
+    </button>
+  </header>
+  <main class="obsah">
+    <!-- Kontaktní místo a oznámení nezákonného obsahu. Nic se neukládá ani
+         neposílá serverem: oznámení složí e-mail oznamovatele na kontaktní adresu. -->
+    <section id="obrazovka-kontakt" class="obrazovka aktivni">
+      <h2 data-t="kontakt.titulek">Kontakt a nahlášení obsahu</h2>
+      <div class="mrizka">
+        <div class="sloupec s4">
+          <div class="sekce-titulek"><span data-t="kontakt.kontakt">Kontakt</span></div>
+          <ul class="seznam">
+            <li class="radek">
+              <span class="hlavni"><strong data-t="kontakt.email">E-mail</strong>
+                <span class="kostra" id="kontakt-nacitani"></span>
+                <a id="kontakt-email" href="#" hidden></a></span>
+            </li>
+            <li class="radek">
+              <span class="hlavni"><strong data-t="kontakt.jazyky">Jazyky komunikace</strong>
+                <span data-t="kontakt.jazyky_seznam">čeština, angličtina</span></span>
+            </li>
+          </ul>
+          <div id="kontakt-chyba" class="sloupec" hidden>
+            <div class="hlaska chyba" role="alert" data-t="kontakt.chyba_nacteni">Kontaktní e-mail se nepodařilo načíst. Zkontrolujte připojení a zkuste znovu.</div>
+            <button type="button" class="tlacitko vedlejsi" id="kontakt-znovu" data-t="kontakt.znovu">Zkusit znovu</button>
+          </div>
+        </div>
+
+        <div class="sloupec s8">
+          <div class="sekce-titulek"><span data-t="kontakt.nahlasit">Nahlásit nezákonný obsah</span></div>
+          <form id="kontakt-form" data-formular class="sloupec">
+            <div class="pole">
+              <label for="kontakt-zaznam" data-t="kontakt.zaznam">Odkaz nebo ID záznamu</label>
+              <input id="kontakt-zaznam" name="zaznam" type="text" required maxlength="300">
+            </div>
+            <div class="pole">
+              <label for="kontakt-duvod" data-t="kontakt.duvod">Zdůvodnění</label>
+              <textarea id="kontakt-duvod" name="duvod" rows="5" required minlength="20" maxlength="1500"></textarea>
+            </div>
+            <div class="pole">
+              <label for="kontakt-jmeno" data-t="kontakt.jmeno">Jméno</label>
+              <input id="kontakt-jmeno" name="jmeno" type="text" required maxlength="120" autocomplete="name">
+            </div>
+            <div class="pole">
+              <label for="kontakt-adresa" data-t="kontakt.adresa">E-mail</label>
+              <input id="kontakt-adresa" name="email" type="email" required maxlength="254" autocomplete="email">
+            </div>
+            <label class="volba"><input type="checkbox" name="prohlaseni" required>
+              <span data-t="kontakt.prohlaseni">Prohlašuji v dobré víře, že údaje v oznámení jsou přesné a úplné.</span></label>
+            <button type="submit" class="tlacitko" id="kontakt-odeslat" disabled data-t="kontakt.odeslat">Odeslat oznámení</button>
+          </form>
+
+          <div id="kontakt-hotovo" class="sloupec" hidden>
+            <div class="hlaska uspech" role="status" data-t="kontakt.pripraveno">Oznámení je připravené ve vašem e-mailu. Odešlete ho; přijetí potvrdíme odpovědí.</div>
+            <ul class="seznam" id="kontakt-shrnuti" style="overflow-wrap: anywhere"></ul>
+            <div class="radka">
+              <button type="button" class="tlacitko vedlejsi" id="kontakt-kopirovat" data-t="kontakt.kopirovat">Zkopírovat oznámení</button>
+              <button type="button" class="tlacitko vedlejsi" id="kontakt-nove" data-t="kontakt.nove">Nové oznámení</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="paticka">
+    <a href="zasady.html" data-t="paticka.zasady">Zásady zpracování údajů</a>
+    <button type="button" class="nahlasit-chybu odkaz" data-t="nahlasit">Nahlásit chybu</button>
+  </footer>
+  <script src="kontakt.js" defer></script>
+</body>
+</html>
