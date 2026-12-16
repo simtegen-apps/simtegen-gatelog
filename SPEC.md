@@ -134,4 +134,10 @@ rozhodnutí firmy nebo majitele.** Konkrétně:
 - K bodu 4 (šablona, `vykresli_zasady.py`, čl. 4 CZ/EN): „u placeného předplatného do 14 dnů
   ode dne jeho objednání (uzavření smlouvy za úplatu)“. Kód už to tak dělá.
 
+**Vráceno potřetí beze změny (16. 12. 2026) — eskalace na firmu a majitele.** Stav souborů je
+stejný jako výše (manifest `sg-koncept:servis`, `pravni_vydani.zasady.od` 2027-01-22, čl. 4
+podmínek „ode dne jejího uzavření“). Stavba výhrady opravit nemůže, aniž by porušila podnět
+(zásady, platby a odstoupení beze změny) nebo pravidla šablony (`pravni_vydani` a generované
+právní texty needitovat, `odstoupeni.js` neupravovat). Další vrácení téže práce stavbě nic nezmění.
+
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._

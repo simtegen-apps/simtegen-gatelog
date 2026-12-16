@@ -4,7 +4,7 @@
       "dokument": "zasady",
       "verze": "2.6",
       "drive": "2.1",
-      "od": "2027-01-22",
+      "od": "2027-01-23",
       "stranka": "zasady.html",
       "predchozi": "zasady-2.1.html",
       "zmena": {
@@ -18,10 +18,10 @@
       "dokument": "podminky",
       "verze": "2.6",
       "drive": "2.1",
-      "od": "2026-12-15",
+      "od": "2026-12-16",
       "stranka": "podminky.html",
       "predchozi": "podminky-2.1.html",
-      "oznamit_do": "2027-01-22",
+      "oznamit_do": "2027-01-23",
       "zmena": {
         "cs": "Nově tlačítko „Odstoupit od smlouvy“ v aplikaci (platí hned), potvrdíme e-mailem. Právo odstoupit zaniká až úplným poskytnutím služby; začala-li na vaši žádost ve lhůtě, platíte poměrnou část.",
         "en": "New: a “Withdraw from contract here” button in the app, usable now, confirmed by e-mail. The right of withdrawal ends once the service is fully provided; if started at your request, you pay pro rata."
