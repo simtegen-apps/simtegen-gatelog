@@ -116,6 +116,11 @@ a nové klepnutí smazání dokončí. Soubory šablony, manifest, zásady, migr
    účtu (stovky servisů) může ve stejném runtime limit překročit sám. Dřív by selhala celá dávka,
    takže oprava nic nezhoršuje. Trvalé řešení patří do `smazat.js` šablony: mazat po tabulkách
    nebo po menších dávkách.
+6. **Kolize jména s modulem Play (pro firmu).** Při kontrole ležel na místě produktového
+   `functions/api/ucet/_middleware.js` middleware modulu Play šablony (import
+   `../../../play_nakupy.js`, který Gatelog nemá), takže bundler API nepřeložil. Opravné kolo
+   vrátilo produktový middleware výše. Obnova šablony nesmí tento soubor kopírovat do produktu
+   bez Play modulu (`play:false`), jinak se smazání účtu znovu rozbije.
 
 Otevřené výhrady právníka z předchozí stavby (odstoupení, `pravni_vydani`, čl. 4 podmínek) leží
 u firmy a majitele. Tato stavba se jich netýká.
