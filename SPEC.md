@@ -119,8 +119,11 @@ a nové klepnutí smazání dokončí. Soubory šablony, manifest, zásady, migr
 6. **Kolize jména s modulem Play (pro firmu).** Při kontrole ležel na místě produktového
    `functions/api/ucet/_middleware.js` middleware modulu Play šablony (import
    `../../../play_nakupy.js`, který Gatelog nemá), takže bundler API nepřeložil. Opravné kolo
-   vrátilo produktový middleware výše. Obnova šablony nesmí tento soubor kopírovat do produktu
-   bez Play modulu (`play:false`), jinak se smazání účtu znovu rozbije.
+   vrátilo produktový middleware výše. **Stalo se to dvakrát** (i v CI běhu 50008838233 po
+   prvním opravném kole). Opravné kolo ho znovu vrátilo. Obnova šablony nesmí tento soubor
+   kopírovat do produktu bez Play modulu (`play:false`, `play_nakupy.js` v produktu není),
+   jinak se API nepřeloží a smazání účtu se znovu rozbije. Je to chyba obnovy šablony (stavitel
+   `_PLAY_PREDPLATNE`) a patří firmě.
 
 Otevřené výhrady právníka z předchozí stavby (odstoupení, `pravni_vydani`, čl. 4 podmínek) leží
 u firmy a majitele. Tato stavba se jich netýká.
