@@ -388,6 +388,57 @@
       ]
     },
     {
+      "nazev": "Servisák B má firmu, klienta s e-mailem, vrata, servis, odeslanou připomínku a hlášení — účet s daty ve všech tabulkách produktu (smaže ho další scénář)",
+      "kroky": [
+        {
+          "jako": "B",
+          "pozadavek": "PUT /api/firma",
+          "telo": {"nazev": "UAT-firma-B", "telefon": "+420 600 888 000"},
+          "ocekavam": 200
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-BR", "email": "uat-smazani-b@example.cz"}, "oznaceni": "UAT-vrata-BR"},
+          "ocekavam": 200,
+          "uloz": {"vrata": "id"}
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-400d", "technik": "UAT-technik-BR", "body": {}},
+          "ocekavam": 200
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/pripominky",
+          "telo": {"vrata_ids": ["{vrata}"]},
+          "ocekavam": 200,
+          "obsahuje": ["\"odeslano\":1"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/hlaseni",
+          "telo": {
+            "text": "Chci smazat účet UAT-hlaseni-B",
+            "kontext": {
+              "verze": "1.0",
+              "obrazovka": "obrazovka-ucet",
+              "okno": "390×844",
+              "chyby": []
+            }
+          },
+          "ocekavam": 200
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/ucet/export",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-firma-B", "UAT-klient-BR", "UAT-vrata-BR", "UAT-technik-BR", "UAT-hlaseni-B"]
+        }
+      ]
+    },
+    {
       "nazev": "Servisák si stáhne data účtu a smaže účet — štítek jeho vrat pak nevede nikam",
       "kroky": [
         {

@@ -337,6 +337,7 @@ SimteGen.slovnik({
     "chyba.limit_zkusebni": "Ve zkušebním období odejde nejvýš 10 připomínek denně. Další pošlete zítra.",
     "chyba.limit_produktu": "Odesílání připomínek je dnes vytížené. Zkuste to prosím zítra.",
     "chyba.odkaz_neplatny": "Odkaz pro odhlášení není platný.",
+    "chyba.smazani_selhalo": "Smazání účtu se nedokončilo. Zkuste to prosím znovu.",
 
     "odhlaseni.titulek": "Odhlásit připomínky servisu",
     "odhlaseni.veta": "Na tuto adresu už nepřijde žádná připomínka servisu odeslaná přes Gatelog.",
@@ -682,6 +683,7 @@ SimteGen.slovnik({
     "chyba.limit_zkusebni": "During the trial, at most 10 reminders go out a day. Send the rest tomorrow.",
     "chyba.limit_produktu": "Reminder sending is at capacity today. Please try again tomorrow.",
     "chyba.odkaz_neplatny": "This unsubscribe link is not valid.",
+    "chyba.smazani_selhalo": "Deleting the account did not finish. Please try again.",
 
     "odhlaseni.titulek": "Unsubscribe from service reminders",
     "odhlaseni.veta": "This address will get no more service reminders sent through Gatelog.",

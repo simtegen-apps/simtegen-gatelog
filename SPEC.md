@@ -69,4 +69,55 @@ Dodržet hranici zadání: opravit jen nález „POST /api/ucet/smazat → 500 S
 - Servisák B — zapíše servis před 340 dny — v GET /api/terminy musí vidět vrata k připomenutí s vypočteným termínem (placená hodnota je i po opravě funkční).
 - Servisák B — si stáhne data a smaže účet — musí dostat 200 a štítek jeho vrat pak nevede nikam (stávající scénář zůstává zelený).
 
+## Jak je to postavené (build 29) — příčina, oprava a odchylky k potvrzení majitelem
+
+**Příčina (odvozená z kódu a schématu).** `functions/api/ucet/smazat.js` (šablona) maže všechny
+tabulky účtu v **jedné dávce**. Lokální D1 (workerd, ve kterém běží UAT) provádí dávku uvnitř
+savepointu a původní obsah každé změněné stránky drží v podžurnálu. Ten se po 64 KiB (asi
+16 stránek po 4 KiB) přelévá do dočasného souboru, který runtime neotevře, a odtud
+`SQLITE_CANTOPEN`. Smazání mění jednu stránku v každém stromu, ve kterém má účet řádky
+(tabulka i každý její index):
+
+| účet | stromy s řádky účtu | stránek |
+|---|---|---|
+| B (prošel) | klienti 2, vrata 4, servisy 2 + šablona (relace, uzivatele, zkusebni_doba…) ~6 | ~14 |
+| A (500) | navíc firma 2, pripominky_servisu 3, odhlasovaci_odkazy 4, hlaseni 2 | ~25 |
+
+Chyba tedy nastane u každého účtu, který má firmu, odeslanou připomínku a hlášení, tedy
+u běžného zákazníka, ne jen u výjimky. Na Windows ani na souběhu souborů to nezávisí (krok 1a).
+
+**Oprava: varianta 3b.** Nový `functions/api/ucet/_middleware.js` běží jen pro
+`POST /api/ucet/smazat` a přihlášení ověřuje sám (jinak 401). Tabulky PRODUKTU účtu
+(`pripominky_servisu`, `odhlasovaci_odkazy`, `servisy`, `vrata`, `klienti`, `firma`) smaže
+s `uzivatel_id` z přihlášení a pak předá řízení šablonovému `smazat.js`. Ten v dávce maže už jen
+tabulky šablony s několika stránkami. `odhlasene_adresy` zůstává (otisky bez účtu, odhlášení platí
+pro všechny firmy podle manifestu). Při chybě vrátí 503 `{kod: "smazani_selhalo"}`, účet zůstane
+a nové klepnutí smazání dokončí. Soubory šablony, manifest, zásady, migrace ani obrazovky se nemění.
+
+**Odchylky od plánu:**
+1. **Tabulky produktu se mažou po jednom příkazu, ne jednou dávkou s `defer_foreign_keys`.**
+   Dávka přes šest tabulek produktu mění sama asi 17 stránek a narazila by na stejný limit.
+   Cizí klíče mezi tabulkami produktu nejsou (migrace 0007), takže na pořadí nezáleží. Smazání tak
+   neproběhne v jedné transakci: když selže uprostřed, část dat produktu je pryč a účet zůstane.
+   To odpovídá vůli zákazníka a další klepnutí smazání dokončí. Hláška proto netvrdí, že data zůstala
+   beze změny: „Smazání účtu se nedokončilo. Zkuste to prosím znovu.“ / „Deleting the account did not
+   finish. Please try again.“
+2. **Klíč textu je `chyba.smazani_selhalo`**, ne `aplikace.chyba.…`. Aplikace hledá text chyby API
+   podle `chyba.<kod>` (`SimteGen.chyba`).
+3. **Regresní scénář plní účet B, ne A.** UAT má jen účty A a B a smazaný účet se znovu nepřihlásí.
+   A maže šablonový scénář na konci (beze změny). Před stávající scénář produktu, který maže B,
+   přibyl scénář, který B naplní firmou, klientem s e-mailem, vraty, servisem, odeslanou připomínkou
+   a hlášením. Stávající scénář ho pak smaže a ověří 200, 404 štítku a odhlášení. Bez middlewaru
+   by na 500 padal i on. Bez `"oprava"`: nejde o nahlášenou chybu.
+4. **Kroky 1, 2 a 6 plánu (opakovaný běh UAT, dotazy nad D1 přes wrangler) stavitel nespustil**,
+   protože příkazový řádek nemá. Příčinu potvrdí běh `uat_kontrola.py` ve firmě. Kdyby scénář
+   padal dál, příčina je jinde (prostředí nebo šablona) a nález se vrací firmě podle 1a/3c.
+5. **Riziko pro velké účty, doporučení šabloně.** Jeden `DELETE` přes tabulku s velmi mnoha řádky
+   účtu (stovky servisů) může ve stejném runtime limit překročit sám. Dřív by selhala celá dávka,
+   takže oprava nic nezhoršuje. Trvalé řešení patří do `smazat.js` šablony: mazat po tabulkách
+   nebo po menších dávkách.
+
+Otevřené výhrady právníka z předchozí stavby (odstoupení, `pravni_vydani`, čl. 4 podmínek) leží
+u firmy a majitele. Tato stavba se jich netýká.
+
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
