@@ -152,7 +152,10 @@ pustí v platnost hned s odstoupením. Oprava ale leží mimo kód produktu:
 - Volba u podmínek (jen nákupy po zveřejnění, nebo 30 dní od oznámení) patří podle právníka majiteli
   nebo advokátovi.
 
-**Stav po druhém vrácení (beze změny v kódu, záměrně):** výhrady přišly podruhé ve stejném znění.
+**Stav po třetím vrácení (18. 12. 2026, beze změny v kódu, záměrně):** výhrady přišly potřetí
+ve stejném znění a generátor ani razítko se zase nezměnily. Smyčka staviteli nepomůže. Potřebuje
+rozhodnutí majitele nebo advokáta k návrhu níže a jeho vložení do šablony (SimteGen).
+Stav po druhém vrácení: výhrady přišly podruhé ve stejném znění.
 Generátor ani razítko se mezitím nezměnily (`vykresli_zasady.py` stále nemá část `play` a v `_BEZ_LHUTY`
 jsou jen zásady 2.6 a podmínky 2.5). Produkt má jedinou páku: entitu `play_nakupy` v manifestu.
 Kdyby ji stavitel odebral, zmizí text o Google Play ze zásad i podmínek. Kód modulu by ale nákupy
