@@ -394,6 +394,9 @@ schválení — stavitel ho needituje a ceny v jiných měnách nikdy nepočít�
   neukládá). **Přepínač měny se nekreslí** — zákazník měnu nevolí, stejně jako
   v obchodě. Kreslí-li produkt ceny sám, vezme je ze `SimteGen.cenik()`.
 - Položka, která v dané měně cenu nemá, se ukáže v Kč — nikdy přepočtená.
+- Produkt s pomocníkem AI ukazuje u ceny i jeho limit (slibují ho podmínky):
+  `<p class="popisek" data-ai-limit hidden></p>` pod cenou, větu i čísla
+  doplní `simtegen.js` z ceníku. Sám ji nepiš.
 - Platba v aplikaci z Google Play ukazuje cenu, kterou vrátí Google (`play.js`).
 
 Volbu jazyka si prohlížeč pamatuje (`sg-volba`), jen když ji zákazník

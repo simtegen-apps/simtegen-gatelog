@@ -1,3 +1,4 @@
+import "../../../zamek.js";
 // /api/klienti — the service firm's clients (an SVJ, a company, a household).
 //
 // GET  → {klienti: [{id, nazev, email, telefon, posilat_pripominky, jazyk, poznamka, vrat}]}

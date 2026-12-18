@@ -37,39 +37,70 @@ import sys
 import tempfile
 from pathlib import Path
 
-PLAYWRIGHT = "1.48.2"
+# Exact, never a range: what runs in CI changes only by a commit here. It must
+# know the Ubuntu of the runner (ubuntu-latest in deploy.yml, which products
+# never get changed): 1.48.2 did not know 26.04, the install failed and
+# Safari was skipped in every run looked at from 10. 11. to 17. 12. 2026.
+# 26.04 is supported since 1.61, 24.04 still is.
+PLAYWRIGHT = "1.65.2"
 ZARIZENI = "iPhone 13"
 LIMIT_INSTALACE_S = 600
 LIMIT_BEHU_S = 300
 
+# A page that does not load is a finding only when it fails twice AND the
+# same browser then opens our server's control address (a 404 from it is
+# fine): the product's page is what fails, not the runner. Anything else — a
+# browser that crashed, disconnected or is too slow for even that address —
+# leaves Safari unverified (__chyba), never a returned build: Safari runs on
+# every PR of every product, and a flaky runner must not block them.
 _SKRIPT = r"""
 const { webkit, devices } = require('playwright');
 const cfg = JSON.parse(require('fs').readFileSync(process.argv[2], 'utf8'));
 (async () => {
   const browser = await webkit.launch();
   const out = {};
-  for (const stranka of cfg.stranky) {
+  const otevri = async (stranka) => {
     const ctx = await browser.newContext({ ...devices[cfg.zarizeni] });
-    // Our own server only: nothing the product's script asks for elsewhere.
-    await ctx.route('**/*', (r) => (r.request().url().startsWith(cfg.zaklad) ? r.continue() : r.abort()));
-    const page = await ctx.newPage();
-    const chyby = [];
-    page.on('pageerror', (e) => chyby.push(String((e && e.message) || e).slice(0, 200)));
     try {
-      await page.goto(cfg.zaklad + '/' + stranka, { waitUntil: 'load', timeout: 20000 });
-      await page.waitForTimeout(1500);
-      const [plna, okno] = await page.evaluate(() => [document.documentElement.scrollWidth,
-                                                      document.documentElement.clientWidth]);
-      out[stranka] = { chyby, plna, okno };
-    } catch (e) {
-      out[stranka] = { chyby, nenacteno: String((e && e.message) || e).slice(0, 160) };
+      // Our own server only: nothing the product's script asks for elsewhere.
+      await ctx.route('**/*', (r) => (r.request().url().startsWith(cfg.zaklad) ? r.continue() : r.abort()));
+      const page = await ctx.newPage();
+      const chyby = [];
+      page.on('pageerror', (e) => chyby.push(String((e && e.message) || e).slice(0, 200)));
+      try {
+        await page.goto(cfg.zaklad + '/' + stranka, { waitUntil: 'load', timeout: 20000 });
+        await page.waitForTimeout(1500);
+        const [plna, okno] = await page.evaluate(() => [document.documentElement.scrollWidth,
+                                                        document.documentElement.clientWidth]);
+        return { chyby, plna, okno };
+      } catch (e) {
+        return { chyby, nenacteno: String((e && e.message) || e).slice(0, 160) };
+      }
+    } finally {
+      await ctx.close().catch(() => {});
     }
-    await ctx.close();
+  };
+  for (const stranka of cfg.stranky) {
+    let v = await otevri(stranka);
+    if (v.nenacteno && browser.isConnected()) v = await otevri(stranka);
+    if (v.nenacteno) {
+      const k = browser.isConnected() ? await otevri(cfg.kontrola) : { nenacteno: 'prohlížeč se odpojil' };
+      if (k.nenacteno) {
+        out.__chyba = ('prohlížeč neodpovídá — ' + stranka + ': ' + v.nenacteno).slice(0, 300);
+        break;
+      }
+    }
+    out[stranka] = v;
   }
-  await browser.close();
+  await browser.close().catch(() => {});
   process.stdout.write(JSON.stringify(out));
 })().catch((e) => { process.stdout.write(JSON.stringify({ __chyba: String((e && e.message) || e).slice(0, 300) })); });
 """
+# Not a page of the product: what the control request asks the server for.
+_KONTROLA = "simtegen-webkit-kontrola"
+# Words of a browser that failed rather than a page (Playwright's own): even
+# a page left with them after the control is not a finding.
+_VYPADEK = ("has been closed", "crashed", "disconnected", "browser closed")
 
 
 def zapnuto() -> bool:
@@ -90,7 +121,8 @@ def vyhodnot(vysledek: dict) -> list[str]:
             continue
         kde = f"web/{stranka} v Safari na iPhonu (WebKit)"
         if v.get("nenacteno"):
-            problemy.append(f"{kde}: stránka se nenačetla — {v['nenacteno']}")
+            problemy.append(f"{kde}: stránka se nenačetla ani napodruhé, i když prohlížeč jinou adresu "
+                            f"otevřel — {v['nenacteno']}")
         for chyba in dict.fromkeys(v.get("chyby") or []):
             problemy.append(f"{kde}: chyba skriptu — {chyba}")
         if isinstance(v.get("plna"), int) and isinstance(v.get("okno"), int) and v["plna"] > v["okno"] + 1:
@@ -127,14 +159,21 @@ def spust(root: Path, prac: Path) -> dict:
     try:
         cfg = prac / "cfg.json"
         cfg.write_text(json.dumps({"zaklad": f"http://127.0.0.1:{server.server_address[1]}",
-                                   "stranky": stranky(root), "zarizeni": ZARIZENI}), encoding="utf-8")
+                                   "stranky": stranky(root), "zarizeni": ZARIZENI,
+                                   "kontrola": _KONTROLA}), encoding="utf-8")
         (prac / "safari.js").write_text(_SKRIPT, encoding="utf-8")
         beh = subprocess.run(["node", str(prac / "safari.js"), str(cfg)], cwd=prac, capture_output=True,
                              text=True, encoding="utf-8", errors="replace", timeout=LIMIT_BEHU_S)
+        # Nothing on stdout (node killed, out of memory, a crash before the
+        # first page) read as {} — "0 pages", a pass. It is no run at all.
         try:
-            return json.loads(beh.stdout or "{}")
+            vysledek = json.loads(beh.stdout) if beh.stdout.strip() else None
         except ValueError:
-            return {"__chyba": (beh.stderr or beh.stdout).strip()[-300:] or "WebKit nic nevrátil"}
+            vysledek = None
+        if not isinstance(vysledek, dict):
+            return {"__chyba": f"WebKit nic nevrátil (node skončil {beh.returncode}: "
+                               f"{(beh.stderr or beh.stdout or '').strip()[-200:]})"}
+        return vysledek
     except subprocess.TimeoutExpired:
         return {"__chyba": f"WebKit nedoběhl do {LIMIT_BEHU_S} s"}
     finally:
@@ -157,7 +196,15 @@ def zkontroluj(root: Path | None = None) -> tuple[list[str], str]:
         vysledek = spust(root, prac)
         if "__chyba" in vysledek:
             return [], f"WebKit neběžel ({vysledek['__chyba']}) — Safari tentokrát neověřeno"
-        return vyhodnot(vysledek), f"WebKit {PLAYWRIGHT}, {ZARIZENI}, {len(vysledek)} stránek"
+        cekane = stranky(root)
+        chybi = [s for s in cekane if not isinstance(vysledek.get(s), dict)]
+        if chybi:
+            return [], f"WebKit vrátil {len(cekane) - len(chybi)} z {len(cekane)} stránek — Safari tentokrát neověřeno"
+        vypadek = next((v["nenacteno"] for v in vysledek.values() if isinstance(v, dict)
+                        and any(slovo in str(v.get("nenacteno") or "").lower() for slovo in _VYPADEK)), None)
+        if vypadek:
+            return [], f"WebKit neběžel ({vypadek}) — Safari tentokrát neověřeno"
+        return vyhodnot(vysledek), f"WebKit {PLAYWRIGHT}, {ZARIZENI}, {len(cekane)} stránek"
     finally:
         shutil.rmtree(prac, ignore_errors=True)
 

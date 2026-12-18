@@ -1,3 +1,4 @@
+import "../../../../zamek.js";
 // POST /api/klienti/:id/obnovit — take back a deleted client and the gates
 // that went with them (the same deletion timestamp), within 30 days.
 

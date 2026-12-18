@@ -1,3 +1,5 @@
+import "../../zamek.js";
+import { databazeSablony, tedSablony, uzivatelSablony } from "../../d1_hranice.js";
 // simtegen-zdroje — ze šablony, NEUPRAVOVAT V PRODUKTU (stavba ho obnoví).
 //
 // Where a customer came from, without touching the product's own code and
@@ -98,7 +100,7 @@
 // — and to /api/odstoupeni, whose acknowledgement of a withdrawal (migration
 // 0980, § 1830a obč. zák.) is a mail of the product like the order's.
 
-import { RELACE_COOKIE, cookieHlavicka, ted } from "../../spolecne.js";
+import { RELACE_COOKIE, cookieHlavicka } from "../../spolecne.js";
 import {
   adresaKlienta, adresaProPocitani, brzdaHlaseni, jazykZadosti, jazykyZeStranky, neplatnyOdkaz, otiskSchranky,
   potvrzeniPrihlaseni, tokenZPotvrzeni, vLimitu, vyvoj, zapisStropSchranek, ZNACKA_POTVRZENI,
@@ -138,12 +140,12 @@ async function otisk(token) {
 
 async function odkazPredOverenim(context, token) {
   if (!/^[0-9a-f]{64}$/.test(token)) return null;
-  const odkaz = await context.env.DB.prepare(
+  const odkaz = await databazeSablony(context.env).prepare(
     "SELECT email, zdroj, kampan FROM prihlasovaci_odkazy WHERE otisk_tokenu = ? AND pouzito = 0"
   ).bind(await otisk(token)).first();
   if (!odkaz || !odkaz.zdroj) return null;
   // First touch: an account that already exists keeps what it has.
-  const ucet = await context.env.DB.prepare("SELECT 1 FROM uzivatele WHERE email = ?").bind(odkaz.email).first();
+  const ucet = await databazeSablony(context.env).prepare("SELECT 1 FROM uzivatele WHERE email = ?").bind(odkaz.email).first();
   return ucet ? null : odkaz;
 }
 
@@ -153,7 +155,7 @@ async function zapis(context, kopie, odkaz, odpoved) {
   if (kopie && url.pathname === "/api/navsteva" && odpoved.ok) {
     const z = zdrojZ(request.headers.get("Referer"));
     if (!z) return;
-    await env.DB.prepare(
+    await databazeSablony(env).prepare(
       "INSERT INTO zdroje_navstev (den, zdroj, kampan, pocet) VALUES (?, ?, ?, 1) " +
       "ON CONFLICT(den, zdroj, kampan) DO UPDATE SET pocet = pocet + 1"
     ).bind(new Date().toISOString().slice(0, 10), z.zdroj, z.kampan).run();
@@ -161,14 +163,14 @@ async function zapis(context, kopie, odkaz, odpoved) {
     const z = zdrojZ(request.headers.get("Referer"));
     if (!z) return;
     const email = String((await kopie.json()).email || "").trim().toLowerCase();
-    await env.DB.prepare(
+    await databazeSablony(env).prepare(
       "UPDATE prihlasovaci_odkazy SET zdroj = ?, kampan = ? " +
       "WHERE id = (SELECT MAX(id) FROM prihlasovaci_odkazy WHERE email = ?)"
     ).bind(z.zdroj, z.kampan, email).run();
   } else if (odkaz && odpoved.status === 303) {
     // The account this very link has just created (it did not exist a
     // moment ago — odkazPredOverenim checked).
-    await env.DB.prepare(
+    await databazeSablony(env).prepare(
       "UPDATE uzivatele SET zdroj = ?, kampan = ? WHERE email = ? AND zdroj IS NULL"
     ).bind(odkaz.zdroj, odkaz.kampan, odkaz.email).run();
   }
@@ -227,7 +229,7 @@ async function nactiBarvu(context) {
 // customer's problem when it fails (before migration 0950 it always does).
 async function jazykOdkazu(context, token) {
   if (!/^[0-9a-f]{64}$/.test(token)) return null;
-  return context.env.DB.prepare(
+  return databazeSablony(context.env).prepare(
     "SELECT email, jazyk FROM prihlasovaci_odkazy WHERE otisk_tokenu = ? AND pouzito = 0"
   ).bind(await otisk(token)).first();
 }
@@ -235,11 +237,11 @@ async function jazykOdkazu(context, token) {
 async function zapisJazyk(context, email, odkaz, odpoved) {
   const { env, data } = context;
   if (email && data.jazyk && odpoved.ok) {
-    await env.DB.prepare(
+    await databazeSablony(env).prepare(
       "UPDATE prihlasovaci_odkazy SET jazyk = ? WHERE id = (SELECT MAX(id) FROM prihlasovaci_odkazy WHERE email = ?)"
     ).bind(data.jazyk, email).run();
   } else if (odkaz && odkaz.jazyk && odpoved.status === 303) {
-    await env.DB.prepare(
+    await databazeSablony(env).prepare(
       "UPDATE uzivatele SET jazyk = ? WHERE email = ? AND jazyk IS NULL"
     ).bind(odkaz.jazyk, odkaz.email).run();
   }
@@ -254,21 +256,22 @@ async function zapisZkusebni(context) {
   const konec = Math.floor(Number(p.zkusebni_do || p.plati_do));
   if (!Number.isFinite(konec) || konec <= 0) return;
   // Written only when it changed: one cheap no-op on every other /api/ja.
-  await env.DB.prepare(
+  await databazeSablony(env).prepare(
     "INSERT INTO zkusebni_doba (uzivatel_id, konec, zapsano) VALUES (?, ?, unixepoch()) " +
     "ON CONFLICT(uzivatel_id) DO UPDATE SET konec = excluded.konec, zapsano = excluded.zapsano " +
     "WHERE zkusebni_doba.konec != excluded.konec"
-  ).bind(data.uzivatel.id, konec).run();
+  ).bind(uzivatelSablony(context).id, konec).run();
 }
 
 async function stavUkazky(context) {
-  const { env, data, request } = context;
-  const radek = await env.DB.prepare(
+  const { env, request } = context;
+  const uzivatel = uzivatelSablony(context);
+  const radek = await databazeSablony(env).prepare(
     "SELECT po, nahrano FROM ukazkova_data WHERE uzivatel_id = ?"
-  ).bind(data.uzivatel.id).first();
+  ).bind(uzivatel.id).first();
   if (radek) {
-    if (!radek.po && Number(radek.nahrano) < ted() - UZAVRIT_PO) {
-      await uzavriNedokoncenou(env, data.uzivatel.id);
+    if (!radek.po && Number(radek.nahrano) < tedSablony() - UZAVRIT_PO) {
+      await uzavriNedokoncenou(env, uzivatel.id);
     }
     return "nahrana";
   }
@@ -281,7 +284,10 @@ async function stavUkazky(context) {
 
 async function sJa(context, odpoved) {
   const { data } = context;
-  if (!data.uzivatel || String(data.uzivatel.email || "").endsWith(UKAZKOVY_UCET)) return odpoved;
+  // The account the template acts for — never data.uzivatel, which the
+  // product's middleware sets (d1_hranice.js uzivatelSablony).
+  const uzivatel = uzivatelSablony(context);
+  if (!uzivatel || String(uzivatel.email || "").endsWith(UKAZKOVY_UCET)) return odpoved;
   try {
     await zapisZkusebni(context);
   } catch {
@@ -298,8 +304,8 @@ async function sJa(context, odpoved) {
   let jazyk = null;
   try {
     if ((await nactiJazyky(context)).length > 1) {
-      const radek = await context.env.DB.prepare("SELECT jazyk FROM uzivatele WHERE id = ?")
-        .bind(data.uzivatel.id).first();
+      const radek = await databazeSablony(context.env).prepare("SELECT jazyk FROM uzivatele WHERE id = ?")
+        .bind(uzivatel.id).first();
       jazyk = radek ? String(radek.jazyk || "") : null;
     }
   } catch {
@@ -311,9 +317,9 @@ async function sJa(context, odpoved) {
   try {
     const znacka = znackaOdchodu(data.predplatne);
     if (znacka) {
-      const odpovezeno = await context.env.DB.prepare(
+      const odpovezeno = await databazeSablony(context.env).prepare(
         "SELECT 1 AS x FROM upominky WHERE uzivatel_id = ? AND druh = ?"
-      ).bind(data.uzivatel.id, znacka).first();
+      ).bind(uzivatel.id, znacka).first();
       if (!odpovezeno) odchod = "otazka";
     }
   } catch {
@@ -361,7 +367,8 @@ function jmenoRelace(request, env) {
 }
 
 async function relaceVOdpovedi(context, odpoved) {
-  const { request, env, data } = context;
+  const { request, env } = context;
+  const uzivatel = uzivatelSablony(context);
   const nazev = jmenoRelace(request, env);
   const novy = ctiCookie(request, nazev);
   const stary = nazev !== STARA_RELACE ? ctiCookie(request, STARA_RELACE) : null;
@@ -375,22 +382,22 @@ async function relaceVOdpovedi(context, odpoved) {
   // never taken over (the move to the new name has ended).
   if (stary) pridej(SMAZAT_STAROU);
   // Logout, account deletion and a fresh login set their own cookie.
-  if (!data.uzivatel || odpoved.headers.has("Set-Cookie")) return vysledek;
+  if (!uzivatel || odpoved.headers.has("Set-Cookie")) return vysledek;
   const token = novy;
   if (!token) return vysledek;
   const otiskTokenu = await otisk(token);
-  const radek = await env.DB.prepare(
+  const radek = await databazeSablony(env).prepare(
     "SELECT expirace, vytvoreno FROM relace WHERE otisk_tokenu = ?"
   ).bind(otiskTokenu).first();
   const nyni = Math.floor(Date.now() / 1000);
   if (!radek || radek.expirace <= nyni) return vysledek;
   let expirace = Number(radek.expirace);
   // A demo account lives 24 hours by design: moved, never renewed.
-  const ukazka = String(data.uzivatel.email || "").endsWith(UKAZKOVY_UCET);
+  const ukazka = String(uzivatel.email || "").endsWith(UKAZKOVY_UCET);
   if (!ukazka && expirace - nyni <= (RELACE_DNI / 2) * DEN_S) {
     const nova = Math.min(nyni + RELACE_DNI * DEN_S, Number(radek.vytvoreno) + RELACE_NEJDELE_DNI * DEN_S);
     if (nova > expirace) {
-      await env.DB.prepare(
+      await databazeSablony(env).prepare(
         "UPDATE relace SET expirace = ? WHERE otisk_tokenu = ? AND expirace < ?"
       ).bind(nova, otiskTokenu, nova).run();
       expirace = nova;
@@ -471,7 +478,7 @@ async function brzdaPrihlaseni(context) {
   // a different one would tell which mailboxes have an account.
   let ucet = null;
   try {
-    ucet = await env.DB.prepare("SELECT 1 AS x FROM uzivatele WHERE email = ?").bind(email).first();
+    ucet = await databazeSablony(env).prepare("SELECT 1 AS x FROM uzivatele WHERE email = ?").bind(email).first();
   } catch {
     ucet = null; // counted as new: the cap then holds for everyone
   }
@@ -485,7 +492,7 @@ async function brzdaPrihlaseni(context) {
   try {
     // Expired links go when new ones are asked for (the policy promises 24
     // hours) — a product nobody logs into must not keep them forever.
-    await env.DB.prepare(
+    await databazeSablony(env).prepare(
       "DELETE FROM prihlasovaci_odkazy WHERE expirace < ? OR pouzito = 1"
     ).bind(Math.floor(Date.now() / 1000) - 23 * HODINA_S).run();
   } catch {
@@ -574,11 +581,11 @@ function objednavkaMimoCesko(request) {
 // build (functions/api/ucet/smazat.js keeps its own copy).
 async function beziPlay(env, uzivatelId) {
   try {
-    const radek = await env.DB.prepare(
+    const radek = await databazeSablony(env).prepare(
       "SELECT 1 AS x FROM play_nakupy WHERE uzivatel_id = ? AND (stav IN ('SUBSCRIPTION_STATE_ON_HOLD', " +
       "'SUBSCRIPTION_STATE_PAUSED', 'SUBSCRIPTION_STATE_PENDING') OR (plati_do > ? AND stav IN " +
       "('SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD'))) LIMIT 1"
-    ).bind(uzivatelId, ted()).first();
+    ).bind(uzivatelId, tedSablony()).first();
     return Boolean(radek);
   } catch {
     return false;
@@ -592,7 +599,7 @@ async function beziPlay(env, uzivatelId) {
 // firm would number and send an invoice to an address nobody reads. Here,
 // not in objednavka.js: that one is each product's own and old.
 async function objednavkaNelze(context) {
-  const uzivatel = context.data && context.data.uzivatel;
+  const uzivatel = uzivatelSablony(context);
   if (!uzivatel) return null; // the handler answers 401
   if (String(uzivatel.email || "").endsWith("@ukazka.invalid")) {
     return odpovedJson({ chyba: "V ukázce se nic neobjednává.", kod: "ukazka_neobjednava" }, 403);
@@ -603,6 +610,21 @@ async function objednavkaNelze(context) {
     }, 409);
   }
   return null;
+}
+
+// (The same function as in the template's functions/api/objednavka.js.)
+// Is this price-list item's price for one month? SimteGen says so in
+// `mesicu` (the months one payment covers). A list from before it: only
+// when every word is known to mean one fixed monthly price (meny._obdobi in
+// SimteGen) — "sezóna (6 měsíců)" and "za vozidlo a měsíc" hold the word
+// too, and their price times the months ordered is a wrong total.
+function mesicniPolozka(polozka) {
+  if (polozka.mesicu !== undefined) return polozka.mesicu === 1;
+  const j = String((polozka.jednotka && typeof polozka.jednotka === "object"
+    ? polozka.jednotka.cs : polozka.jednotka) || "")
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  const slovo = "(?:za|na|a|kc|czk|korun|predplatne(?:ho)?|pausal|kazdy|firemni|(?:1 )?firm[au])";
+  return !j || new RegExp("^[ /.,]*(?:" + slovo + "[ /.,]+)*(?:1[ -]?)?mes(?:ic(?:ne|ni)?)?(?:[ /.,]+" + slovo + ")*[ /.,]*$").test(j);
 }
 
 // The price of a web order is the approved list's (web/cenik.json): months
@@ -616,7 +638,7 @@ async function objednavkaNelze(context) {
 // every product and the handler does not.
 async function objednavkaCena(context) {
   const { request, env } = context;
-  if (!context.data || !context.data.uzivatel) return null; // the handler answers 401
+  if (!uzivatelSablony(context)) return null; // the handler answers 401
   let telo;
   try {
     telo = await request.clone().json();
@@ -641,50 +663,113 @@ async function objednavkaCena(context) {
     : (cenik.polozky.find((p) => p && p.id === "doporuceni") || cenik.polozky[0]);
   if (!polozka || !polozka.ceny) return null;
   const kc = Number(String(polozka.ceny.CZK ?? "").replace(",", "."));
-  const jednotka = String((polozka.jednotka && typeof polozka.jednotka === "object"
-    ? polozka.jednotka.cs : polozka.jednotka) || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  if (!Number.isInteger(kc) || kc <= 0 || /uzivatel|slot|zaznam|kredit|kus|polozk|rok|rocn/.test(jednotka)
-      || (jednotka && !jednotka.includes("mes"))) {
-    return null;
-  }
+  if (!Number.isInteger(kc) || kc <= 0 || !mesicniPolozka(polozka)) return null;
   if (Math.round(Number(zadana)) === kc * mesice) return null;
   return odpovedJson({ chyba: "Ceník se mezitím změnil — obnovte prosím stránku a zkontrolujte cenu.",
     kod: "cenik_zmenen" }, 409);
 }
 
-// Grace for a renewal ordered in time (owner, 19. 11. 2026). An invoice is
-// due in 14 days (SimteGen SIMTEGEN_FAKTURA_SPLATNOST_DNI) and the renewal
-// reminder goes a week before the end — a customer who ordered then and paid
-// on the due date was locked out for days. Whoever ordered BEFORE the paid
-// period (or the trial) ended keeps access until the due date plus three
-// days for the bank; the payment then extends as always. Bounded per order
-// (the product takes no second order while one is open) and only over a
-// "vyprselo" the product itself computed — a product's own rules (a team
-// member's access) are not overruled. Here, not in predplatne.js: that file
-// is the product's, and only this one reaches live products with a template
-// refresh. Before the handlers, so /api/ja, the trial bar, the "why are you
-// leaving" question and every vyzadujPredplatne() see the same state.
+// Grace for a renewal ordered in time (owner, 19. 11. 2026). The renewal
+// reminder goes a week before the end, so a customer who ordered then and
+// paid on the due date was locked out for days. Whoever ordered BEFORE the
+// paid period (or the trial) ended keeps access until the invoice is due
+// plus three days for the bank; the payment then extends as always. The due
+// day is the invoice's own (objednavky.splatnost, written by the Faktura
+// workflow): the terms promise access until the due date, and 17 days
+// counted from the order cut it short when the invoice went out later or
+// with a longer due date. Those 17 days (14 to pay + 3) stay as the rule
+// while the day is not known, and as the least a customer gets.
+//
+// Only an order placed before the period ended counts, a cancelled or paid
+// one does not, and the due day comes only from the firm's signed workflow
+// — product code may not write it (bezpecnostni_kontrola). The trial counts
+// too (owner, 16. 12. 2026), and the grace itself is never stored. When the
+// period ended is what the product says: in the template's predplatne.js
+// only a payment or the firm moves the trial's end, a product with a trial
+// of its own answers for its own rule.
+// And only over a "vyprselo" the product itself computed — a product's own
+// rules (a team member's access) are not overruled. Here, not in
+// predplatne.js: that file is the product's, and only this one reaches live
+// products with a template refresh. Before the handlers, so /api/ja, the
+// trial bar, the "why are you leaving" question and every
+// vyzadujPredplatne() see the same state.
 const OCHRANNA_LHUTA_DNI = 17;
+const PO_SPLATNOSTI_DNI = 3;
+
+// When the access ended: the later of the paid period and the trial. The
+// template's predplatne.js says both in plati_do; a product may keep the
+// trial end apart (zkusebni_do) and answer plati_do: null to an account that
+// never paid. Such an account can still have a date in the predplatne table
+// — a longer trial it was promised before the product shortened it — and an
+// order placed within that one was in time as well.
+async function konecPristupu(env, ucet, p) {
+  const konce = [Number(p.plati_do) || 0, Number(p.zkusebni_do) || 0];
+  if (!p.plati_do) {
+    try {
+      const radek = await databazeSablony(env)
+        .prepare("SELECT plati_do FROM predplatne WHERE uzivatel_id = ?").bind(ucet).first();
+      konce.push(Number(radek && radek.plati_do) || 0);
+    } catch { /* a product without the table: what it said */ }
+  }
+  return Math.max(...konce);
+}
+
+// The account's open orders placed by the end of the period. A product that
+// uses the name "objednavky" for something else (bookings) keeps the
+// subscription orders in objednavky_predplatneho, so that table is asked
+// first; "mesice" only a subscription order has — a table without it is not
+// read. The last query: a product before migration 0985. Literal queries,
+// the security check wants SQL as written text.
+async function otevreneObjednavky(env, ucet, konec) {
+  try {
+    return (await databazeSablony(env).prepare(
+      "SELECT vytvoreno, NULL AS splatnost FROM objednavky_predplatneho WHERE uzivatel_id = ? " +
+      "AND stav IN ('nova', 'fakturovana') AND vytvoreno <= ?"
+    ).bind(ucet, konec).all()).results || [];
+  } catch { /* the template's table */ }
+  try {
+    return (await databazeSablony(env).prepare(
+      "SELECT vytvoreno, splatnost, mesice FROM objednavky WHERE uzivatel_id = ? " +
+      "AND stav IN ('nova', 'fakturovana') AND vytvoreno <= ?"
+    ).bind(ucet, konec).all()).results || [];
+  } catch { /* without the due day */ }
+  try {
+    return (await databazeSablony(env).prepare(
+      "SELECT vytvoreno, NULL AS splatnost, mesice FROM objednavky WHERE uzivatel_id = ? " +
+      "AND stav IN ('nova', 'fakturovana') AND vytvoreno <= ?"
+    ).bind(ucet, konec).all()).results || [];
+  } catch {
+    return []; // a product without orders: nothing to wait for
+  }
+}
+
+// Until when one order holds the access: the end of the due day plus the
+// bank's three days, never less than the 17 days from the order.
+function konecLhuty(objednavka) {
+  const zObjednavky = Number(objednavka.vytvoreno) + OCHRANNA_LHUTA_DNI * 86400;
+  const den = /^\d{4}-\d{2}-\d{2}$/.test(String(objednavka.splatnost || ""))
+    ? Date.parse(`${objednavka.splatnost}T00:00:00Z`) / 1000 : NaN;
+  return Number.isFinite(den) ? Math.max(zObjednavky, den + (1 + PO_SPLATNOSTI_DNI) * 86400) : zObjednavky;
+}
 
 async function ochrannaLhuta(context) {
   const { env, data } = context;
   const p = data.predplatne;
-  if (!data.uzivatel || !p || p.stav !== "vyprselo" || !p.plati_do) return;
-  try {
-    const radek = await env.DB.prepare(
-      "SELECT MAX(vytvoreno) AS kdy FROM objednavky WHERE uzivatel_id = ? " +
-      "AND stav IN ('nova', 'fakturovana') AND vytvoreno <= ?"
-    ).bind(data.uzivatel.id, p.plati_do).first();
-    const kdy = Number(radek && radek.kdy);
-    if (!kdy) return;
-    const konec = kdy + OCHRANNA_LHUTA_DNI * 86400;
-    const nyni = ted();
-    if (konec <= nyni) return;
-    data.predplatne = { ...p, stav: "aktivni", plati_do: konec,
-      dni_zbyva: Math.ceil((konec - nyni) / 86400), ochranna_lhuta: true };
-  } catch {
-    // A product without orders: nothing to wait for.
-  }
+  const uzivatel = uzivatelSablony(context);
+  if (!uzivatel || !p || p.stav !== "vyprselo") return;
+  // Where a shop and not a person subscribes, the order belongs to the
+  // shop (data.servis, set by the product's server from the session). The
+  // product's word is enough here: orders are only read, and the answer
+  // goes back into data.predplatne, which is the product's own as well.
+  const ucet = (data.servis && data.servis.id) || uzivatel.id;
+  const konecObdobi = await konecPristupu(env, ucet, p);
+  if (!konecObdobi) return;
+  const konce = (await otevreneObjednavky(env, ucet, konecObdobi)).map(konecLhuty).filter(Number.isFinite);
+  const konec = Math.max(0, ...konce);
+  const nyni = tedSablony();
+  if (konec <= nyni) return;
+  data.predplatne = { ...p, stav: "aktivni", plati_do: konec,
+    dni_zbyva: Math.ceil((konec - nyni) / 86400), ochranna_lhuta: true };
 }
 
 // A product that moved to __Host-relace may still read the old name in its
@@ -706,7 +791,7 @@ function jenStaraRelace(request, env) {
 const LIMIT_HLASENI_UKAZKA = 20;
 
 async function brzdaHlaseniUctu(context) {
-  const uzivatel = context.data && context.data.uzivatel;
+  const uzivatel = uzivatelSablony(context);
   if (!uzivatel) return null; // the handler answers 401
   const moc = () => odpovedJson({ chyba: "Teď přijímáme hodně hlášení — zkuste to prosím za hodinu.",
     kod: "moc_hlaseni" }, 429, { "Retry-After": String(HODINA_S) });
@@ -727,18 +812,19 @@ async function brzdaHlaseniUctu(context) {
 // Anything that fails here falls back to the plain page — a customer must
 // still be able to sign in.
 async function stranaPotvrzeni(context, token) {
-  const { env, data } = context;
+  const { env } = context;
   let odkaz;
   try {
-    odkaz = await env.DB.prepare("SELECT * FROM prihlasovaci_odkazy WHERE otisk_tokenu = ?")
+    odkaz = await databazeSablony(env).prepare("SELECT * FROM prihlasovaci_odkazy WHERE otisk_tokenu = ?")
       .bind(await otisk(token)).first();
   } catch {
     return potvrzeniPrihlaseni(token);
   }
   const jazyk = odkaz && odkaz.jazyk === "en" ? "en" : "cs";
-  if (!odkaz || Number(odkaz.pouzito) || !(Number(odkaz.expirace) > ted())) return neplatnyOdkaz(jazyk);
+  if (!odkaz || Number(odkaz.pouzito) || !(Number(odkaz.expirace) > tedSablony())) return neplatnyOdkaz(jazyk);
   const email = String(odkaz.email || "").trim().toLowerCase();
-  const prihlasen = data && data.uzivatel ? String(data.uzivatel.email || "").trim().toLowerCase() : "";
+  const ja = uzivatelSablony(context);
+  const prihlasen = ja ? String(ja.email || "").trim().toLowerCase() : "";
   return potvrzeniPrihlaseni(token, {
     email,
     jiny: prihlasen && prihlasen !== email ? prihlasen : "",
@@ -750,11 +836,11 @@ async function stranaPotvrzeni(context, token) {
 // existing account, a used or unknown link).
 async function emailNovehoUctu(context, token) {
   if (!/^[0-9a-f]{64}$/.test(token)) return null;
-  const odkaz = await context.env.DB.prepare(
+  const odkaz = await databazeSablony(context.env).prepare(
     "SELECT email FROM prihlasovaci_odkazy WHERE otisk_tokenu = ? AND pouzito = 0"
   ).bind(await otisk(token)).first();
   if (!odkaz) return null;
-  const ucet = await context.env.DB.prepare("SELECT 1 FROM uzivatele WHERE email = ?").bind(odkaz.email).first();
+  const ucet = await databazeSablony(context.env).prepare("SELECT 1 FROM uzivatele WHERE email = ?").bind(odkaz.email).first();
   return ucet ? null : odkaz.email;
 }
 
@@ -765,11 +851,11 @@ async function emailNovehoUctu(context, token) {
 // trial. Before migration 0970 the table is missing and nothing happens.
 async function navazZkusebni(context, email) {
   const { env } = context;
-  const radek = await env.DB.prepare(
+  const radek = await databazeSablony(env).prepare(
     "SELECT vytvoreno FROM zkusebni_po_smazani WHERE otisk = ? AND vyprsi > ?"
-  ).bind(await otiskSchranky(email), ted()).first();
+  ).bind(await otiskSchranky(email), tedSablony()).first();
   if (!radek) return;
-  await env.DB.prepare("UPDATE uzivatele SET vytvoreno = ? WHERE email = ? AND vytvoreno > ?")
+  await databazeSablony(env).prepare("UPDATE uzivatele SET vytvoreno = ? WHERE email = ? AND vytvoreno > ?")
     .bind(Number(radek.vytvoreno), email, Number(radek.vytvoreno)).run();
 }
 

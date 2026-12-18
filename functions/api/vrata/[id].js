@@ -1,3 +1,4 @@
+import "../../../zamek.js";
 // /api/vrata/:id — one gate with its client and service history.
 //
 // GET    → {vrata: {..., klient: {...}}, servisy: [{id, datum, druh, vysledek, technik}]}

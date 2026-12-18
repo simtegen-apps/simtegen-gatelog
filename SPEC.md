@@ -111,4 +111,33 @@ ZÁZNAM V OBCHODĚ:
 - Nepřihlášený návštěvník — otevře GET /api/stitek?k={kód vrat smazaného účtu B} — musí dostat 404 bez názvu vrat, klienta i firmy.
 - Nepřihlášený návštěvník — zavolá GET /api/vrata a POST /api/pripominky — musí dostat 401 a žádná data.
 
+## Jak je to postavené (build 32) — odchylky k potvrzení majitelem
+
+Hotové podle plánu: sekce `aplikace` (cs + `en`, 5 snímků, BUSINESS), entita `play_nakupy`, služba
+Google Play (s `ucel_en`), cookie `aplikace`, tlačítko „Vyzkoušet ukázku“ (`data-ukazka`) pod
+přihlášením, „Zpět do aplikace“ v Kontaktu a v náhledu štítku (`?z=aplikace`), piktogram s jediným
+detailem (QR štítek), nové téma nápovědy „Aplikace pro Android“ (cs i en), co je nového a akceptační
+scénáře v `uat/scenare.json`. Zkušební doba všude 30 dní (web/cenik.json). Zásady, nápovědu
+a soubory aplikace vygeneruje firma (`vykresli_zasady.py`, `vykresli_napovedu.py`, `vykresli_aplikaci.py`).
+
+**Odchylky od plánu:**
+1. **`functions/api/ucet/_middleware.js` stavitel nemazal.** Při stavbě už na tom místě ležel
+   middleware modulu Play (ověření předplatného u Googlu) a `play_nakupy.js` v produktu je, takže se
+   API přeloží. Produktová pojistka je jen v novém `functions/api/ucet/smazat/_middleware.js`.
+2. **Pojistka maže tabulky produktu PŘED šablonou, ne až po její chybě.** Plán chtěl nejdřív zavolat
+   `smazat.js` a při výjimce ho zavolat znovu importem. Bezpečnostní kontrola ale produktu import
+   `functions/api/ucet/smazat.js` nedovolí (soubor šablony se surovou databází a trasa)
+   a `context.next()` v Pages podruhé handler nespustí. Middleware proto šest tabulek produktu
+   (`pripominky_servisu`, `odhlasovaci_odkazy`, `servisy`, `vrata`, `klienti`, `firma`) smaže po jednom
+   příkazu a pak předá šabloně. Aby nic nezmizelo u účtu, který šablona odmítne smazat kvůli
+   předplatnému v Google Play (409 `zrus_play`), přeskočí mazání, když účet má jakýkoli záznam
+   v `play_nakupy` a v těle chybí potvrzení `{"play":"vim"}`. Pak maže celou dávkou šablona jako dřív.
+   Při chybě vrací 503 `smazani_selhalo` („Smazání účtu se nedokončilo. Zkuste to prosím znovu.“).
+3. **Scénář, který naplní účet B daty ve všech tabulkách produktu, chyběl** (po obnově šablony v souboru
+   nebyl). Je zpět před scénářem smazání účtu B, aby akceptační scénář 4 opravdu mazal plný účet.
+4. **Náhled štítku vede zpět na seznam Vrata** (`index.html#vrata`), ne do detailu těch vrat. Stránka
+   štítku id vrat nezná, jen kód štítku.
+5. **Kontakt má „Zpět do aplikace“ vždy**, i když ho otevře návštěvník z veřejného štítku. Odkaz ho
+   pak zavede na úvodní stránku Gatelogu.
+
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._

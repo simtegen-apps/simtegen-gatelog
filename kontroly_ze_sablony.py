@@ -17,7 +17,9 @@ path: every module below comes from this directory.
 
 What runs: bezpecnostni_kontrola (who may call what, SQL with bound values,
 customer data filtered by account…) and, in the memory template,
-kontrola_migraci (destructive migrations only with the owner's signature),
+the runtime boundary of the protected tables being the template's own
+(hranice_d1_chybi), kontrola_migraci (destructive migrations only with the
+owner's signature),
 and that the product's own checker knows the legal stamp its generator
 writes. The product's own kontrola_manifestu.py runs after this, as before.
 
@@ -84,12 +86,32 @@ _VLASTNI_PRODUKTU = {"spolecne.js"}
 def jmena_s_vyjimkou(bk=bezpecnostni_kontrola) -> set[str]:
     """Every path bezpecnostni_kontrola grants something by name."""
     return (set(bk.VEREJNA_API_SABLONY) | set(bk.VEREJNE_ZAPISY) | set(bk.CHRANENE_SMI)
-            | set(bk.IDENTIFIKATORY_SMI)) - _VLASTNI_PRODUKTU
+            | set(bk.IDENTIFIKATORY_SMI) | set(bk.HRANICE_SABLONY) | set(bk.SUROVA_D1_SMI)
+            | set(bk.SABLONA_VOLA)) - _VLASTNI_PRODUKTU
+
+
+def pripnute(bk=bezpecnostni_kontrola) -> set[str]:
+    """The files that hold the database boundary or act with the real
+    binding, and the template's modules those import whole (the mirror that
+    encrypts customers' reports, the login brakes): accepted only with the
+    current template's content, never an earlier one — a fix in any of them
+    must reach every product."""
+    return set(bk.HRANICE_SABLONY) | set(bk.SUROVA_D1_SMI) | set(bk.SABLONA_VOLA) | set(bk.MODULY_SABLONY)
+
+
+# The lock's import, first line of every file under functions/
+# (bezpecnostni_kontrola) — added to a product's files by the template
+# refresh. Not part of the hash: an earlier template version of a login
+# endpoint stays that version with the line in front, and the line itself
+# is required by its own rule, so leaving it out of the hash grants nothing.
+ZAMEK_RADEK = re.compile(rb'\Aimport "(?:\./|(?:\.\./)+)zamek\.js";\n')
 
 
 def otisk(cesta: Path) -> str:
-    """sha256 of the LF text — a Windows checkout (CRLF) hashes the same."""
-    return hashlib.sha256(Path(cesta).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    """sha256 of the LF text — a Windows checkout (CRLF) hashes the same —
+    without a leading lock import (ZAMEK_RADEK)."""
+    data = Path(cesta).read_bytes().replace(b"\r\n", b"\n")
+    return hashlib.sha256(ZAMEK_RADEK.sub(b"", data, count=1)).hexdigest()
 
 
 def zname_otisky(cesta: Path = ZNAME, repo: str | None = None) -> dict[str, set[str]]:
@@ -138,11 +160,33 @@ def repo_produktu(koren: Path) -> str:
     return ""
 
 
-def cizi_obsah(koren: Path, zname: dict[str, set[str]] | None = None) -> list[str]:
-    """Files with a privileged name whose content no template version has."""
+def aktualni_otisky(cesta: Path = ZNAME) -> dict[str, str]:
+    """{path: sha256} of the pinned files (pripnute) as the template has them
+    now — the section `aktualni` of otisky_sablony.json, written with the
+    template. Unreadable = nothing current, so every such file is the
+    product's (fail closed)."""
+    try:
+        data = json.loads(Path(cesta).read_text(encoding="utf-8"))
+        return {str(k): str(v) for k, v in (data.get("aktualni") or {}).items() if isinstance(v, str)}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def _je_sablony(koren: Path, rel: str, zname: dict[str, set[str]], aktualni: dict[str, str]) -> bool:
+    sha = otisk(Path(koren) / rel)
+    if rel in pripnute():
+        return aktualni.get(rel) == sha
+    return sha in zname.get(rel, set())
+
+
+def cizi_obsah(koren: Path, zname: dict[str, set[str]] | None = None,
+               aktualni: dict[str, str] | None = None) -> list[str]:
+    """Files with a privileged name whose content no template version has
+    (for the pinned ones: not the current version)."""
     zname = zname_otisky(repo=repo_produktu(koren)) if zname is None else zname
+    aktualni = aktualni_otisky() if aktualni is None else aktualni
     return [rel for rel in sorted(jmena_s_vyjimkou())
-            if (Path(koren) / rel).is_file() and otisk(Path(koren) / rel) not in zname.get(rel, set())]
+            if (Path(koren) / rel).is_file() and not _je_sablony(koren, rel, zname, aktualni)]
 
 
 @contextlib.contextmanager
@@ -153,17 +197,22 @@ def bez_vyjimek(rels: list[str] | set[str]):
     bk = bezpecnostni_kontrola
     rels = set(rels)
     zaloha = (set(bk.VEREJNA_API_SABLONY), set(bk.VEREJNE_ZAPISY), dict(bk.CHRANENE_SMI),
-              set(bk.IDENTIFIKATORY_SMI))
+              set(bk.IDENTIFIKATORY_SMI), set(bk.HRANICE_SABLONY), set(bk.SUROVA_D1_SMI),
+              set(bk.SABLONA_VOLA))
     try:
         bk.VEREJNA_API_SABLONY.difference_update(rels)
         bk.VEREJNE_ZAPISY.difference_update(rels)
         for rel in rels:
             bk.CHRANENE_SMI.pop(rel, None)
         bk.IDENTIFIKATORY_SMI.difference_update(rels)
+        bk.HRANICE_SABLONY.difference_update(rels)
+        bk.SUROVA_D1_SMI.difference_update(rels)
+        bk.SABLONA_VOLA.difference_update(rels)
         yield
     finally:
         for puvodni, mnozina in zip(zaloha, (bk.VEREJNA_API_SABLONY, bk.VEREJNE_ZAPISY, bk.CHRANENE_SMI,
-                                             bk.IDENTIFIKATORY_SMI)):
+                                             bk.IDENTIFIKATORY_SMI, bk.HRANICE_SABLONY, bk.SUROVA_D1_SMI,
+                                             bk.SABLONA_VOLA)):
             mnozina.clear()
             mnozina.update(puvodni)
 
@@ -296,6 +345,30 @@ def kontrola_razitka_chybi(koren: Path) -> list[str]:
     return []
 
 
+def hranice_d1_chybi(koren: Path, aktualni: dict[str, str] | None = None) -> list[str]:
+    """The runtime boundary of the protected tables (zamek.js, d1_hranice.js
+    and the root middleware that installs it) is what keeps a product's code
+    from writing subscriptions and accounts whatever the text rules miss. In
+    a product with a database each file must be there with a template
+    current version's content: a branch that dropped or rewrote one — even
+    into code every other rule accepts, like a guard that lets everything
+    through — fails here, not in production; and so does an earlier version,
+    whose holes a later one closed. The same for the template's modules the
+    template's code with the real binding imports whole (MODULY_SABLONY):
+    the refresh after a build would put them back, but a branch must not get
+    a changed one past CI either."""
+    aktualni = aktualni_otisky() if aktualni is None else aktualni
+    chyby = []
+    for rel in sorted(bezpecnostni_kontrola.HRANICE_SABLONY | bezpecnostni_kontrola.MODULY_SABLONY):
+        cesta = Path(koren) / rel
+        if not cesta.is_file():
+            chyby.append(f"{rel} chybí — databázová hranice šablony; obnov infrastrukturu šablony")
+        elif otisk(cesta) != aktualni.get(rel):
+            chyby.append(f"{rel} se liší od šablony — databázová hranice smí být jen ze šablony; "
+                         "obnov infrastrukturu šablony")
+    return chyby
+
+
 def zkontroluj(koren: Path) -> tuple[list[str], list[str]]:
     """(chyby, upozornění) for the product checked out at `koren`."""
     koren = Path(koren).resolve()
@@ -314,6 +387,7 @@ def zkontroluj(koren: Path) -> tuple[list[str], list[str]]:
              + [f"aplikace: {c}" for c in kontrola_web_manifestu(koren)])
     upozorneni = [f"bezpečnost: {u}" for u in upozorneni]
     if kontrola_migraci is not None:
+        chyby += [f"bezpečnost: {c}" for c in hranice_d1_chybi(koren)]
         m_chyby, m_varovani = kontrola_migraci.zkontroluj(koren, repo_produktu(koren))
         chyby += [f"migrace: {c}" for c in m_chyby]
         upozorneni += [f"migrace: {v}" for v in m_varovani]

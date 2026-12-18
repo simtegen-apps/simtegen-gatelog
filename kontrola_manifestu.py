@@ -422,7 +422,7 @@ def _pravni_stranka(jmeno: str) -> bool:
     return jmeno in PRAVNI_STRANKY or bool(_ARCHIV.fullmatch(jmeno))
 _BARVA = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\s*\(")
 _STYL_ATRIBUT = re.compile(r"""\sstyle\s*=\s*("[^"]*"|'[^']*')""", re.IGNORECASE)
-_STYL_BLOK = re.compile(r"<style\b[^>]*>(.*?)</style>", re.IGNORECASE | re.DOTALL)
+_STYL_BLOK = re.compile(r"<style\b[^>]*>(.*?)</style\b[^>]*>", re.IGNORECASE | re.DOTALL)
 _SVG_BARVA = re.compile(r"""\s(?:fill|stroke|stop-color)\s*=\s*("[^"]*"|'[^']*')""", re.IGNORECASE)
 PAPIR_SVETLY, PAPIR_TMAVY = "#f6f4ef", "#161513"
 

@@ -1,3 +1,4 @@
+import "../../../../zamek.js";
 // POST /api/vrata/:id/obnovit — take back a deleted gate with its history
 // (its services were never touched), within 30 days.
 

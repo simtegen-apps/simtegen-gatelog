@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // /api/firma — the service firm's own details: name, phone and the e-mail
 // clients' replies go to. They are shown on the gate's QR label and sign
 // the reminder e-mail.

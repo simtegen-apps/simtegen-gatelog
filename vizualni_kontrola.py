@@ -893,6 +893,19 @@ def _spust_prohlizec(exe: str, profil: Path, log, sit: bool = False) -> tuple[su
         raise
 
 
+def _smaz_profil(profil: Path) -> None:
+    """Edge's helper processes let go of the profile a moment after the
+    browser exits, and Windows will not delete an open file. On a busy
+    machine the 1.5 s this used to wait was not enough: half-deleted
+    profiles stayed in the temp folder (16. 12. 2026). Waiting costs nothing
+    when the first try succeeds, which is the usual case."""
+    for _ in range(30):
+        shutil.rmtree(profil, ignore_errors=True)
+        if not profil.exists():
+            return
+        time.sleep(0.5)
+
+
 def _pripoj(proces: subprocess.Popen, profil: Path) -> _DevTools:
     soubor = profil / "DevToolsActivePort"
     konec = time.monotonic() + 60
@@ -1336,11 +1349,7 @@ def zkontroluj(root: Path | None = None, *, snimky: Path | None = None,
                 break
             except OSError:
                 time.sleep(0.3)
-        for _ in range(5):
-            shutil.rmtree(profil, ignore_errors=True)
-            if not profil.exists():
-                break
-            time.sleep(0.3)
+        _smaz_profil(profil)
     return problemy, snimky_out, poznamka
 
 
@@ -1652,17 +1661,15 @@ def obchod(root: Path, vystup: Path) -> list[str]:
                     proces.kill()
                     proces.wait()
             log.close()
-            # Edge lets go of its profile a moment after it exits (same as in
-            # zkontroluj): one rmtree left folders behind in the temp dir.
+            _smaz_profil(profil)
             for _ in range(10):
-                shutil.rmtree(profil, ignore_errors=True)
                 try:
                     os.unlink(log_jmeno)
-                except OSError:
-                    pass
-                if not profil.exists() and not Path(log_jmeno).exists():
                     break
-                time.sleep(0.3)
+                except FileNotFoundError:
+                    break
+                except OSError:
+                    time.sleep(0.3)
     return soubory
 
 
