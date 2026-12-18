@@ -140,4 +140,31 @@ a soubory aplikace vygeneruje firma (`vykresli_zasady.py`, `vykresli_napovedu.py
 5. **Kontakt má „Zpět do aplikace“ vždy**, i když ho otevře návštěvník z veřejného štítku. Odkaz ho
    pak zavede na úvodní stránku Gatelogu.
 
+## Výhrady právníka k zásadám 2.7 a podmínkám 2.7 — předáno firmě a majiteli (stavitel opravit nemůže)
+
+Obě výhrady jsou oprávněné: generátor bere text o Google Play (příjemce Google, `play_nakupy`, prosba
+o hodnocení v zásadách, čl. 3 podmínek) jako změnu „mimo části“. Proto ji neoznamuje a podmínky ji
+pustí v platnost hned s odstoupením. Oprava ale leží mimo kód produktu:
+- `pravni_vydani` (verze, `od`, `casti`, `od_zverejneni`, `oznameno`) razítkuje SimteGen.
+  CI porovnává `casti` s tím, co spočítá generátor, takže ruční úprava build shodí.
+- Části a jejich shrnutí (`_CASTI`, `VERZE_DOKUMENTU`) a výjimky ze lhůty (`_BEZ_LHUTY`) jsou
+  v `vykresli_zasady.py` šablony. Stavba ho při každé obnově přepíše.
+- Volba u podmínek (jen nákupy po zveřejnění, nebo 30 dní od oznámení) patří podle právníka majiteli
+  nebo advokátovi.
+
+**Návrh pro šablonu (SimteGen):**
+1. Do `_CASTI` přidat část `play`. U zásad bude pokrývat odstavec o nákupech v Google Play,
+   příjemce Google a prosbu o hodnocení, u podmínek odstavec čl. 3 o předplatném z Google Play.
+2. Přidat věcné řádky zásady 2.8 a podmínky 2.8 se shrnutím části `play` česky i anglicky.
+3. Do `_BEZ_LHUTY` dát zásady 2.8, protože zásady zákazníka nezavazují. Informace podle čl. 13 GDPR
+   pak platí od zveřejnění stejně jako část o odstoupení. U podmínek 2.8 buď platí 30 dní
+   od oznámení, nebo text výslovně omezí úpravu na nákupy uzavřené po zveřejnění, podle rozhodnutí
+   majitele či advokáta.
+4. Přerazítkovat Gatelog a rozeslat oznámení. Do `casti` přibude `play`.
+
+**Do té doby (majitel):** aplikaci z Google Play nepouštět dál než na interní testovací kanál.
+Nákup v Google Play ani předání údajů Googlu tak u zákazníků nenastane dřív, než budou nové
+texty platné. Kód produktu Google nevolá, dokud v aplikaci z obchodu nikdo nenakoupí
+(`play.js` běží jen v aplikaci).
+
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
