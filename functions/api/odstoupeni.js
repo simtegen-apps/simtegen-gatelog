@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // simtegen-odstoupeni — ze šablony, NEUPRAVOVAT V PRODUKTU (stavba ho obnoví).
 //
 // /api/odstoupeni — the withdrawal function ("tlačítko pro odstoupení od
@@ -36,7 +37,10 @@
 //     "withdraw" in it (schranka.pravni_lhuta) and the owner gets it at
 //     high severity with the deadline, whatever the triage says. And a copy
 //     of the acknowledgement to the firm's contact address, like an order:
-//     the second road, should GitHub be down when it arrives.
+//     the second road, should GitHub be down when it arrives. Should the
+//     endpoint fall before that (its database, the isolate), a later press
+//     for the same contract makes up what is missing (dolozFirme): the
+//     firm's 14 days to refund run from the statement, not from the report.
 //
 // What is stored (migration 0980): account, contract, time received, time
 // acknowledged. The name the statement carries (the law lets the consumer
@@ -74,7 +78,15 @@ function den(unix, jazyk) {
 
 // What the contract is called in the statement and the e-mails — built
 // from our own numbers and dates, never from anything the customer typed.
+// Without a date (the order or purchase is gone by a later press) by its
+// number in our records.
 export function popisSmlouvy(s, jazyk) {
+  if (!s.uzavreno) {
+    const play = s.druh === "play";
+    return jazyk === "en"
+      ? `subscription ${play ? "bought through Google Play, purchase" : "ordered by invoice, order"} no. ${s.cislo}`
+      : `předplatné ${play ? "koupené přes Google Play, nákup" : "objednané na fakturu, objednávka"} č. ${s.cislo}`;
+  }
   if (s.druh === "play") {
     return jazyk === "en"
       ? `subscription bought through Google Play on ${den(s.uzavreno, "en")}`
@@ -231,17 +243,21 @@ export async function onRequestPost(context) {
   const jmeno = cistyJmeno(telo && telo.jmeno);
 
   // Pressed before: the same acknowledgement again — and, if its e-mail
-  // did not leave then, one more try to send it. Never a second report.
+  // did not leave then, one more try to send it; and the firm's report, if
+  // the first press never got to it. Never a second report.
   const drive = await env.DB.prepare(
-    "SELECT id, smlouva, prijato, potvrzeno FROM odstoupeni WHERE uzivatel_id = ? AND smlouva = ?"
+    "SELECT id, smlouva, prijato, potvrzeno, hlaseni_id FROM odstoupeni WHERE uzivatel_id = ? AND smlouva = ?"
   ).bind(uzivatel.id, klic).first();
   if (drive) {
     let potvrzeno = Boolean(drive.potvrzeno);
     const s = await smlouvaZRadku(env, uzivatel.id, klic);
-    if (!potvrzeno && s.uzavreno) {
-      potvrzeno = await posliPotvrzeni(env, uzivatel.email, { id: drive.id, prijato: drive.prijato, jmeno, s, jazyk },
-        context.data, false);
-      if (potvrzeno) {
+    const o = { id: drive.id, prijato: drive.prijato, jmeno, s, jazyk };
+    if (!potvrzeno && s.uzavreno) potvrzeno = await posliPotvrzeni(env, uzivatel.email, o, context.data);
+    if (!drive.hlaseni_id) {
+      await dolozFirme(env, uzivatel, o, potvrzeno, context.data);
+    } else {
+      await dozrcadli(env, uzivatel.id, drive.hlaseni_id);
+      if (potvrzeno && !drive.potvrzeno) {
         await env.DB.prepare("UPDATE odstoupeni SET potvrzeno = ? WHERE id = ? AND uzivatel_id = ?")
           .bind(ted(), drive.id, uzivatel.id).run();
       }
@@ -273,24 +289,63 @@ export async function onRequestPost(context) {
   }
 
   const o = { id: radek.id, prijato: radek.prijato, jmeno, s, jazyk };
-  const potvrzeno = await posliPotvrzeni(env, uzivatel.email, o, context.data, true);
+  const potvrzeno = await posliPotvrzeni(env, uzivatel.email, o, context.data);
+  await dolozFirme(env, uzivatel, o, potvrzeno, context.data);
+  return json({ id: radek.id, prijato: radek.prijato, potvrzeno, email: uzivatel.email, ...verejne(s, jazyk) });
+}
 
-  // The firm's report: the code's sentence, in the customer's language
-  // (the triage answers in it), without the name.
+// The firm's two roads: the report (the code's sentence, in the customer's
+// language — the triage answers in it — without the name) and the copy of
+// the acknowledgement by e-mail.
+//
+// The report and its number on the withdrawal are written together (a D1
+// batch is one transaction), and only while the withdrawal has none: a fall
+// anywhere before it leaves hlaseni_id empty and the next press does it all,
+// one after it finds the number and never writes a second report. Of two
+// presses at once only the one whose UPDATE took the row goes on to GitHub
+// and to the copy. The time of the acknowledgement goes in the same batch,
+// so a withdrawal shown as confirmed always has its report.
+async function dolozFirme(env, uzivatel, o, potvrzeno, data) {
   const text = textHlaseni(o, potvrzeno);
-  const hlaseni = await env.DB.prepare(
-    "INSERT INTO hlaseni (uzivatel_id, text) VALUES (?, ?) RETURNING id"
-  ).bind(uzivatel.id, text).first();
-  const cislo = await zrcadliHlaseni(env, `Hlášení #${hlaseni.id}`, {
-    zdroj: "ucet", id: hlaseni.id, text, kontext: { obrazovka: "odstoupeni" },
+  const zapis = await env.DB.batch([
+    env.DB.prepare(
+      "INSERT INTO hlaseni (uzivatel_id, text) SELECT uzivatel_id, ? FROM odstoupeni "
+      + "WHERE id = ? AND uzivatel_id = ? AND hlaseni_id IS NULL"
+    ).bind(text, o.id, uzivatel.id),
+    env.DB.prepare(
+      "UPDATE odstoupeni SET potvrzeno = COALESCE(potvrzeno, ?), "
+      + "hlaseni_id = (SELECT MAX(id) FROM hlaseni WHERE uzivatel_id = ? AND text = ?) "
+      + "WHERE id = ? AND uzivatel_id = ? AND hlaseni_id IS NULL"
+    ).bind(potvrzeno ? ted() : null, uzivatel.id, text, o.id, uzivatel.id),
+  ]);
+  if (!zapis[1].meta || zapis[1].meta.changes !== 1) return;
+  const radek = await env.DB.prepare("SELECT hlaseni_id FROM odstoupeni WHERE id = ? AND uzivatel_id = ?")
+    .bind(o.id, uzivatel.id).first();
+  await zrcadli(env, uzivatel.id, radek.hlaseni_id, text);
+  await posliKopii(env, uzivatel.email, o, data);
+}
+
+async function zrcadli(env, uzivatelId, id, text) {
+  const cislo = await zrcadliHlaseni(env, `Hlášení #${id}`, {
+    zdroj: "ucet", id, text, kontext: { obrazovka: "odstoupeni" },
   });
   if (cislo) {
     await env.DB.prepare("UPDATE hlaseni SET issue_cislo = ? WHERE id = ? AND uzivatel_id = ?")
-      .bind(cislo, hlaseni.id, uzivatel.id).run();
+      .bind(cislo, id, uzivatelId).run();
   }
-  await env.DB.prepare("UPDATE odstoupeni SET potvrzeno = ?, hlaseni_id = ? WHERE id = ? AND uzivatel_id = ?")
-    .bind(potvrzeno ? ted() : null, hlaseni.id, radek.id, uzivatel.id).run();
-  return json({ id: radek.id, prijato: radek.prijato, potvrzeno, email: uzivatel.email, ...verejne(s, jazyk) });
+}
+
+// The report is stored but never reached GitHub (down then, or the endpoint
+// ended in between): one more try. Not for a report just written — another
+// press may be sending it at this moment, and SimteGen reads two issues as
+// two reports.
+const ZRCADLENI_S = 120;
+
+async function dozrcadli(env, uzivatelId, id) {
+  const h = await env.DB.prepare(
+    "SELECT text FROM hlaseni WHERE id = ? AND uzivatel_id = ? AND issue_cislo IS NULL AND vytvoreno < ?"
+  ).bind(id, uzivatelId, ted() - ZRCADLENI_S).first();
+  if (h) await zrcadli(env, uzivatelId, id, h.text);
 }
 
 async function jazykUctu(env, uzivatelId) {
@@ -372,39 +427,40 @@ export function textPotvrzeni(o, email, produkt) {
   };
 }
 
-// The customer's acknowledgement and, with the first one, the firm's copy.
-// True when Resend accepted the customer's. Without Resend (a preview) none
-// leaves and the page says so — the statement itself is stored.
-async function posliPotvrzeni(env, email, o, data, sKopii) {
+// The customer's acknowledgement. True when Resend accepted it. Without
+// Resend (a preview) none leaves and the page says so — the statement itself
+// is stored.
+async function posliPotvrzeni(env, email, o, data) {
+  return posliEmail(env, data, { to: [email], ...textPotvrzeni(o, email, data.produkt), jazyk: o.jazyk });
+}
+
+// The firm's copy, with the report (dolozFirme) — once per withdrawal.
+async function posliKopii(env, email, o, data) {
+  const kopie = textPotvrzeni({ ...o, jazyk: "cs" }, email, data.produkt);
+  await posliEmail(env, data, {
+    to: [env.KONTAKT_EMAIL || env.EMAIL_ODESILATEL],
+    subject: `Odstoupení od smlouvy č. ${o.id} — ${o.s.druh === "play" ? "Google Play" : `objednávka č. ${o.s.cislo}`}`,
+    text: "Zákazník odstoupil od smlouvy tlačítkem v aplikaci. Kopie potvrzení, které dostal "
+      + `(${o.jazyk === "en" ? "anglicky" : "česky"}):\n\n${kopie.text}\n`
+      + "Postup vrácení peněz: docs/Google_Play_Kroky.md, oddíl F.\n",
+    jazyk: "cs",
+  });
+}
+
+async function posliEmail(env, data, zprava) {
   if (!env.RESEND_API_KEY || !env.EMAIL_ODESILATEL) return false;
-  const zakaznik = textPotvrzeni(o, email, data.produkt);
-  const zpravy = [{ to: [email], ...zakaznik, jazyk: o.jazyk }];
-  if (sKopii) {
-    const kopie = textPotvrzeni({ ...o, jazyk: "cs" }, email, data.produkt);
-    zpravy.push({
-      to: [env.KONTAKT_EMAIL || env.EMAIL_ODESILATEL],
-      subject: `Odstoupení od smlouvy č. ${o.id} — ${o.s.druh === "play" ? "Google Play" : `objednávka č. ${o.s.cislo}`}`,
-      text: "Zákazník odstoupil od smlouvy tlačítkem v aplikaci. Kopie potvrzení, které dostal "
-        + `(${o.jazyk === "en" ? "anglicky" : "česky"}):\n\n${kopie.text}\n`
-        + "Postup vrácení peněz: docs/Google_Play_Kroky.md, oddíl F.\n",
-      jazyk: "cs",
+  try {
+    const html = htmlEmailu({ predmet: zprava.subject, text: zprava.text, jazyk: zprava.jazyk,
+      produkt: data.produkt, barva: data.barva });
+    const odpoved = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: env.EMAIL_ODESILATEL, to: zprava.to, subject: zprava.subject,
+        text: zprava.text, html, attachments: [PRILOHA_LOGA] }),
     });
+    return odpoved.ok;
+  } catch {
+    // The customer's failed: the page says so, the report tells the owner.
+    return false;
   }
-  let ok = false;
-  for (const [i, zprava] of zpravy.entries()) {
-    try {
-      const html = htmlEmailu({ predmet: zprava.subject, text: zprava.text, jazyk: zprava.jazyk,
-        produkt: data.produkt, barva: data.barva });
-      const odpoved = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: env.EMAIL_ODESILATEL, to: zprava.to, subject: zprava.subject,
-          text: zprava.text, html, attachments: [PRILOHA_LOGA] }),
-      });
-      if (i === 0) ok = odpoved.ok;
-    } catch {
-      // The customer's failed: the page says so, the report tells the owner.
-    }
-  }
-  return ok;
 }

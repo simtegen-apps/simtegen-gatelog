@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // GET /api/prostredi → {zeme: "CZ" | null}
 // Infrastruktura šablony (NEUPRAVOVAT V PRODUKTU), veřejný endpoint.
 //

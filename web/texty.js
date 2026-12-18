@@ -59,6 +59,8 @@ SimteGen.slovnik({
     "pruvodce.servis": "Zapište první servis",
     "pruvodce.servis_akce": "Zapsat",
     "ukazka.naplnit": "Naplnit ukázkovými daty",
+    "ukazka.vyzkouset": "Vyzkoušet ukázku",
+    "zpet.aplikace": "Zpět do aplikace",
 
     "pripominky.titulek": "Odeslat připomínky",
     "pripominky.odeslat": "Odeslat připomínky",
@@ -404,6 +406,8 @@ SimteGen.slovnik({
     "pruvodce.servis": "Log your first service",
     "pruvodce.servis_akce": "Log",
     "ukazka.naplnit": "Fill with sample data",
+    "ukazka.vyzkouset": "Try the demo",
+    "zpet.aplikace": "Back to the app",
 
     "pripominky.titulek": "Send reminders",
     "pripominky.odeslat": "Send reminders",

@@ -1,3 +1,4 @@
+import "../../../zamek.js";
 // GET /api/ucet/export — the GDPR data-portability right, self-service.
 //
 // Generic over every table with a uzivatel_id column (CI guarantees app

@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // POST /api/chyba-stranky {obrazovka, misto} — one script error, counted.
 // Infrastruktura šablony (NEUPRAVOVAT V PRODUKTU), veřejný endpoint.
 //

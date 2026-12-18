@@ -865,7 +865,8 @@
     if (d.servisy.length) protokol.href = "#protokol/" + d.servisy[0].id;
 
     var adresa = adresaStitku(v.stitek_kod);
-    $("detail-nahled").href = adresa;
+    // z=aplikace: the preview shows a way back (the Play app has no address bar).
+    $("detail-nahled").href = adresa + "&z=aplikace";
     $("stitek-kod").textContent = v.stitek_kod;
     // The printed label hangs on the gate for anyone to read: the gate's
     // label only, never the client's name (it stays in the heading above).

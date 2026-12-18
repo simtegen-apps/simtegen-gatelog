@@ -107,6 +107,8 @@
       "sg.ukazka.nejde": "Ukázková data teď nejde nahrát.",
       "sg.objednavka.mimo": "Objednávka na fakturu je zatím jen pro zákazníky v Česku.",
       "sg.cena.zmena": "od {datum}: {cena}",
+      "sg.ai.limit": "Pomocník AI: {mesic} návrhů za každý měsíc předplatného.",
+      "sg.ai.limit_zkusebni": "Pomocník AI: {mesic} návrhů za každý měsíc předplatného, ve zkušební době celkem {zkusebni}.",
       "sg.video": "Video: jak aplikace funguje",
       "sg.cena.oznameni": "Od {datum} se mění cena předplatného. Už zaplacené období se nemění; když se změnou nesouhlasíte, můžete předplatné do té doby ukončit.",
       "sg.rozumim": "Rozumím",
@@ -249,6 +251,8 @@
       "sg.ukazka.nejde": "Sample data cannot be loaded right now.",
       "sg.objednavka.mimo": "Invoice orders are only available to customers in Czechia for now.",
       "sg.cena.zmena": "from {datum}: {cena}",
+      "sg.ai.limit": "AI assistant: {mesic} suggestions per subscription month.",
+      "sg.ai.limit_zkusebni": "AI assistant: {mesic} suggestions per subscription month, {zkusebni} during the whole trial.",
       "sg.video": "Video: how the app works",
       "sg.cena.oznameni": "The subscription price changes on {datum}. A period already paid stays as it is; if you do not agree with the change, you can end the subscription before then.",
       "sg.rozumim": "Got it",
@@ -649,11 +653,12 @@
   }
 
   /* Price list and currency. One request each, both kept for the page:
-   *   SimteGen.cenik() → Promise {mena, meny, polozky, zkusebni_dni} | null
+   *   SimteGen.cenik() → Promise {mena, meny, polozky, zkusebni_dni, ai_limit} | null
    *   SimteGen.mena()  → the currency now ("CZK" until the list arrives)
    *   SimteGen.nastavMenu("EUR") → remembered, prices redrawn, event sg-mena
    * Marked elements are filled by this script:
    *   <span data-cena="mesic"></span> <span data-cena-jednotka="mesic"></span>
+   *   <p class="popisek" data-ai-limit hidden></p>
    *   <div data-prepinac-meny></div>
    * A product drawing prices itself listens for the sg-mena event. */
   var cenikSlib = null;
@@ -716,8 +721,33 @@
     return j[jazyk] || j.cs || "";
   }
 
+  /* The AI helper's limit beside the price: the terms say the price list
+   * has it. Only in a product with the AI module (ai_limit in cenik.json).
+   * Into [data-ai-limit]; a page that has none but fills a price here gets
+   * the line under the paragraph with the first price. */
+  function vykresliLimitAI(c) {
+    var ai = c && c.ai_limit;
+    if (!ai || !(ai.mesic > 0)) return;
+    var sloty = doc.querySelectorAll("[data-ai-limit]");
+    if (!sloty.length) {
+      var prvni = doc.querySelector("[data-cena]");
+      var odstavec = prvni && prvni.closest("p");
+      if (!odstavec || !odstavec.parentNode) return;
+      var veta = prvek("p", "popisek");
+      veta.setAttribute("data-ai-limit", "");
+      odstavec.parentNode.insertBefore(veta, odstavec.nextSibling);
+      sloty = [veta];
+    }
+    var sTrialem = c.zkusebni_dni > 0 && ai.zkusebni > 0;
+    Array.prototype.forEach.call(sloty, function (el) {
+      el.textContent = tr(sTrialem ? "sg.ai.limit_zkusebni" : "sg.ai.limit", { mesic: ai.mesic, zkusebni: ai.zkusebni });
+      el.hidden = false;
+    });
+  }
+
   function vykresliCeny(c) {
     if (!c) return;
+    vykresliLimitAI(c);
     c.mena = menaTed;
     var podle = {};
     c.polozky.forEach(function (p) { podle[p.id] = p; });
@@ -786,7 +816,7 @@
         });
       }).observe(doc.body, { childList: true, subtree: true });
     }
-    if (doc.querySelector("[data-cena], [data-cena-jednotka], [data-prepinac-meny]")) cenik().then(vykresliCeny);
+    if (doc.querySelector("[data-cena], [data-cena-jednotka], [data-ai-limit], [data-prepinac-meny]")) cenik().then(vykresliCeny);
     // The rise announced where the subscription is (the terms promise 30
     // days' notice).
     cenik().then(oznamZmenuCeny);

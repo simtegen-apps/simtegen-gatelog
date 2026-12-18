@@ -1,9 +1,11 @@
 {
- "_": "GENEROVANÝ SOUBOR (py ops/otisky_vydani.py) — sha256 obsahu souborů šablony, kterým CI dává výjimku podle jména (veřejné endpointy, zápis do chráněných tabulek, migrace šablony). Soubor téhož jména s jiným obsahem se kontroluje jako vlastní kód produktu. Jen přibývá: produkt s dřívější verzí šablony musí projít, dokud ho obnova šablony nesrovná. Oddíl soubory se ručně needituje. Oddíl repa: migrace, které jeden živý produkt už spustil v produkci (zápis do chráněné tabulky) — platí jen v tom repu, ničivé příkazy chtějí podpis vždy; přidává se jen ručně v PR, které čte člověk.",
+ "_": "GENEROVANÝ SOUBOR (py ops/otisky_vydani.py) — sha256 obsahu souborů šablony, kterým CI dává výjimku podle jména (veřejné endpointy, zápis do chráněných tabulek, migrace šablony). Soubor téhož jména s jiným obsahem se kontroluje jako vlastní kód produktu. Jen přibývá: produkt s dřívější verzí šablony musí projít, dokud ho obnova šablony nesrovná — kromě hranice databáze a zapisovatelů šablony (oddíl aktualni): ty platí jen v aktuální verzi. Oddíl soubory se ručně needituje. Oddíl repa: migrace, které jeden živý produkt už spustil v produkci (zápis do chráněné tabulky) — platí jen v tom repu, ničivé příkazy chtějí podpis vždy; přidává se jen ručně v PR, které čte člověk.",
  "soubory": {
   "ai.js": [
-   "980dde2b157d79d6535a4932db2d2e65126e12b373e5ccc12e6ed2f35500fbb5",
-   "ec14ccb913b85b06dd6b188eaa2bba4a031c1a42661569e2413198f9b0cb8774"
+   "7e95f757c7e7f8eaad7ddf57375edddc8c839bf5a3cff5ca5fe72ae50843c9e6"
+  ],
+  "d1_hranice.js": [
+   "ea8a23636f663c56112e6047ab4d04bd642b007281542f3bfa2f9d90c5d702ba"
   ],
   "db/migrace/0001_zaklad.sql": [
    "7b162155412ad9929e72efce6ef194170a571ae1d2d3b09bf66c1f0c3e853454"
@@ -53,6 +55,9 @@
   "db/migrace/0980_odstoupeni.sql": [
    "b02e14757cfa89320883dc4dc608889db3fa957cec16d87bc880a6bb2b6b72de"
   ],
+  "db/migrace/0985_splatnost.sql": [
+   "41b351cc96149f0ddc22e035cb35c68448d252bc5f0493c33bb2086a4abb9b19"
+  ],
   "db/migrace/0990_ai.sql": [
    "ecfccc2adb63a342099f0dbd7fb223167cee8aa9f766b92392ccec50d578304c"
   ],
@@ -62,19 +67,38 @@
   "db/migrace/0992_ai_foto.sql": [
    "a9e45b9dc70f3f7c6db786c67babf3bcb429bb7e0b768cd9a71fcb50782e0762"
   ],
+  "email_obal.js": [
+   "4733f6c16878210d4d14e6436b98bc7f34f19a42247968ebee1431580566c313"
+  ],
+  "functions/_middleware.js": [
+   "c25d9c4fcbe97991fc368f31165fac28fd2d7bdc4ceeb9b2dc7691fac6df4d15"
+  ],
   "functions/api/_middleware.js": [
-   "3279a7f2ecc5828b97d50125658a8e4bcf4a2c8aabfeb3978081fb0809e3a8cd",
-   "3bfe2fa38e89ccf9bf35fd7aa8a37244e546e2e5338900cc57e9e6eb5c32b5b1",
-   "85a080da551facad93163438dc0785daf3dfb697ba4bacc1570f1e68de9c712d"
+   "15aefb2730f4db01de77f465aff6b81472e85f9f44174cf5116948d476c6b809"
   ],
   "functions/api/ai-stav.js": [
    "98fa6784d9d2b9dd55fcc31bc20beed05aaaf92d92d4eb0a0132d1799dd0eb99"
   ],
+  "functions/api/ai/mereni.js": [
+   "2073125c0fd349674a237f240d2d79722acdaa8bbb33efb687b29c792959089a"
+  ],
+  "functions/api/ai/nahlasit.js": [
+   "77951714a5c5dd6ba67984911d865ac5ba02dfe717038e581c226daacfb0e888"
+  ],
+  "functions/api/ai/nastaveni.js": [
+   "30628d2551e346f86ab08a7fcd0f1b00118b1b334733a4296be5eb508c3a975a"
+  ],
+  "functions/api/ai/navrh.js": [
+   "c2a8fe0823aba6e799fe88373841aea9f9097ba5705a275c4bb6f68ca2d867c1"
+  ],
   "functions/api/ai/souhrn.js": [
-   "6d917be6a5e8c69fd0f28cbffe5a22307bbbbf3e91a53f3db4c36d0e33809638"
+   "9e509005ac28f341539307843801a99e7e5562d5713dbbead7375dc1033e77d2"
   ],
   "functions/api/chyba-stranky.js": [
    "349b76083044c1422e8d48d95cfe768a8238a849334b39bf36414663ffdaa8e1"
+  ],
+  "functions/api/jazyk.js": [
+   "e0288d664de0e432747a1b62b69485fab5926e06e6c6072ee7144317c89f635a"
   ],
   "functions/api/kontrolni-prihlaseni.js": [
    "6b6529a394c12c2773e1793dd079bf8693c7255756de8e2dd22a4c08f4a556a9"
@@ -86,7 +110,7 @@
    "3dfbfab551ef4fab46faa753df9df535c3fcfdf505524b34bccad016739139e5"
   ],
   "functions/api/odchod.js": [
-   "0de418e9a96165b76c97864b4f9f049f791832b8ed29ef489f01c50320ccd9df"
+   "03ecf8f407df1114b0b467450169f9e7096784d86ca8f1ad19bf4981b26308cf"
   ],
   "functions/api/odhlaseni.js": [
    "19716e267f3a50162d5572a26c205e20903f3f45323c38535db131a583462d4b",
@@ -96,6 +120,9 @@
    "1b30d49d226d7cc8122f73eace67180d69a8d9954e1f311b07a46ebb8381b797",
    "349b2cfe7f1e0a7ee7e8f94cb32244769f65dea77779e4186d04bc3a472d7c12",
    "8d336f4917971925d6f2df0ec23ca23afcf18607ce18a4ac3a279a1ec143c8a4"
+  ],
+  "functions/api/play.js": [
+   "f3bb24e0acd4a3df2191f65e19f257a5477f3b30d87596f7096f7630ff1f9a16"
   ],
   "functions/api/prihlaseni.js": [
    "29ee9763596b7a56d6564aa84d982aa51320af6ad2375c6bebdbba91013ecdc7",
@@ -112,26 +139,57 @@
   "functions/api/schranka-odpoved.js": [
    "2d61844f01c4eba6d0406945720ec08556d87dee7d53db509a020291ba139b36"
   ],
+  "functions/api/ucet/_middleware.js": [
+   "ef68075ed053e0d9eb0cea7a68f05bb8c9b3f66ac4bb7fbd427b52a9dba85c2a"
+  ],
   "functions/api/ucet/export.js": [
    "16019bebf55d01da5aabc3d3130b30c04cacc39fb50c2d4e47532088f14215c1",
    "683549e8b3da5039b362b99b6a074db2ca2abdb14de948b26f4789d78619041b"
   ],
   "functions/api/ucet/smazat.js": [
-   "08660fa2ac4ba818a37ccbb26c752b58d198a29cfd2fdbafb611feb675a0d859",
-   "2ac1d04607fcfc95f2913f77bda43153d02c0e04771c17156c30520dcd478812",
-   "b39d2287df054deaa9f0a459e3a1dbcde67b3aa4d4a3df2c68b7b2b808d1947d",
-   "d704fe3f5805f46768f50ada93e85c7cbf6cf0895561b5f8ed77c73e620a2279"
+   "af1fef2608a4f903fb4d92e4ff5c56b09dbc185c4fa8a303877d5b5c312635e3"
   ],
   "functions/api/ukazka-uctu.js": [
-   "62cc55a66a71bb29ab47ad3e896d571c27496715b992021222863d45ad303415",
    "b995f9938e083f224bba4e22bc57934ef83abe8c1dc5ac663c29842ba4cfbc44"
   ],
   "functions/api/ukazka.js": [
-   "2fbbfa839f34f617ff4b60a6f2f08d44da89da61949135a5fad8445fc2afffc1"
+   "c93c9a38a34af8b8f73fbd74d85996ef8306ad9a3f5f3c62fe4ff90f063b06a7"
+  ],
+  "ochrana.js": [
+   "6d3299f56e1a3ab0cadeebf70bbb5b59fed8d133673cb41d7c8f43ffa8f8498c"
   ],
   "play_nakupy.js": [
-   "bdc05f1145482338f62013879df810ed0b2c2958b77e773e4e5e54844ef5b4d3"
+   "92f56165660bae58a15e330234ff9759142b0613946c6ca30778678ad5ca5257"
+  ],
+  "schranka_sifra.js": [
+   "58b8eff5e97162b5d865f82349f4fa06d6498f6d13bec2b7cd214c5cd1ec1d60"
+  ],
+  "zamek.js": [
+   "355c57a87aaafb2197764e4b515648bcb613412acf8b76c53aec7eb5b5bf83d2"
   ]
+ },
+ "aktualni": {
+  "ai.js": "7e95f757c7e7f8eaad7ddf57375edddc8c839bf5a3cff5ca5fe72ae50843c9e6",
+  "d1_hranice.js": "ea8a23636f663c56112e6047ab4d04bd642b007281542f3bfa2f9d90c5d702ba",
+  "email_obal.js": "4733f6c16878210d4d14e6436b98bc7f34f19a42247968ebee1431580566c313",
+  "functions/_middleware.js": "c25d9c4fcbe97991fc368f31165fac28fd2d7bdc4ceeb9b2dc7691fac6df4d15",
+  "functions/api/_middleware.js": "15aefb2730f4db01de77f465aff6b81472e85f9f44174cf5116948d476c6b809",
+  "functions/api/ai/mereni.js": "2073125c0fd349674a237f240d2d79722acdaa8bbb33efb687b29c792959089a",
+  "functions/api/ai/nahlasit.js": "77951714a5c5dd6ba67984911d865ac5ba02dfe717038e581c226daacfb0e888",
+  "functions/api/ai/nastaveni.js": "30628d2551e346f86ab08a7fcd0f1b00118b1b334733a4296be5eb508c3a975a",
+  "functions/api/ai/navrh.js": "c2a8fe0823aba6e799fe88373841aea9f9097ba5705a275c4bb6f68ca2d867c1",
+  "functions/api/ai/souhrn.js": "9e509005ac28f341539307843801a99e7e5562d5713dbbead7375dc1033e77d2",
+  "functions/api/jazyk.js": "e0288d664de0e432747a1b62b69485fab5926e06e6c6072ee7144317c89f635a",
+  "functions/api/odchod.js": "03ecf8f407df1114b0b467450169f9e7096784d86ca8f1ad19bf4981b26308cf",
+  "functions/api/play.js": "f3bb24e0acd4a3df2191f65e19f257a5477f3b30d87596f7096f7630ff1f9a16",
+  "functions/api/ucet/_middleware.js": "ef68075ed053e0d9eb0cea7a68f05bb8c9b3f66ac4bb7fbd427b52a9dba85c2a",
+  "functions/api/ucet/smazat.js": "af1fef2608a4f903fb4d92e4ff5c56b09dbc185c4fa8a303877d5b5c312635e3",
+  "functions/api/ukazka-uctu.js": "b995f9938e083f224bba4e22bc57934ef83abe8c1dc5ac663c29842ba4cfbc44",
+  "functions/api/ukazka.js": "c93c9a38a34af8b8f73fbd74d85996ef8306ad9a3f5f3c62fe4ff90f063b06a7",
+  "ochrana.js": "6d3299f56e1a3ab0cadeebf70bbb5b59fed8d133673cb41d7c8f43ffa8f8498c",
+  "play_nakupy.js": "92f56165660bae58a15e330234ff9759142b0613946c6ca30778678ad5ca5257",
+  "schranka_sifra.js": "58b8eff5e97162b5d865f82349f4fa06d6498f6d13bec2b7cd214c5cd1ec1d60",
+  "zamek.js": "355c57a87aaafb2197764e4b515648bcb613412acf8b76c53aec7eb5b5bf83d2"
  },
  "repa": {
   "simtegen-apps/simtegen-appka-pro-mechaniky-a-servisy-na-uskladn": {

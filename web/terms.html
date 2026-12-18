@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- GENEROVANÝ SOUBOR — neupravuj ručně. Zdroj: data-manifest.json, generátor: vykresli_zasady.py. -->
-<html lang="en">
+<html lang="en" data-aplikace>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,11 +14,14 @@
     .meta { font-size: 0.9rem; color: #555; }
     .spotrebitel { border-left: 3px solid #2b6cb0; background: #eef5fb; padding: 0.6rem 0.9rem; }
     .formular { border: 1px solid #999; padding: 1rem 1.2rem; }
+    html[data-aplikace]:not(.sg-web) [data-objednavka] { display: none; }
   </style>
+  <noscript><style>html[data-aplikace]:not(.sg-web) [data-objednavka] { display: block; }</style></noscript>
+  <script src="podminky-aplikace.js" defer></script>
 </head>
 <body>
   <h1>Terms of service of Gatelog</h1>
-  <p class="meta">Version 2.6 · effective from the publication of this version (issued 16 December 2026) · <a href="terms-2.1.html">the previous wording (version 2.1)</a> applied until the publication of version 2.6 · earlier versions on request. This is a translation of the <a href="podminky.html">Czech version</a>, which prevails in case of doubt.</p>
+  <p class="meta">Version 2.7 · effective from the publication of this version (issued 19 December 2026) · <a href="terms-2.1.html">the previous wording (version 2.1)</a> applied until the publication of version 2.6 · earlier versions on request. This is a translation of the <a href="podminky.html">Czech version</a>, which prevails in case of doubt.</p>
 
   <p>Provider: <strong>SimteGen, s.r.o.</strong>, company ID (IČO) 13980351, registered office Korunní 2569/108, Vinohrady, 101 00 Praha 10, Czech Republic, registered in the Commercial Register kept by the Municipal Court in Prague, file no. C 357544, e-mail <a href="mailto:support@simtegen.com">support@simtegen.com</a>. We are not VAT payers.</p>
 
@@ -46,13 +49,24 @@
   a subscription.</p>
   <p>The current price list is shown in the app before ordering. Prices ordered on the web are
   without VAT (the provider is not a VAT payer) and are final — no further fees are charged.</p>
-  <p><strong>Subscription ordered on the web.</strong> The order button is labelled with words meaning
+  <p data-objednavka><strong>Subscription ordered on the web.</strong> The order button is labelled with words meaning
   “order with an obligation to pay” and before pressing it the customer sees the scope, length and total
   price of the subscription. The subscription is paid on the basis of an invoice issued by the provider,
   due as stated on the invoice, and covers the period ordered. <strong>It does not renew by
   itself</strong> — the customer orders the next period again. If they order it before the paid period (or the
   free trial) ends, the service keeps running until the invoice is due; paying extends the subscription. The
   paid period is shown in the app with the account.</p>
+  <p><strong>Subscription in the app from Google Play.</strong> In the app installed from Google Play the
+  subscription is bought only through Google Play: Google takes and processes the payment under the Google
+  Play terms; the price in the customer's currency and with the taxes of their country, the length of the
+  period and the automatic renewal are shown in the offer before buying. The subscription
+  <strong>renews automatically</strong> for another period until the customer cancels it; it can be
+  cancelled at any time in Google Play (Payments &amp; subscriptions → Subscriptions) and the paid period
+  runs to its end. The paid period applies equally in the app and on the web. A price change of a Google Play
+  subscription follows the Google Play rules, which tell the customer in advance. <strong>Deleting the
+  account does not cancel the Google Play subscription</strong> — Google keeps charging for it until the
+  customer cancels it in Google Play. While the subscription renews, the app warns of this before the
+  deletion and deletes the account once the customer confirms.</p>
   <p>A price change does not affect a period already paid; the new price applies to periods ordered or
   renewed after it takes effect. We announce a price increase in the app or by e-mail at least 30 days in
   advance, and a customer who disagrees may end the contract before it takes effect without any penalty.</p>
@@ -88,6 +102,11 @@
   Code).</p>
   <p>The free trial is not a contract for payment and the consumer has no payment obligation from it; the
   account can be deleted at any time.</p>
+  <p><strong>Subscription bought through Google Play:</strong> a purchase through Google Play does not ask
+  for the express request to start the service within the withdrawal period (Section 1824a(3) of the Civil
+  Code), so the right of withdrawal applies in full. Use the button in the app or write to us at the
+  contact address; we refund the whole amount paid, through Google Play. It helps if you include the
+  order number from Google Play's receipt (it starts with “GPA.”) — we find the purchase by it.</p>
   <p><strong>Model withdrawal form</strong> (complete and return it only if you wish to withdraw):<br>
   To: SimteGen, s.r.o., Korunní 2569/108, Vinohrady, 101 00 Praha 10, e-mail <a href="mailto:support@simtegen.com">support@simtegen.com</a><br>
   I hereby give notice that I withdraw from my contract for the provision of the digital service

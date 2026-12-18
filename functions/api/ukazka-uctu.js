@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // /api/ukazka-uctu — sample data in the customer's OWN account, on request,
 // removable with one tap. Template infrastructure (NEUPRAVOVAT V PRODUKTU).
 //

@@ -1,18 +1,21 @@
-// Session middleware: resolve the cookie once, hand the user to every
-// handler via context.data.uzivatel. Handlers stay one-purpose files.
+import "../zamek.js";
+// simtegen-hranice — ze šablony, NEUPRAVOVAT V PRODUKTU (stavba ho obnoví).
 //
-// The subscription state rides along (context.data.predplatne): one extra
-// query per API call, so a product route can gate with vyzadujPredplatne()
-// and /api/ja can show it, without either re-deriving the rules.
+// The first code of every request. hraniceD1 takes the database binding out
+// of env and leaves a guard in its place (d1_hranice.js), and finds who is
+// signed in (context.data.uzivatel for the product, uzivatelSablony for the
+// template's own routes), then the product's own root middleware runs —
+// middleware_produktu.js, which is the product's to change (a workshop's
+// context, its own fences). Here and not
+// in the product's file, because whatever runs before the guard holds the
+// real binding; and here and not in functions/api/_middleware.js, because
+// this file runs before that one.
+//
+// The product's onRequest may be one function or a list (Pages runs a list
+// in order). Method-specific exports (onRequestPost…) are not passed on:
+// CI asks middleware_produktu.js for onRequest only.
 
-import { nactiUzivatele } from "../spolecne.js";
-import { stavPredplatneho } from "../predplatne.js";
+import { hraniceD1 } from "../d1_hranice.js";
+import { onRequest as produktu } from "../middleware_produktu.js";
 
-export async function onRequest(context) {
-  const uzivatel = await nactiUzivatele(context.request, context.env);
-  context.data.uzivatel = uzivatel;
-  context.data.predplatne = uzivatel
-    ? await stavPredplatneho(context.env, uzivatel)
-    : null;
-  return context.next();
-}
+export const onRequest = [hraniceD1].concat(produktu);

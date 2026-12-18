@@ -159,7 +159,12 @@ VERZE_DOKUMENTU = {
                   "cs": "Právo vznést námitku se nově výslovně týká každého zpracování založeného na našem "
                         "oprávněném zájmu, nejen provozních a bezpečnostních záznamů; platí hned.",
                   "en": "The right to object now expressly covers any processing based on our legitimate "
-                        "interest, not only operational and security records; it applies right away."},))),
+                        "interest, not only operational and security records; it applies right away."},)),
+               ("2.7", "16. 12. 2026", "redakcni", "f791cad7482d1a57566a2e4fd0412c604c454f6d8921477437785f33f0e95aee",
+                "věta o tom, co zůstává po smazání účtu, vyjmenovává totéž co tabulka účelů a dob v týchž zásadách "
+                "(doklady, kopie potvrzení odstoupení, otisk e-mailu kvůli zkušební době, komunikace s podporou) — "
+                "dřív uváděla jen doklady; doby, zpracování ani práva se nemění. Věta u řádku s verzí jen říká, od "
+                "kdy popis tlačítka odstoupení platí, když změna zásad teprve čeká")),
     "podminky": (("2.2", "9. 12. 2026", "vecna", "718bf5ac276a40f70df1ddaaf5a4317ccfdfb0667d81d77eb62e9b7e2e5ceece",
                   ({"cast": "ai",
                     "cs": "Podmínky nově upravují pomocníka AI: návrh zkontrolujete, za uložené údaje "
@@ -194,7 +199,18 @@ VERZE_DOKUMENTU = {
                           "started at your request, you pay pro rata."},)),
                  ("2.6", "13. 12. 2026", "redakcni", "23cf4d42296b915091f39cac08ee17ef55ab8bcad4fb121080b5e733d1a8db94",
                   "hlavička neuvádí DIČ, ale „Nejsme plátci DPH“ (daňový poradce 13. 12. 2026: DIČ k dani "
-                  "z příjmů není aktivní DIČ pro DPH) — údaj o poskytovateli, povinnosti ani práva se nemění")),
+                  "z příjmů není aktivní DIČ pro DPH) — údaj o poskytovateli, povinnosti ani práva se nemění"),
+                 # Editorial only because the words now say what the code has done
+                 # since 13. 12. 2026 (functions/api/ucet/smazat.js: a warning,
+                 # then the deletion) and nothing is taken from the customer: the
+                 # old sentence denied them a right they have, and that deleting
+                 # the account does not cancel the subscription both say. A
+                 # change of what the code does, or of what the customer may or
+                 # must do, is "vecna" — do not copy this row's kind for one.
+                 ("2.7", "16. 12. 2026", "redakcni", "0511da4da51c028a7f1f84c2d9c62afad193eb77b6a2f23e71f9a52689cbf696",
+                  "oprava údaje u předplatného z Google Play: účet lze smazat i s běžícím předplatným (aplikace "
+                  "upozorní a po potvrzení smaže) — totéž už podmínky říkaly obecně („účet lze kdykoli smazat“) "
+                  "a právo na výmaz dává zákon (čl. 17 GDPR); že smazání předplatné nezruší, se nemění")),
     "dpa": (("2.2", "9. 12. 2026", "vecna", "ca35f108c92aa952b0deff53ee399363852da19beec4bd78bacb55631e590a74",
              ({"cast": "ai",
                "cs": "Smlouva nově stanoví, že pomocník AI zpracuje jen text vložený uživatelem a jen k návrhu, "
@@ -231,7 +247,11 @@ VERZE_DOKUMENTU = {
                  "beze změny"),
                 ("2.5", "13. 12. 2026", "redakcni", "e13e97003267b747adb17947784ee60c9ed41f00ac717230d3ef5fc0a3e0483d",
                  "jen kód řádku s verzí (změna platná od zveřejnění nese místo dne účinnosti zveřejnění verze; "
-                 "smazání účtu ji nemá); stránka beze změny")),
+                 "smazání účtu ji nemá); stránka beze změny"),
+                ("2.6", "16. 12. 2026", "redakcni", "8b3864e2d84143e5acfd77feb6431f55f7f7cf371676e2f2a0bbc9406c2430c5",
+                 "co zůstává po smazání účtu říká stejnou větou jako zásady a jejich tabulka — dřív jen doklady; "
+                 "co a jak dlouho uchováváme, se nemění. U předplatného z Google Play: účet lze smazat i za "
+                 "jeho běhu, aplikace upozorní a po potvrzení smaže (tak to dělá už od 13. 12. 2026)")),
     "zaznam": (("2.2", "9. 12. 2026", "vecna", "8df0733980a13b0094a888fb8a37ce9aafa0f99206109720b46a1e3b09e93c0c"),
                ("2.3", "9. 12. 2026", "redakcni", "aed6d3729d8001db12a02aa7a675bbdcc027847287a100359e1abac916c6970d",
                 "jen kód: řádek s verzí se počítá pro každý dokument zvlášť, záznam beze změny")),
@@ -257,8 +277,9 @@ SOUHLAS_TEXTU = (("2026-12-06", "b18eb1eadc0e642934f0c36546d6930f37c0a0e5651bb9d
 # Out of every fingerprint: the version machinery itself (a new row would
 # chase its own tail; the 2.1-era names are here so a fingerprint of an
 # old revision is computed the same way), and the page's CSS and script,
-# which carry no words a reader agrees to.
-_MIMO_OTISK = {"VERZE_DOKUMENTU", "SOUHLAS_TEXTU", "_verze", "VERZE_TEXTU", "VERZE", "UCINNOST",
+# which carry no words a reader agrees to. _verze and _hned_verze give only
+# a version's number and day, never a word.
+_MIMO_OTISK = {"VERZE_DOKUMENTU", "SOUHLAS_TEXTU", "_verze", "_hned_verze", "VERZE_TEXTU", "VERZE", "UCINNOST",
                "_STYL", "_APLIKACE_STYL", "_APLIKACE_BEZ_JS"}
 _VYDANI = "pravni_vydani"
 _OZNAMENI_DNI = 30  # the notice the terms (§ 10) and the policy promise
@@ -437,7 +458,7 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
                 # stands (the review of #447, round 2).
                 konec = str(zaznam.get(_OZNAMIT_DO) or "")
                 if not _DEN.fullmatch(konec) or date.fromisoformat(konec) <= dnes:
-                    for klic in ("drive", "casti", _OZNAMIT_DO):
+                    for klic in ("drive", "casti", _OZNAMIT_DO, _OZNAMENO):
                         nove[dokument].pop(klic, None)
                 continue
             if zaznam.get("drive") and _DEN.fullmatch(str((posun or {}).get(dokument) or "")) \
@@ -447,6 +468,7 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
             elif zaznam.get("drive") and date.fromisoformat(platne_od) <= dnes and dokument not in drzet:
                 del nove[dokument]["drive"]
                 nove[dokument].pop("casti", None)
+                nove[dokument].pop(_OZNAMENO, None)
             continue
         drive = zaznam.get("verze") or (predchozi or {}).get(dokument)
         if drive == verze:  # the template's sample at the current version
@@ -457,6 +479,28 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
         # new one at what main showed.
         ceka = zaznam.get("drive") if platne_od and (date.fromisoformat(platne_od) > dnes
                                                     or dokument in drzet) else None
+        # A change already in force whose notice still runs (the terms of
+        # Kusovník: told until 21. 1. 2027).
+        konec = str(zaznam.get(_OZNAMIT_DO) or "")
+        bezi = bool(zaznam.get("drive")) and _DEN.fullmatch(konec) is not None and date.fromisoformat(konec) > dnes
+        # Only a version whose every row is marked editorial may join a
+        # running notice (_vecna_od), and only while it changes no part the
+        # e-mail did not name: such a part is a new notice with its own full
+        # term, whatever the row says. Its summary then comes from a
+        # substantive row — without one CI refuses (zmena_textu): the row was
+        # marked wrong.
+        if (ceka or bezi) and not vecna and porovnej is not None \
+                and not _jak_bylo_oznameno(zaznam, porovnej(dokument, ceka or drive)):
+            vecna = True
+        if bezi and not vecna:
+            # The notice goes on exactly as it was told: its day, its end,
+            # the previous wording, the parts, the version of the e-mail. A
+            # fresh record would end the bar and the e-mails that have not
+            # gone out yet. After its end the keys go (above) and the next
+            # change starts clean.
+            nove[dokument] = {**zaznam, "verze": verze, "vydano": dnes.isoformat(),
+                              _OZNAMENO: str(zaznam.get(_OZNAMENO) or zaznam["verze"])}
+            continue
         casti = None
         if (ceka or vecna) and porovnej is not None:
             casti = porovnej(dokument, ceka or drive)
@@ -479,6 +523,8 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
             if hned and od == dnes:
                 nove[dokument][_OZNAMIT_DO] = (dnes + timedelta(days=_lhuta())).isoformat()
                 nove[dokument][_OD_ZVEREJNENI] = True
+            if ceka and not vecna:
+                nove[dokument][_OZNAMENO] = str(zaznam.get(_OZNAMENO) or zaznam["verze"])
     return nove
 
 
@@ -513,6 +559,24 @@ _OZNAMIT_DO = "oznamit_do"
 # with the notice and drives the e-mail and the bar. A new version starts
 # a fresh record and does not inherit it.
 _OD_ZVEREJNENI = "od_zverejneni"
+
+
+# The stamp's key when an editorial version joins a running notice (still
+# waiting for its day, or told after it — _OZNAMIT_DO): the version the
+# customers were told about. The e-mail goes once per document and version
+# (Upominky, pravni_<document>_<version>) and SimteGen follows the rollout by it (manifest_pr.posun_tick) — under the
+# new number everyone would get the same notice twice, and a rollout that
+# starts again would move the day. A new substantive change, or a part the
+# e-mail did not name, is a new notice: no key.
+_OZNAMENO = "oznameno"
+
+
+def _jak_bylo_oznameno(zaznam: dict, casti) -> bool:
+    """Is it still only the notice as it was told? A part the e-mail did
+    not name (the product's own text grew meanwhile) is a new notice, like
+    a substantive row — the customers must hear of it."""
+    rekli = zaznam.get("casti")
+    return not isinstance(rekli, list) or set(casti or ()) <= set(rekli)
 
 
 def _bez_lhuty(dokument: str, drive: str | None, casti) -> bool:
@@ -655,7 +719,16 @@ def _shrnuti(radek: tuple) -> tuple | None:
     return casti
 
 
-def zmena_textu(dokument: str, drive: str | None, casti=None, az: str | None = None) -> dict | None:
+# What the summary of the right to object (zasady 2.6) says where the change
+# holds from its publication (_BEZ_LHUTY). Told together with a part that
+# waits for its day, the policy waits too and the words are untrue. Dropped
+# here, not in the row: released summaries stay as they are
+# (tests/test_shrnuti_zmrazena.py).
+_PLATI_HNED = {"cs": "; platí hned.", "en": "; it applies right away."}
+
+
+def zmena_textu(dokument: str, drive: str | None, casti=None, az: str | None = None,
+                ceka: bool = False) -> dict | None:
     """What changes since `drive`, the version the customer had: the
     summaries of every substantive row since, in Czech and English (the
     e-mail and the bar show it) — of a part about optional content only
@@ -664,7 +737,8 @@ def zmena_textu(dokument: str, drive: str | None, casti=None, az: str | None = N
     refuses the notice (vydani_nesedi): a notice that only names the
     document does not tell the customer what changes (the review of #419).
     Its length the callers hold to _ZMENA_MAX. `az`: only rows up to that
-    version (a product's own, when the template already knows later ones)."""
+    version (a product's own, when the template already knows later ones).
+    `ceka`: the notice waits for its day — without _PLATI_HNED."""
     radky = _radky_od(dokument, drive)
     if az is not None:
         verze = [r[0] for r in radky]
@@ -678,7 +752,8 @@ def zmena_textu(dokument: str, drive: str | None, casti=None, az: str | None = N
     platne = [c for s in shrnuti for c in s if c.get("cast") is None or casti is None or c["cast"] in casti]
     if not platne:
         return None
-    return {j: " ".join(c[j].strip() for c in platne) for j in ("cs", "en")}
+    text = {j: " ".join(c[j].strip() for c in platne) for j in ("cs", "en")}
+    return {j: t.replace(_PLATI_HNED[j], ".") for j, t in text.items()} if ceka else text
 
 
 # Editorial changes the comparison must not read as a change of wording
@@ -710,6 +785,13 @@ def _bez_zdvojene_lokace(html: str) -> str:
     return re.sub(r"(?is)<li\b.*?</li>", polozka, html)
 
 
+# End tags as browsers read them, `</script >` too (CodeQL py/bad-tag-filter,
+# the same as in kontrola_manifestu). Our own pages never have one, so no
+# page reads differently than before — otherwise every live product would
+# announce changed terms (tests/test_pravni_zive.py compares them).
+_MIMO_TEXT = re.compile(r"(?is)<head\b.*?</head\b[^>]*>|<script\b.*?</script\b[^>]*>|<style\b.*?</style\b[^>]*>")
+
+
 def _text_stranky(html: str) -> str:
     """What a reader of a legal page agrees to: the words, without the
     head, styles, scripts, the version line and the archive's note (they
@@ -717,10 +799,12 @@ def _text_stranky(html: str) -> str:
     without the editorial repeats of _bez_zdvojene_lokace."""
     from html import unescape
 
-    html = re.sub(r"(?is)<head\b.*?</head>|<script\b.*?</script>|<style\b.*?</style>", " ", html)
+    html = _MIMO_TEXT.sub(" ", html)
     html = _bez_zdvojene_lokace(html)
     html = re.sub(r'(?is)<p class="meta">(?:Verze|Version|<strong>(?:Předchozí znění|Previous wording)\.)'
                   r".*?</p>", " ", html)
+    # _tlacitko_uz_ted_*: there while a notice waits, like the version line.
+    html = re.sub(r'(?is)<p class="uz-ted">.*?</p>', " ", html)
 
     def slova(kus: str) -> str:
         return " ".join(unescape(re.sub(r"<[^>]+>", " ", kus)).split())
@@ -885,10 +969,12 @@ def _stranky_pro_porovnani() -> int:
 def _vecna_od(dokument: str, drive: str | None) -> bool:
     """A substantive version since `drive`, which the customer had seen,
     of a document the 30 days' notice binds. A version older than the
-    table (2.1 before 9. 12. 2026) counts every row."""
+    table (2.1 before 9. 12. 2026) counts every row. Substantive is all that
+    is not marked "redakcni" in so many words: a kind mistyped must not
+    join a running notice (vydani), and it has no summary — CI stops it."""
     if dokument not in _S_OZNAMENIM or not drive:
         return False
-    return any(r[2] == "vecna" for r in _radky_od(dokument, drive))
+    return any(r[2] != "redakcni" for r in _radky_od(dokument, drive))
 
 
 _DEN = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -1023,7 +1109,8 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
                               or not _DEN.fullmatch(str(b.get("od") or ""))
                               or not _DEN.fullmatch(str(b.get("vydano") or ""))
                               or (_OZNAMIT_DO in b and not _DEN.fullmatch(str(b[_OZNAMIT_DO] or "")))
-                              or (_OD_ZVEREJNENI in b and b[_OD_ZVEREJNENI] is not True)):
+                              or (_OD_ZVEREJNENI in b and b[_OD_ZVEREJNENI] is not True)
+                              or (_OZNAMENO in b and b[_OZNAMENO] not in [r[0] for r in radky])):
             chyby.append(f"{dokument}: razítko neodpovídá verzi {verze} šablony")
             continue
         if main is None:
@@ -1081,6 +1168,9 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
         elif b.get(_OD_ZVEREJNENI) != cekane.get(_OD_ZVEREJNENI):
             chyby.append(f"{dokument}: značka „od zveřejnění“ {b.get(_OD_ZVEREJNENI)} — z vydání {b['vydano']} "
                          f"a main vychází {cekane.get(_OD_ZVEREJNENI)} (jen změna podle _BEZ_LHUTY šablony)")
+        elif b.get(_OZNAMENO) != cekane.get(_OZNAMENO):
+            chyby.append(f"{dokument}: oznámeno pod verzí {b.get(_OZNAMENO)} — z vydání {b['vydano']} a main "
+                         f"vychází {cekane.get(_OZNAMENO)} (zákazníci by dostali oznámení dvakrát, nebo vůbec)")
         elif porovnej is not None and b.get("casti") != cekane.get("casti"):
             chyby.append(f"{dokument}: části shrnutí {b.get('casti')} — změna textu produktu proti main dává "
                          f"{cekane.get('casti')}")
@@ -1119,15 +1209,16 @@ def _vyvoj_razitka(m: dict, b: dict, dnes) -> bool:
         # In force already: the only change is its notice ending (vydani);
         # the mark _OD_ZVEREJNENI stays, so b keeps it like main.
         konec = str(m.get(_OZNAMIT_DO) or "")
-        return (b == {k: v for k, v in m.items() if k not in ("drive", "casti", _OZNAMIT_DO)}
+        return (b == {k: v for k, v in m.items() if k not in ("drive", "casti", _OZNAMIT_DO, _OZNAMENO)}
                 and (not _DEN.fullmatch(konec) or date.fromisoformat(konec) <= dnes))
-    if b == {k: v for k, v in m.items() if k not in ("drive", "casti")}:
+    if b == {k: v for k, v in m.items() if k not in ("drive", "casti", _OZNAMENO)}:
         return date.fromisoformat(m["od"]) <= dnes
     try:
         vydano = date.fromisoformat(str(b.get("vydano")))
     except ValueError:
         return False
     return (set(b) == set(m) and b.get("drive") == m["drive"] and b.get("verze") == m.get("verze")
+            and b.get(_OZNAMENO) == m.get(_OZNAMENO)
             and _DEN.fullmatch(str(b.get("od") or "")) is not None and b["od"] > max(m["od"], dnes.isoformat())
             and str(b["vydano"]) > str(m.get("vydano") or "")
             and dnes - timedelta(days=_CERSTVE_RAZITKO_DNI) <= vydano <= dnes + timedelta(days=1))
@@ -1432,9 +1523,13 @@ def _vydano_hned(manifest: dict, dokument: str) -> str | None:
 
 
 def _hned_verze(zaznam: dict) -> str | None:
-    """The stamp record's version when it is a change in force from its
-    publication (_OD_ZVEREJNENI), for the archive's line; else None."""
-    return str(zaznam.get("verze")) if isinstance(zaznam, dict) and zaznam.get(_OD_ZVEREJNENI) is True else None
+    """The version whose publication ended the previous wording, when the
+    stamp record is a change in force from its publication (_OD_ZVEREJNENI),
+    for the archive's line and the page's; else None. Not the page's own
+    version when an editorial one came later (_OZNAMENO)."""
+    if not isinstance(zaznam, dict) or zaznam.get(_OD_ZVEREJNENI) is not True:
+        return None
+    return str(zaznam.get(_OZNAMENO) or zaznam.get("verze"))
 
 
 def _meta(manifest: dict, dokument: str, *, cinna: bool = False) -> str:
@@ -1444,8 +1539,9 @@ def _meta(manifest: dict, dokument: str, *, cinna: bool = False) -> str:
     vydano = _vydano_hned(manifest, dokument)
     if drive and vydano:
         odkaz = archiv(_STRANKY_OZNAMENI[dokument][0], drive).name
+        zmenila = _hned_verze(manifest[_VYDANI][dokument])
         return (f'  <p class="meta">Verze {verze} · {slovo} zveřejnění této verze (vydáno {_datum_cs(vydano)}) · '
-                f'<a href="{odkaz}">předchozí znění (verze {drive})</a> platilo do zveřejnění verze {verze} · '
+                f'<a href="{odkaz}">předchozí znění (verze {drive})</a> platilo do zveřejnění verze {zmenila} · '
                 "starší verze poskytneme na vyžádání.</p>")
     if vydano:  # after its notice: the same words, no previous wording beside it
         return (f'  <p class="meta">Verze {verze} · {slovo} zveřejnění této verze (vydáno {_datum_cs(vydano)}) · '
@@ -2018,6 +2114,26 @@ def _namitka_vycet(manifest: dict, *, en: bool = False) -> str:
 
 # ── Zásady zpracování ───────────────────────────────────────────────
 
+def _tlacitko_uz_ted(manifest: dict, *, en: bool = False) -> str:
+    """Under the version line while the policy waits for its day: the
+    withdrawal button works from the publication (the terms' 2.5 hold at
+    once), and what it does with the data is described only in the wording
+    that still waits. Says so instead of leaving the data undescribed for
+    the 38 days. Nothing once the policy holds."""
+    if not _predchozi(manifest, "zasady") or _vydano_hned(manifest, "zasady") or not _ma_odstoupeni(manifest):
+        return ""
+    den = _verze(manifest, "zasady")[1]
+    if en:
+        return f"""
+  <p class="uz-ted">The “Withdraw from contract here” button already works. The processing it involves
+  (receiving the withdrawal, confirming it by e-mail and the report for support) therefore follows the
+  description in this policy from its publication, not only from {_en_datum(den)}.</p>"""
+    return f"""
+  <p class="uz-ted">Tlačítko „Odstoupit od smlouvy“ funguje už teď. Zpracování, které k němu patří
+  (přijetí odstoupení, jeho potvrzení e-mailem a hlášení pro podporu), proto probíhá podle popisu
+  v těchto zásadách už od jejich zveřejnění, ne až od {den}.</p>"""
+
+
 def vykresli_zasady(manifest: dict) -> str:
     produkt = _produkt(manifest)
     rows = "\n".join(
@@ -2027,7 +2143,7 @@ def vykresli_zasady(manifest: dict) -> str:
     )
     return f"""{_hlava(f"Zásady zpracování údajů — {produkt}")}
   <h1>Zásady zpracování údajů</h1>
-{_meta(manifest, "zasady")}
+{_meta(manifest, "zasady")}{_tlacitko_uz_ted(manifest)}
 
   <p>Služba <strong>{_esc(produkt)}</strong>, provozovatel a správce údajů
   {_identita_html(manifest, plna=False)}.{" Nejsme plátci DPH." if _neplatce(manifest) else ""} S dotazy k údajům nás kontaktujte na uvedeném e-mailu.</p>
@@ -2096,8 +2212,8 @@ def vykresli_zasady(manifest: dict) -> str:
     <li><strong>Smazání účtu a všech údajů</strong> provedete přímo v aplikaci
     (Účet → Smazat účet), postup i bez aplikace je na stránce
     <a href="smazani-uctu.html">Smazání účtu</a>. Z provozní databáze se údaje smažou okamžitě, ze zabezpečených
-    záloh nejpozději do 30 dnů, kdy se zálohy přepíší. {_HLASENI_GITHUB_CS} Déle uchováváme
-    jen účetní a daňové doklady, kde nám to ukládá zákon.</li>
+    záloh nejpozději do 30 dnů, kdy se zálohy přepíší. {_HLASENI_GITHUB_CS}
+    {_zustava(manifest)}</li>
     <li>Máte také právo na <strong>opravu</strong>, <strong>omezení zpracování</strong>
     a <strong>přenositelnost</strong> údajů — napište nám na kontaktní e-mail výše.</li>
     <li><strong>Právo vznést námitku</strong> (čl. 21 GDPR): proti jakémukoli zpracování
@@ -2146,8 +2262,9 @@ def _play_predplatne(manifest: dict) -> str:
   ho lze kdykoli v Google Play (Platby a předplatná → Předplatná) a zaplacené období doběhne.
   Zaplacené období platí stejně v aplikaci i na webu. Při změně ceny se u předplatného
   z Google Play postupuje podle pravidel Google Play, která zákazníka o změně předem
-  informují. <strong>Smazáním účtu se předplatné v Google Play nezruší</strong> — aplikace
-  proto smazání účtu nedovolí, dokud se předplatné obnovuje; zrušte ho nejdřív v Google Play.</p>
+  informují. <strong>Smazáním účtu se předplatné v Google Play nezruší</strong> — Google ho
+  účtuje dál, dokud ho zákazník nezruší v Google Play. Když se předplatné obnovuje, aplikace
+  na to před smazáním upozorní a po potvrzení účet smaže.</p>
 """
 
 
@@ -2850,6 +2967,37 @@ _HLASENI_GITHUB_EN = ("The copies of your reports at our provider GitHub are enc
                       "the edit history GitHub keeps; it cannot be read without our key.")
 
 
+def _ma_odstoupeni(manifest: dict) -> bool:
+    """The withdrawal button is in this product: its entity is declared."""
+    return any(isinstance(u, dict) and u.get("entita") == "odstoupeni" for u in manifest.get("ukladame") or [])
+
+
+def _zustava(manifest: dict, *, en: bool = False) -> str:
+    """What stays after the account is deleted — one sentence for the policy
+    and the deletion page, from the same facts as the policy's table (they
+    said "only accounting documents" beside a table that lists more). Each
+    item only where the product keeps it."""
+    podpora = manifest.get("retence_podpora") or RETENCE_PODPORA
+    if en:
+        polozky = ["accounting and tax documents (invoices) for as long as the law requires"]
+        if _ma_odstoupeni(manifest):
+            polozky.append("a copy of the confirmation of your withdrawal from the contract for at most 3 years")
+        if ZKUSEBNI_MIGRACE.exists():
+            polozky.append("a fingerprint of your e-mail address (not the address itself) and the date the account "
+                           "was created for 12 months after deletion, so that signing in again does not give a new "
+                           "free trial")
+        return f"We keep longer: {'; '.join(polozky)}; and e-mail correspondence with support for {_esc(_en_cas(podpora))}."
+    # An item that ends with a clause closes it with a comma, also before "a".
+    veta = "Déle uchováváme účetní a daňové doklady (faktury) po dobu, kterou ukládá zákon,"
+    if _ma_odstoupeni(manifest):
+        veta += " kopii potvrzení o přijetí odstoupení od smlouvy nejdéle 3 roky"
+        veta += "," if ZKUSEBNI_MIGRACE.exists() else ""
+    if ZKUSEBNI_MIGRACE.exists():
+        veta += (" otisk vaší e-mailové adresy (ne adresu samotnou) a datum vzniku účtu 12 měsíců od smazání účtu, "
+                 "aby nové přihlášení nedávalo novou zkušební dobu,")
+    return f"{veta} a e-mailovou komunikaci s podporou {_esc(podpora)}."
+
+
 def vykresli_smazani(manifest: dict) -> str:
     """The page Google Play's "delete account" and "delete data" links point
     to (vykresli_aplikaci.smazani_uctu_cesta). Google wants the steps
@@ -2863,13 +3011,15 @@ def vykresli_smazani(manifest: dict) -> str:
     provozovatel = _esc(_provozovatel(manifest))
     play_cs = play_en = ""
     if _play(manifest):
-        play_cs = """  <p><strong>Předplatné z Google Play smazáním účtu nekončí.</strong> Nejdřív ho zrušte
-  v Google Play (Platby a předplatná → Předplatná); zaplacené období doběhne. Aplikace
-  smazání účtu nedovolí, dokud se předplatné obnovuje.</p>
+        play_cs = """  <p><strong>Předplatné z Google Play smazáním účtu nekončí.</strong> Google ho účtuje dál,
+  dokud ho nezrušíte v Google Play (Platby a předplatná → Předplatná) — nejlépe ještě před
+  smazáním účtu. Účet můžete smazat i s běžícím předplatným: aplikace vás na něj upozorní
+  a účet smaže, až to potvrdíte.</p>
 """
-        play_en = """  <p><strong>Deleting the account does not end a Google Play subscription.</strong> Cancel it in
-  Google Play first (Payments &amp; subscriptions → Subscriptions); the paid period runs to its
-  end. The app does not let you delete the account while the subscription still renews.</p>
+        play_en = """  <p><strong>Deleting the account does not end a Google Play subscription.</strong> Google keeps
+  charging for it until you cancel it in Google Play (Payments &amp; subscriptions → Subscriptions),
+  preferably before you delete the account. You can delete the account while the subscription still
+  runs: the app warns you and deletes the account once you confirm.</p>
 """
     return f"""{_hlava(f"Smazání účtu a údajů — {_produkt(manifest)}")}
   <h1>Smazání účtu a údajů — {produkt}</h1>
@@ -2894,7 +3044,7 @@ def vykresli_smazani(manifest: dict) -> str:
     chyb se z provozní databáze smažou <strong>okamžitě</strong>, ze zabezpečených záloh
     nejpozději do 30 dnů.</li>
     <li>{_HLASENI_GITHUB_CS}</li>
-    <li>Déle uchováváme jen účetní a daňové doklady (faktury), kde nám to ukládá zákon.</li>
+    <li>{_zustava(manifest)}</li>
     <li>Souhrnné počty bez vazby na účet (např. kolik lidí službu navštívilo) nejsou
     osobní údaje a zůstávají.</li>
   </ul>
@@ -2919,7 +3069,7 @@ def vykresli_smazani(manifest: dict) -> str:
     <li>The account, all data you entered, sign-in records and bug reports are deleted from
     the live database <strong>immediately</strong> and from secured backups within 30 days.</li>
     <li>{_HLASENI_GITHUB_EN}</li>
-    <li>We keep only accounting and tax documents (invoices) for as long as the law requires.</li>
+    <li>{_zustava(manifest, en=True)}</li>
     <li>Aggregate counts not linked to any account (such as how many people visited) are not
     personal data and stay.</li>
   </ul>
@@ -3387,7 +3537,7 @@ def _meta_en(manifest: dict, dokument: str, ceska: str) -> str:
                         else (archiv(_STRANKY_OZNAMENI[dokument][0], drive).name, _V_CESTINE))
         if vydano:
             predtim = (f' · <a href="{odkaz}">the previous wording (version {drive})</a>{jazyk} applied until the '
-                       f'publication of version {verze}')
+                       f'publication of version {_hned_verze(manifest[_VYDANI][dokument])}')
         else:
             predtim = (f' · <a href="{odkaz}">the previous wording (version {drive})</a>{jazyk} applies until '
                        f'{_en_datum(_den_pred(manifest, dokument))}')
@@ -3429,7 +3579,7 @@ def vykresli_privacy(manifest: dict) -> str | None:
         cookies.append(f"    <li><code>{_esc(c.get('nazev', ''))}</code> — {_esc(ucel)}; valid for {_esc(trvani)}.</li>")
     return f"""{_hlava_en(f"Privacy policy — {produkt}")}
   <h1>Privacy policy</h1>
-{_meta_en(manifest, "zasady", "zasady.html")}
+{_meta_en(manifest, "zasady", "zasady.html")}{_tlacitko_uz_ted(manifest, en=True)}
 
   <p>The service <strong>{_esc(produkt)}</strong> is operated by, and your data is controlled by,
   {_identita_en(manifest, plna=False)}.{" We are not VAT payers." if _neplatce(manifest) else ""} Contact us at that e-mail with any question about your data.</p>
@@ -3496,8 +3646,8 @@ def vykresli_privacy(manifest: dict) -> str | None:
     <li><strong>Deleting the account and all data</strong>: in the app (Account → Delete account); the
     steps, also without the app, are on the page <a href="smazani-uctu.html">Deleting your account</a>.
     Data is deleted from the live database immediately and from secured backups within 30 days, when the
-    backups are overwritten. {_HLASENI_GITHUB_EN} We keep longer only accounting and tax documents where
-    the law requires it.</li>
+    backups are overwritten. {_HLASENI_GITHUB_EN}
+    {_zustava(manifest, en=True)}</li>
     <li>You also have the right to <strong>rectification</strong>, <strong>restriction of
     processing</strong> and <strong>data portability</strong> — write to the contact e-mail above.</li>
     <li><strong>Right to object</strong> (Article 21 GDPR): you may object at any time, at the contact
@@ -3541,8 +3691,9 @@ def _play_predplatne_en(manifest: dict) -> str:
   cancelled at any time in Google Play (Payments &amp; subscriptions → Subscriptions) and the paid period
   runs to its end. The paid period applies equally in the app and on the web. A price change of a Google Play
   subscription follows the Google Play rules, which tell the customer in advance. <strong>Deleting the
-  account does not cancel the Google Play subscription</strong> — the app therefore does not allow deleting
-  the account while the subscription still renews; cancel it in Google Play first.</p>
+  account does not cancel the Google Play subscription</strong> — Google keeps charging for it until the
+  customer cancels it in Google Play. While the subscription renews, the app warns of this before the
+  deletion and deletes the account once the customer confirms.</p>
 """
 
 
@@ -4065,13 +4216,15 @@ def vykresli_zmenu(manifest: dict) -> str | None:
         if not drive:
             continue
         cs, en = _STRANKY_OZNAMENI[dokument]
-        polozka = {"dokument": dokument, "verze": VERZE_DOKUMENTU[dokument][-1][0], "drive": drive,
-                   "od": manifest[_VYDANI][dokument]["od"], "stranka": cs.name, "predchozi": archiv(cs, drive).name}
-        if _OZNAMIT_DO in manifest[_VYDANI][dokument]:
+        zaznam = manifest[_VYDANI][dokument]
+        # The version the notice goes under (_OZNAMENO), not always the page's.
+        polozka = {"dokument": dokument, "verze": zaznam.get(_OZNAMENO) or zaznam["verze"], "drive": drive,
+                   "od": zaznam["od"], "stranka": cs.name, "predchozi": archiv(cs, drive).name}
+        if _OZNAMIT_DO in zaznam:
             # In force already (_BEZ_LHUTY): the bar and the e-mail tell it
             # until this day and say the new wording holds now.
-            polozka[_OZNAMIT_DO] = manifest[_VYDANI][dokument][_OZNAMIT_DO]
-        zmena = zmena_textu(dokument, drive, manifest[_VYDANI][dokument].get("casti"))
+            polozka[_OZNAMIT_DO] = zaznam[_OZNAMIT_DO]
+        zmena = zmena_textu(dokument, drive, zaznam.get("casti"), ceka=_OZNAMIT_DO not in zaznam)
         # Without it, or longer than the bar and the e-mail take, CI fails
         # (vydani_nesedi) and they skip the item.
         if zmena and max(len(zmena["cs"]), len(zmena["en"])) <= _ZMENA_MAX:

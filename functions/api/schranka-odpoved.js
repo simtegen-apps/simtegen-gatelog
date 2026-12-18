@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // POST /api/schranka-odpoved — odpověď firmy k hlášení zákazníka.
 // Infrastruktura šablony (NEUPRAVOVAT V PRODUKTU): stavitel soubor při každé
 // stavbě obnoví.

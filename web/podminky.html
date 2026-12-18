@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- GENEROVANÝ SOUBOR — neupravuj ručně. Zdroj: data-manifest.json, generátor: vykresli_zasady.py. -->
-<html lang="cs">
+<html lang="cs" data-aplikace>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,11 +14,14 @@
     .meta { font-size: 0.9rem; color: #555; }
     .spotrebitel { border-left: 3px solid #2b6cb0; background: #eef5fb; padding: 0.6rem 0.9rem; }
     .formular { border: 1px solid #999; padding: 1rem 1.2rem; }
+    html[data-aplikace]:not(.sg-web) [data-objednavka] { display: none; }
   </style>
+  <noscript><style>html[data-aplikace]:not(.sg-web) [data-objednavka] { display: block; }</style></noscript>
+  <script src="podminky-aplikace.js" defer></script>
 </head>
 <body>
   <h1>Obchodní podmínky služby Gatelog</h1>
-  <p class="meta">Verze 2.6 · účinné od zveřejnění této verze (vydáno 16. 12. 2026) · <a href="podminky-2.1.html">předchozí znění (verze 2.1)</a> platilo do zveřejnění verze 2.6 · starší verze poskytneme na vyžádání.</p>
+  <p class="meta">Verze 2.7 · účinné od zveřejnění této verze (vydáno 19. 12. 2026) · <a href="podminky-2.1.html">předchozí znění (verze 2.1)</a> platilo do zveřejnění verze 2.6 · starší verze poskytneme na vyžádání.</p>
 
   <p>Poskytovatel: <strong>SimteGen, s.r.o.</strong>, IČO 13980351, se sídlem Korunní 2569/108, Vinohrady, 101 00 Praha 10, zapsaná v obchodním rejstříku vedeném Městským soudem v Praze pod spisovou značkou C 357544, e-mail <a href="mailto:support@simtegen.com">support@simtegen.com</a>. Nejsme plátci DPH.</p>
 
@@ -51,13 +54,24 @@
   <p>Aktuální ceník je dostupný v aplikaci před objednáním. Ceny objednávané na webu
   jsou bez DPH, poskytovatel není plátcem DPH
   a jsou konečné — žádné další poplatky se neúčtují.</p>
-  <p><strong>Předplatné objednané na webu.</strong> Objednávkové tlačítko je označeno
+  <p data-objednavka><strong>Předplatné objednané na webu.</strong> Objednávkové tlačítko je označeno
   slovy „Objednávka zavazující k platbě“ a před jeho stisknutím zákazník vidí rozsah,
   délku a celkovou cenu předplatného. Předplatné se hradí na základě faktury vystavené
   poskytovatelem, se splatností uvedenou na faktuře, a platí na objednané období.
   <strong>Samo se neobnovuje</strong> — další období si zákazník objedná znovu. Objedná-li ho
   ještě před koncem zaplaceného (nebo zkušebního) období, služba mu běží dál až do splatnosti
   faktury; zaplacením se předplatné prodlouží. Zaplacené období se v aplikaci zobrazuje u účtu.</p>
+  <p><strong>Předplatné v aplikaci z Google Play.</strong> V aplikaci nainstalované
+  z Google Play se předplatné kupuje výhradně přes Google Play: platbu přijímá a zpracovává
+  Google podle podmínek Google Play, cena v měně a s daněmi podle země zákazníka, délka
+  období a automatické obnovení jsou vidět v nabídce před nákupem. Předplatné se
+  <strong>obnovuje automaticky</strong> na další období, dokud ho zákazník nezruší; zrušit
+  ho lze kdykoli v Google Play (Platby a předplatná → Předplatná) a zaplacené období doběhne.
+  Zaplacené období platí stejně v aplikaci i na webu. Při změně ceny se u předplatného
+  z Google Play postupuje podle pravidel Google Play, která zákazníka o změně předem
+  informují. <strong>Smazáním účtu se předplatné v Google Play nezruší</strong> — Google ho
+  účtuje dál, dokud ho zákazník nezruší v Google Play. Když se předplatné obnovuje, aplikace
+  na to před smazáním upozorní a po potvrzení účet smaže.</p>
   <p>Změna ceny se nedotkne již zaplaceného období; nová cena platí pro období objednaná
   nebo obnovená po její účinnosti. Zvýšení ceny oznámíme v aplikaci nebo e-mailem nejméně
   30 dní předem a zákazník, který se změnou nesouhlasí, může smlouvu do účinnosti změny
@@ -95,6 +109,11 @@
   právo odstoupit zaniká (§ 1837 písm. a) občanského zákoníku).</p>
   <p>Bezplatné zkušební období není smlouvou za úplatu a spotřebitel z něj nemá žádný
   platební závazek; účet lze kdykoli smazat.</p>
+  <p><strong>Předplatné koupené přes Google Play:</strong> výslovnou žádost o zahájení služby
+  před uplynutím lhůty (§ 1824a odst. 3 občanského zákoníku) nákup přes Google Play nevyžaduje,
+  právo odstoupit do 14 dnů proto trvá v plném rozsahu. Odstoupit můžete tlačítkem v aplikaci,
+  nebo nám napsat na kontaktní adresu; vrátíme celou zaplacenou částku, a to přes Google Play. Pomůže, když připojíte číslo objednávky z potvrzení
+  od Google Play (začíná „GPA.“) — podle něj nákup v Google Play dohledáme.</p>
   </div>
 
   <h2>5. Dostupnost, podpora a vady služby</h2>
