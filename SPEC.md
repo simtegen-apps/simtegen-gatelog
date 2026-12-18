@@ -152,15 +152,35 @@ pustí v platnost hned s odstoupením. Oprava ale leží mimo kód produktu:
 - Volba u podmínek (jen nákupy po zveřejnění, nebo 30 dní od oznámení) patří podle právníka majiteli
   nebo advokátovi.
 
-**Návrh pro šablonu (SimteGen):**
-1. Do `_CASTI` přidat část `play`. U zásad bude pokrývat odstavec o nákupech v Google Play,
-   příjemce Google a prosbu o hodnocení, u podmínek odstavec čl. 3 o předplatném z Google Play.
-2. Přidat věcné řádky zásady 2.8 a podmínky 2.8 se shrnutím části `play` česky i anglicky.
-3. Do `_BEZ_LHUTY` dát zásady 2.8, protože zásady zákazníka nezavazují. Informace podle čl. 13 GDPR
-   pak platí od zveřejnění stejně jako část o odstoupení. U podmínek 2.8 buď platí 30 dní
-   od oznámení, nebo text výslovně omezí úpravu na nákupy uzavřené po zveřejnění, podle rozhodnutí
-   majitele či advokáta.
-4. Přerazítkovat Gatelog a rozeslat oznámení. Do `casti` přibude `play`.
+**Stav po druhém vrácení (beze změny v kódu, záměrně):** výhrady přišly podruhé ve stejném znění.
+Generátor ani razítko se mezitím nezměnily (`vykresli_zasady.py` stále nemá část `play` a v `_BEZ_LHUTY`
+jsou jen zásady 2.6 a podmínky 2.5). Produkt má jedinou páku: entitu `play_nakupy` v manifestu.
+Kdyby ji stavitel odebral, zmizí text o Google Play ze zásad i podmínek. Kód modulu by ale nákupy
+v aplikaci zpracovával dál bez jakékoli informace, což je horší vada. Navíc by neprošel
+`vykresli_aplikaci.py` („chybí entita play_nakupy“). Další opravné kolo stavitele tedy výsledek
+nezmění, dokud nerozhodne firma nebo majitel.
+
+**Hotový návrh pro šablonu (SimteGen, ke schválení advokátem):**
+1. Do `_CASTI` přidat část `play`.
+   - Zásady: řádky tabulky `play_nakupy` a příjemce „Google Play“, česky i anglicky.
+   - Podmínky: odstavec „Předplatné v aplikaci z Google Play“ (`_play_predplatne`, `_play_predplatne_en`).
+2. Nový věcný řádek **zásady 2.8** se shrnutím části `play`.
+   - cs: „Zásady nově popisují předplatné z aplikace v Google Play: ověřujeme nákup u Google
+     (příjemce Google Ireland), evidujeme ho do smazání účtu a jednou se zeptáme na hodnocení; platí hned.“
+   - en: „The policy now covers subscriptions bought in the Google Play app: we verify the purchase
+     with Google (recipient Google Ireland), keep a record until the account is deleted and ask once
+     for a rating; it applies right away.“
+   - Do `_BEZ_LHUTY` dát `("zasady", "2.8")` se stejným zdůvodněním jako 2.6 (zásady zákazníka
+     nezavazují, popisují zpracování, které už běží).
+3. Nový věcný řádek **podmínky 2.8** se shrnutím části `play`. Doporučuji první variantu právníka:
+   úprava platí jen pro nákupy uzavřené po zveřejnění. Na konec odstavce `_play_predplatne` přidat větu:
+   - cs: „Tato úprava se vztahuje na předplatné koupené v Google Play od zveřejnění této verze podmínek.“
+   - en: „This applies to subscriptions bought in Google Play from the publication of this version of the terms.“
+
+   S touto větou nemění nic na smlouvách, které už běží. Fakticky žádný nákup v Google Play
+   starší než zveřejnění ani být nemůže, protože aplikace v obchodě ještě není. Pak může jít
+   do `_BEZ_LHUTY` s rozhodnutím majitele. Jinak platí 30 dní od oznámení.
+4. Přerazítkovat Gatelog (do `casti` zásad i podmínek přibude `play`) a rozeslat oznámení.
 
 **Do té doby (majitel):** aplikaci z Google Play nepouštět dál než na interní testovací kanál.
 Nákup v Google Play ani předání údajů Googlu tak u zákazníků nenastane dřív, než budou nové
