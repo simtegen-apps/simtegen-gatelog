@@ -42,6 +42,12 @@ Přepnutí jazyka stránku znovu načte (nastavJazyk → location.replace), tak�
 4. Ověřit, že přihlašovací formulář, „Vyzkoušet ukázku“ a věta „Prvních 30 dní zdarma…“ jsou beze změny.
 5. Přihlásit se a v kartě předplatného zkontrolovat, že objednávka pořád počítá 199 Kč × počet měsíců.
 
+## Jak je to postavené (build 33)
+- Příčina: `web/index.html` žádal o cenu položku `mesic`, kterou `web/cenik.json` nemá (má `doporuceni` a `varianta-1`), takže `vykresliCeny` v `simtegen.js` nechal záložní větu.
+- Změna: oba atributy na úvodu (`data-cena`, `data-cena-jednotka`) mají hodnotu `doporuceni`. Úvod je tím svázaný s id položky v ceníku: kdo id v `cenik.json` přejmenuje, musí ho změnit i v `index.html`.
+- Zkušební doba 30 dní na úvodu i v novince pro Google Play sedí s `zkusebni_dni: 30` v `web/cenik.json`.
+- Akceptační scénáře: cena se na úvodu kreslí až v prohlížeči. Nový scénář v `uat/scenare.json` proto bez přihlášení ověří, že `GET /` žádá položku `doporuceni` (a ne `mesic`) a že `GET /cenik.json` ji má za 199 Kč s jednotkou česky i anglicky. Oddělení účtů A/B, přihlášení a objednávku pokrývají stávající scénáře. Samotné vykreslení ceny ověří vizuální kontrola a kroky 1–3 v „Jak ověřit“.
+
 ## Akceptační scénáře (CI je spustí proti API)
 - Nepřihlášený návštěvník — otevře úvodní stránku Gatelogu — vidí v kartě s cenou „199 Kč za firmu a měsíc“ a ne větu „Ceník sdělí provozovatel.“
 - Nepřihlášený návštěvník s angličtinou — otevře úvodní stránku — vidí cenu s jednotkou „per company per month“ ze schváleného ceníku.

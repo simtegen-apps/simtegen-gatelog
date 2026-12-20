@@ -454,6 +454,24 @@
       ]
     },
     {
+      "nazev": "Nepřihlášený návštěvník má na úvodu cenu ze schválené položky ceníku 199 Kč za firmu a měsíc (anglicky per company per month), ne prázdnou položku mesic",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /",
+          "ocekavam": 200,
+          "obsahuje": ["data-cena=\"doporuceni\"", "data-cena-jednotka=\"doporuceni\"", "form-prihlaseni"],
+          "neobsahuje": ["data-cena=\"mesic\"", "data-cena-jednotka=\"mesic\""]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /cenik.json",
+          "ocekavam": 200,
+          "obsahuje": ["\"doporuceni\"", "\"199\"", "za firmu a měsíc", "per company per month"]
+        }
+      ]
+    },
+    {
       "nazev": "Servisák B má firmu, klienta s e-mailem, vrata, servis, odeslanou připomínku a hlášení — účet s daty ve všech tabulkách produktu (smaže ho další scénář)",
       "kroky": [
         {

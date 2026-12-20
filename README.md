@@ -1,4 +1,4 @@
-# Gatelog — servisní kniha vrat a bran (v1.0, build 32)
+# Gatelog — servisní kniha vrat a bran (v1.0, build 33)
 
 Webová aplikace pro drobné servisní firmy vrat, bran a pohonů: evidence vrat
 podle klientů (Vrata → Přidat klienta / Přidat vrata), zápis servisu s kontrolními body a tiskem protokolu, termíny
