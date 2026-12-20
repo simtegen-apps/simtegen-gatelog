@@ -33,6 +33,9 @@ zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
   odkazů a odřádkování v textech od zákazníka, Reply-To jen na ověřený přihlašovací
   e-mail účtu a odkaz na odhlášení s náhodným tokenem pro každý e-mail (v databázi jen
   jeho otisk; seznam odhlášených adres platí pro všechny účty).
+- Objednávka fakturou: záznam o objednávce na GitHub (číslo, měsíce, varianta) posílá
+  `functions/api/objednavka.js` až od 23. 1. 2027, kdy začnou platit zásady 2.9, které ho popisují.
+  Do té doby fakturuje firma podle e-mailu o objednávce.
 - Ukázková data `play/ukazka.json`, akceptační scénáře `uat/scenare.json`,
   nápověda `napoveda.json`.
 

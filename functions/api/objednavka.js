@@ -152,8 +152,13 @@ function mesicniCena(cenik, varianta) {
   return kc;
 }
 
+// The privacy policy names GitHub as a recipient of the order record only
+// from version 2.9, in force on 23 January 2027; until then no record goes
+// out and the firm invoices from the operator's e-mail.
+const ZRCADLO_OD = Date.UTC(2027, 0, 23) / 1000;
+
 async function zrcadliDoIssue(env, id, mesice, varianta) {
-  if (!env.GITHUB_ISSUES_TOKEN || !env.GITHUB_REPO) return null;
+  if (ted() < ZRCADLO_OD || !env.GITHUB_ISSUES_TOKEN || !env.GITHUB_REPO) return null;
   try {
     const odpoved = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/issues`, {
       method: "POST",
