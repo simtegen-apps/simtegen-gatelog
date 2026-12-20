@@ -2,32 +2,32 @@
   "zmeny": [
     {
       "dokument": "zasady",
-      "verze": "2.9",
+      "verze": "2.6",
       "drive": "2.1",
       "od": "2027-01-23",
       "stranka": "zasady.html",
       "predchozi": "zasady-2.1.html",
       "zmena": {
-        "cs": "Zásady nově vyjmenovávají každou položku, kterou si aplikace ukládá ve vašem prohlížeči. Právo vznést námitku se nově výslovně týká každého zpracování založeného na našem oprávněném zájmu, nejen provozních a bezpečnostních záznamů. Nově lze předplatné koupit i v aplikaci z Google Play: zásady proto uvádějí Google jako příjemce údajů o nákupu, evidenci nákupů z Google Play, prosbu o hodnocení v aplikaci a technickou cookie aplikace; platí od zveřejnění. U účtů placených na fakturu se nic nemění — jejich údaje Googlu nepředáváme.",
-        "en": "The policy now lists every item the app keeps in your browser. The right to object now expressly covers any processing based on our legitimate interest, not only operational and security records. New: the subscription can also be bought in the app from Google Play, so the policy names Google as a recipient of purchase data, the record of Google Play purchases, the request to rate the app and the app's technical cookie; it applies from publication. Nothing changes for accounts paid by invoice — their data does not go to Google."
+        "cs": "Zásady nově vyjmenovávají každou položku, kterou si aplikace ukládá ve vašem prohlížeči. Právo vznést námitku se nově výslovně týká každého zpracování založeného na našem oprávněném zájmu, nejen provozních a bezpečnostních záznamů; platí hned.",
+        "en": "The policy now lists every item the app keeps in your browser. The right to object now expressly covers any processing based on our legitimate interest, not only operational and security records; it applies right away."
       },
       "stranka_en": "privacy.html",
       "predchozi_en": "privacy-2.1.html"
     },
     {
       "dokument": "podminky",
-      "verze": "2.8",
-      "drive": "2.6",
-      "od": "2026-12-20",
+      "verze": "2.6",
+      "drive": "2.1",
+      "od": "2026-12-16",
       "stranka": "podminky.html",
-      "predchozi": "podminky-2.6.html",
-      "oznamit_do": "2027-01-27",
+      "predchozi": "podminky-2.1.html",
+      "oznamit_do": "2027-01-23",
       "zmena": {
-        "cs": "Nově lze předplatné koupit i v aplikaci z Google Play: nová ustanovení se vztahují jen na předplatné koupené přes Google Play (platbu, obnovení a zrušení řídí Google Play, smazání účtu předplatné nezruší, při odstoupení vrátíme peníze přes Google Play) a platí od zveřejnění. U účtů placených na fakturu se nic nemění.",
-        "en": "New: the subscription can also be bought in the app from Google Play: the new provisions apply only to a subscription bought through Google Play (Google Play handles payment, renewal and cancellation, deleting the account does not cancel it; a withdrawal is refunded through Google Play) and apply from publication. Nothing changes for accounts paid by invoice."
+        "cs": "Nově tlačítko „Odstoupit od smlouvy“ v aplikaci (platí hned), potvrdíme e-mailem. Právo odstoupit zaniká až úplným poskytnutím služby; začala-li na vaši žádost ve lhůtě, platíte poměrnou část.",
+        "en": "New: a “Withdraw from contract here” button in the app, usable now, confirmed by e-mail. The right of withdrawal ends once the service is fully provided; if started at your request, you pay pro rata."
       },
       "stranka_en": "terms.html",
-      "predchozi_en": "terms-2.6.html"
+      "predchozi_en": "terms-2.1.html"
     }
   ]
 }

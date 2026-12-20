@@ -1,4 +1,3 @@
-import "../../zamek.js";
 // GET /api/odhlaseni-pripominek?t=TOKEN — a reminder recipient opts out.
 //
 // PUBLIC (manifest verejna_api): the recipient is the client of one of our

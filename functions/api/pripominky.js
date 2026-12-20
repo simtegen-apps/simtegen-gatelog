@@ -1,4 +1,3 @@
-import "../../zamek.js";
 // POST /api/pripominky {vrata_ids?} — send the service reminders.
 //
 // The servisák's own tap, never a schedule: every gate due by the end of

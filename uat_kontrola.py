@@ -487,9 +487,7 @@ _MODULY = (".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".jsx", ".tsx")
 # `assets:` plugin that copies ANY folder (an absolute path, "../") into the
 # served site, and esbuild leaves an unresolvable dynamic import inside
 # try/catch as external instead of failing (revision of #443).
-# cloudflare:workers excepted: its env hands out every binding outside a
-# request, the database without the template's guard (bezpecnostni_kontrola).
-_EXTERNI_SMI = re.compile(r"^(?:cloudflare:(?!workers)|node:|__STATIC_CONTENT_MANIFEST$)", re.I)
+_EXTERNI_SMI = re.compile(r"^(?:cloudflare:|node:|__STATIC_CONTENT_MANIFEST$)")
 # wrangler's module rules (DEFAULT_MODULE_RULES: Text **/*.txt, **/*.html,
 # Data **/*.bin, CompiledWasm **/*.wasm) resolve an import a second time
 # after esbuild: its module collector asks Node's `resolve` package as well

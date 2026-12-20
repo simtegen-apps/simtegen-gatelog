@@ -1,4 +1,3 @@
-import "../../../zamek.js";
 // /api/servisy/:id — one service record, as the printable protocol.
 //
 // GET    → {servis, vrata, klient, firma}

@@ -80,7 +80,6 @@
     });
   }
 
-  $("stitek-zpet").hidden = !/[?&]z=aplikace\b/.test(location.search);
   $("stitek-kontakt-odkaz").href = "kontakt.html?zaznam=" + encodeURIComponent(location.href);
   $("stitek-znovu").addEventListener("click", nacti);
   nacti();

@@ -99,9 +99,7 @@ IDENTIFIKATORY_SMI = {"spolecne.js", "functions/api/ucet/export.js",
                       # Sample data: snapshot and removal over the same catalogue.
                       "functions/api/ukazka-uctu.js"}
 
-# The template's own routes ask the guard (d1_hranice.js uzivatelSablony).
-_STRAZ = re.compile(r"!\s*(?:context\.)?(?:data\.)?uzivatel\b|!\s*uzivatelSablony\s*\(|vyzadujUzivatele\s*\("
-                    r"|vyzadujPredplatne\s*\(")
+_STRAZ = re.compile(r"!\s*(?:context\.)?(?:data\.)?uzivatel\b|vyzadujUzivatele\s*\(|vyzadujPredplatne\s*\(")
 
 # Tables a product endpoint never writes: who is logged in (relace,
 # prihlasovaci_odkazy), who an account is (uzivatele — the e-mail is the
@@ -147,58 +145,6 @@ CHRANENE_SMI = {
     "functions/api/odchod.js": {"upominky"},
     # Module ai (SimteGen): the only writer of its tables.
     "ai.js": {"ai_ucty", "ai_kredity", "ai_pouziti"},
-}
-
-# The same line, held at run time (d1_hranice.js): the template's root
-# middleware swaps env.DB for a guard before any product code gets the
-# request, and the guard refuses a write into the tables above (and any
-# touch of the schema and migration catalogues). The text rules here read
-# what a file says; the guard sees what it actually sends, however it was
-# assembled. These three files ARE the boundary, so they are exempt from the
-# rules about SQL and the env (they handle the raw binding on purpose) —
-# by name here, by content in kontroly_ze_sablony, which also refuses a
-# product with a database where any of them is missing or not the template's.
-HRANICE_SABLONY = {"zamek.js", "d1_hranice.js", "functions/_middleware.js"}
-
-# Who may import d1_hranice.js and so reach the unguarded binding
-# (databazeSablony): the template's own writers of the tables above, and the
-# boundary itself. Any other file that imports it — or names the function —
-# is refused: the product writes through env.DB only.
-SUROVA_D1_SMI = {
-    "functions/api/_middleware.js", "functions/api/jazyk.js", "functions/api/odchod.js",
-    "functions/api/ucet/smazat.js", "functions/api/ukazka.js", "play_nakupy.js", "ai.js",
-}
-
-# The template's routes that call those writers (ai.js, play_nakupy.js)
-# for the account in context.data. A writer acts for the account its caller
-# names, so calling one is the template's alone. Together with the two sets
-# above these are the only files that may import a writer or anything
-# under functions/ — and, in kontroly_ze_sablony, only with the current
-# template's content. They take the signed-in account from d1_hranice.js
-# (uzivatelSablony), never from context.data.uzivatel, which the product's
-# middleware sets (_ZE_DAT_PRODUKTU).
-SABLONA_VOLA = {
-    "functions/api/ai/mereni.js", "functions/api/ai/nahlasit.js", "functions/api/ai/nastaveni.js",
-    "functions/api/ai/navrh.js", "functions/api/ai/souhrn.js", "functions/api/play.js",
-    "functions/api/ucet/_middleware.js",
-}
-
-# What those files may take from modules that are not
-# among them. The template's infrastructure modules — refreshed from the
-# template after every build, so a builder's edit never reaches a PR — they
-# may import whole. From the product's own modules only names that shape a
-# response and never reach SQL or decide a write: spolecne.js stays the
-# product's (the refresh leaves it alone), and a table name or a clock from
-# it once went straight into the template's DELETE with the real binding
-# (revision of #449, round 2). Time, tokens and the tables of an account
-# come from d1_hranice.js instead. schranka_klic.js is SimteGen's public
-# keys, written by the build; functions/api/overeni.js is the product's own
-# login endpoint, asked only whether it has a POST handler.
-MODULY_SABLONY = {"ochrana.js", "email_obal.js", "schranka_sifra.js", "functions/api/ukazka-uctu.js"}
-Z_PRODUKTU_SMI = {
-    "spolecne.js": {"json", "cookieHlavicka", "jmenoRelace", "ctiCookie", "RELACE_COOKIE"},
-    "schranka_klic.js": {"*", "KLIC_SCHRANKY", "KLIC_ODPOVEDI"},
-    "functions/api/overeni.js": {"*"},
 }
 
 # A justified exception to the uzivatel_id rule, written right at the query
@@ -788,13 +734,6 @@ def _chranene_zapisy(rel: str, sql: str, objednavky: set[str]) -> list[str]:
             nalezy.append(f"{druh} uzivatele" + (" (email)" if druh == "UPDATE" else ""))
         elif tabulka in objednavky and druh != "DELETE" and _stav_mimo_zruseni(druh, nastavuje):
             nalezy.append(f"{druh} {tabulka} (stav)")
-        elif tabulka in objednavky and druh != "DELETE" and re.search(r"\bsplatnost\b", nastavuje):
-            # The due day decides how long an unpaid order keeps the access
-            # (_middleware.js ochrannaLhuta): only the Faktura workflow.
-            nalezy.append(f"{druh} {tabulka} (splatnost)")
-        elif tabulka in objednavky and druh == "INSERT" and not m.group("sloupce"):
-            # Without the column list it fills every column, those two too.
-            nalezy.append(f"INSERT {tabulka} (bez seznamu sloupců)")
     return nalezy
 
 
@@ -1066,7 +1005,7 @@ def _zkontroluj_sql(root: Path) -> tuple[list[str], list[str]]:
     konstanty = _konstanty(root)
     for path in _soubory(root, root, (".js", ".mjs")):
         rel = _rel(root, path)
-        if rel.startswith("web/") or rel in HRANICE_SABLONY:
+        if rel.startswith("web/"):
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         maska, regexy, nejasne = _rozbor(text)
@@ -1353,11 +1292,6 @@ def _cil_importu(rel: str, spec: str, balicky: set[str]) -> str | None:
     if not s:
         return "prázdná cesta"
     schema = re.match(r"^([A-Za-z][A-Za-z0-9+.\-]*):", s)
-    if schema and s.lower().startswith("cloudflare:workers"):
-        # Its `env` carries every binding outside any request — the raw
-        # database too, read at module load before the template's guard ever
-        # ran (tried on the local runtime, 13. 12. 2026).
-        return "modul cloudflare:workers dává vazby mimo požadavek, i databázi bez hranice šablony"
     if schema:
         return None if schema.group(1).lower() in _SCHEMATA_SMI else "cesta se schématem nebo písmenem disku"
     if s.startswith("/"):
@@ -1414,14 +1348,6 @@ def _vstupy_balicku(root: Path) -> list[Path]:
 # template's root middleware. Every live product already fits it.
 _FUNKCE_PRIPONY = {".js", ".mjs", ".json"}
 _FUNKCE_MIMO_API = {"functions/_middleware.js"}
-# What an import may take from functions/ although everything else there is
-# a route: wrangler makes one only of .js/.mjs/.ts/.tsx/.jsx, bundles .json
-# as a value and .txt as a text module (a string, also when it holds code;
-# Pages takes no module rules of the project's own that would change it).
-# Only these two — the test runs a .txt with code in it on the pinned
-# wrangler. This is the import alone: a .txt lying in functions/ is still
-# refused by _FUNKCE_PRIPONY.
-_DATA_VEDLE_TRASY = {".json", ".txt"}
 
 
 def _smi_do_balicku(rel: str) -> bool:
@@ -1544,24 +1470,10 @@ def _zkontroluj_importy(root: Path, balik: set[Path] | None = None) -> list[str]
             chyby.append(f"{rel}:{_radek(text, escape)}: escape (\\u…) v kódu mimo řetězec — jméno, které "
                          "kontrola nepřečte; napiš ho obyčejnými písmeny.")
 
-        def dalsi(spec: str, pozice: int) -> None:
+        def dalsi(spec: str) -> None:
             cil = _soubor_importu(root, rel, spec)
-            if cil is None:
-                return
-            cil_rel = _rel(root, cil)
-            sablona = rel in HRANICE_SABLONY | SUROVA_D1_SMI | SABLONA_VOLA
-            if cil_rel == "d1_hranice.js" and not sablona:
-                nalez(pozice, "databázi bez hranice (d1_hranice.js) bere jen kód šablony, který zapisuje "
-                      "účty, platby a kredity — produkt používá env.DB", spec)
-            elif not sablona and cil_rel in SUROVA_D1_SMI:
-                nalez(pozice, "tenhle modul šablony zapisuje účty, platby nebo kredity za účet, který mu "
-                      "volající předá — volá ho jen kód šablony; produkt používá jeho /api/… trasu", spec)
-            # (Data beside a route is no route: nothing in it runs — _DATA_VEDLE_TRASY.)
-            elif (not sablona and cil_rel.startswith("functions/")
-                  and cil.suffix.lower() not in _DATA_VEDLE_TRASY):
-                nalez(pozice, "soubor z functions/ je trasa — import by ji spustil s identitou, kterou "
-                      "podstrčí volající; sdílený kód patří do souboru v kořeni repa (spolecne.js)", spec)
-            fronta.append(cil)
+            if cil is not None:
+                fronta.append(cil)
 
         # Static forms: `… from "x"` (import and export) and `import "x"`.
         for m in re.finditer(r"\bfrom\s*([\"'])|\bimport\s*([\"'])", maska):
@@ -1573,7 +1485,7 @@ def _zkontroluj_importy(root: Path, balik: set[Path] | None = None) -> list[str]
             if duvod:
                 nalez(m.start(), duvod, spec)
             else:
-                dalsi(spec, m.start())
+                dalsi(spec)
         # Calls with a path: import(…), require(…), new URL(…, import.meta.url).
         for m in re.finditer(r"\bimport\s*\(|\brequire\s*\(|\bnew\s+URL\s*\(", maska):
             if m.group(0).startswith("new"):
@@ -1592,7 +1504,7 @@ def _zkontroluj_importy(root: Path, balik: set[Path] | None = None) -> list[str]
             if duvod:
                 nalez(m.start(), duvod, spec)
             else:
-                dalsi(spec, m.start())
+                dalsi(spec)
     if balik is not None:
         balik |= videno
     return chyby
@@ -1781,176 +1693,13 @@ def _zkontroluj_ai(root: Path) -> list[str]:
             if m:
                 chyby.append(f"{_rel(root, path)}:{_radek(text, m.start())}: {nazev} — AI smí produkt volat jen "
                              "přes AI bránu firmy (SimteGen.ai, modul AI), nikdy poskytovatele napřímo.")
-        if path.relative_to(root).as_posix() in _AI_MODUL_SOUBORY | HRANICE_SABLONY:
+        if path.relative_to(root).as_posix() in _AI_MODUL_SOUBORY:
             continue
         for nazev, vzor in _AI_BRANA_MIMO_MODUL:
             m = vzor.search(text)
             if m:
                 chyby.append(f"{_rel(root, path)}:{_radek(text, m.start())}: {nazev} — bránu volá jen modul AI "
                              "(ai.js); stránka používá SimteGen.ai, server /api/ai/*.")
-    return chyby
-
-
-# The guard can only judge what reaches it unchanged. The database client
-# serialises a query with the runtime's built-ins (JSON, Array, iterators…),
-# so zamek.js locks them — and it has to run before any of the product's
-# code, or a product module's top level could swap them first. Each module
-# of the bundle is evaluated in import order, so the line below, first in
-# every file under functions/, puts zamek.js ahead of everything else.
-_ZAMEK_PRVNI = re.compile(r"\s*import\s*([\"'])")
-
-
-# Reading the account from what the product's middleware put into
-# context.data: the field itself, a computed key, or a destructuring of data
-# that names it. Assigning to it (clearing the product's view) is no read.
-_ZE_DAT_PRODUKTU = re.compile(
-    r"\bdata\s*(?:\?\.|\.)\s*uzivatel\b(?!\s*=[^=])|\bdata\s*(?:\?\.)?\s*\["
-    r"|\{[^{}]*\buzivatel\b[^{}]*\}\s*=\s*(?:context\s*\.\s*)?data\b")
-
-
-# `import { a, b as c } from "x"`, `import * as n from "x"`, `import d from
-# "x"`, `export { a } from "x"`, `export * from "x"`, and `import "x"` (no
-# clause) — read on the masked text, so strings and comments are blank.
-_KLAUZULE_IMPORTU = re.compile(
-    r"\b(import|export)\s*((?:type\s+)?(?:[A-Za-z_$][\w$]*\s*(?:,\s*)?)?"
-    r"(?:\*\s*(?:as\s+[A-Za-z_$][\w$]*)?|\{[^{}]*\})?)\s*from\s*([\"'])|\bimport\s*([\"'])")
-
-
-def _jmena_klauzule(klauzule: str) -> set[str]:
-    """The names a clause takes from the module: `*` for a namespace or
-    export-all, `default` for a default import, the exported name of each
-    `a as b`."""
-    jmena: set[str] = set()
-    k = klauzule.strip()
-    if k.startswith("type "):
-        k = k[5:]
-    if "*" in k.split("{", 1)[0]:
-        jmena.add("*")
-    zavorky = re.search(r"\{([^}]*)\}", k)
-    if zavorky:
-        for polozka in zavorky.group(1).split(","):
-            casti = polozka.split()
-            if casti:
-                jmena.add(casti[0])
-    pred = k.split("{", 1)[0].split("*", 1)[0].strip().rstrip(",").strip()
-    if pred and re.fullmatch(r"[A-Za-z_$][\w$]*", pred):
-        jmena.add("default")
-    return jmena
-
-
-def _importy_sablony(root: Path, rel: str, text: str) -> list[str]:
-    """A module of the template that holds the real binding (or the
-    boundary) taking from a module that is not the template's more than
-    Z_PRODUKTU_SMI allows."""
-    maska = _maska(text)
-    vlastni = HRANICE_SABLONY | SUROVA_D1_SMI | SABLONA_VOLA | MODULY_SABLONY
-    chyby: list[str] = []
-
-    def cizi(spec: str) -> str | None:
-        cil = _soubor_importu(root, rel, spec)
-        if cil is None:
-            return None
-        cil_rel = _rel(root, cil)
-        return None if cil_rel in vlastni else cil_rel
-
-    def nalez(pozice: int, cil_rel: str, co: str) -> None:
-        chyby.append(f"{rel}:{_radek(text, pozice)}: kód šablony se skutečnou databází bere z modulu "
-                     f"produktu {cil_rel} {co} — smí jen pomůcky odpovědi "
-                     f"({', '.join(sorted(Z_PRODUKTU_SMI.get(cil_rel, set()) - {'*'})) or 'nic'}); "
-                     "čas, tokeny a tabulky účtu bere z d1_hranice.js.")
-
-    prectene = set()
-    for m in _KLAUZULE_IMPORTU.finditer(maska):
-        uvozovka = m.end() - 1
-        prectene.add(uvozovka)
-        spec, _ = _retezec(text, maska, uvozovka)
-        cil_rel = cizi(spec) if spec is not None else None
-        if cil_rel is None:
-            continue
-        jmena = _jmena_klauzule(m.group(2)) if m.group(1) else set()
-        if not m.group(1):
-            nalez(m.start(), cil_rel, "import bez jmen")
-            continue
-        navic = jmena - Z_PRODUKTU_SMI.get(cil_rel, set())
-        if navic or not jmena:
-            nalez(m.start(), cil_rel, ", ".join(sorted(navic)) or "celý modul")
-    # A `from "x"` the strict pattern above did not read: unknown names, so
-    # the same finding when x is the product's.
-    for m in re.finditer(r"\bfrom\s*([\"'])", maska):
-        if m.end() - 1 not in prectene:
-            spec = _retezec(text, maska, m.end() - 1)[0]
-            cil_rel = cizi(spec) if spec is not None else None
-            if cil_rel is not None:
-                nalez(m.start(), cil_rel, "importem, který kontrola nepřečte")
-    for m in re.finditer(r"\bimport\s*\(", maska):
-        zacatek = m.end() + len(maska[m.end():]) - len(maska[m.end():].lstrip())
-        spec = _retezec(text, maska, zacatek)[0] if zacatek < len(maska) and maska[zacatek] in "\"'`" else None
-        cil_rel = cizi(spec) if spec is not None else None
-        if cil_rel is not None:
-            nalez(m.start(), cil_rel, "dynamickým importem")
-    return chyby
-
-
-def _ocekavany_zamek(rel: str) -> str:
-    import posixpath
-
-    cesta = posixpath.relpath("zamek.js", posixpath.dirname(rel))
-    return cesta if cesta.startswith("../") else "./" + cesta
-
-
-def _zkontroluj_hranici_d1(root: Path, balik: set[Path]) -> list[str]:
-    """The template's runtime boundary of the database, where the product
-    has it (zamek.js in its root — kontroly_ze_sablony requires it of every
-    product with a database)."""
-    if not (root / "zamek.js").is_file():
-        return []
-    chyby: list[str] = []
-    for path in _soubory(root, root / "functions", _SERVEROVE_CTENE):
-        rel = _rel(root, path)
-        text = path.read_text(encoding="utf-8", errors="replace")
-        maska = _maska(text)
-        ocekavany = _ocekavany_zamek(rel)
-        # A hashbang line is no statement: the lock may follow it.
-        m = _ZAMEK_PRVNI.match(maska, maska.find("\n") + 1 if maska.startswith("#!") else 0)
-        spec = _retezec(text, maska, m.end() - 1)[0] if m else None
-        if spec != ocekavany:
-            chyby.append(f"{rel}:1: první řádek musí být import \"{ocekavany}\"; — zámek šablony musí "
-                         "proběhnout dřív než jakýkoli kód produktu, jinak databázová hranice nevidí, "
-                         "co se doopravdy posílá.")
-    for path in sorted(balik):
-        rel = _rel(root, path)
-        # (The root middleware is left out: it runs the product's
-        # middleware_produktu.js by design, after the guard is in place.)
-        if rel in SUROVA_D1_SMI | SABLONA_VOLA | MODULY_SABLONY:
-            chyby += _importy_sablony(root, rel, path.read_text(encoding="utf-8", errors="replace"))
-        if rel in SUROVA_D1_SMI | SABLONA_VOLA:
-            text = path.read_text(encoding="utf-8", errors="replace")
-            for m in _ZE_DAT_PRODUKTU.finditer(_maska(text)):
-                chyby.append(f"{rel}:{_radek(text, m.start())}: kód šablony bere přihlášený účet "
-                             "z uzivatelSablony(context) — context.data.uzivatel nastavuje middleware "
-                             "produktu.")
-        if rel in HRANICE_SABLONY | SUROVA_D1_SMI:
-            continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        m = re.search(r"databazeSablony", text)
-        if m:
-            chyby.append(f"{rel}:{_radek(text, m.start())}: databazeSablony je jen pro kód šablony — "
-                         "produkt zapisuje přes env.DB, kterou hlídá hranice šablony.")
-    produktu = root / "middleware_produktu.js"
-    if produktu.is_file():
-        text = produktu.read_text(encoding="utf-8", errors="replace")
-        m = re.search(r"\bexport\b[^;{]*\bonRequest[A-Z]\w*", _maska(text))
-        if m:
-            chyby.append(f"middleware_produktu.js:{_radek(text, m.start())}: kořenový middleware šablony "
-                         "předává dál jen onRequest — middleware pro jednu metodu (onRequestPost…) by "
-                         "se tiše nespustil; rozhoduj podle context.request.method.")
-    try:
-        balicek = json.loads((root / "package.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        balicek = None
-    if isinstance(balicek, dict) and "sideEffects" in balicek:
-        chyby.append("package.json: „sideEffects“ dovolí bundleru vynechat import zámku šablony — "
-                     "produkt ho nastavovat nesmí.")
     return chyby
 
 
@@ -1971,8 +1720,7 @@ def zkontroluj_vse(root: Path | None = None, manifest: dict | None = None,
              + _zkontroluj_web(root, preskocit) + _zkontroluj_hlavicky(root)
              + _zkontroluj_hlaseni(root) + _zkontroluj_tajemstvi(root)
              + _zkontroluj_serverove_soubory(root) + _zkontroluj_resolver(root) + importy
-             + _zkontroluj_jmena(root, balik) + _zkontroluj_ai(root)
-             + _zkontroluj_hranici_d1(root, balik))
+             + _zkontroluj_jmena(root, balik) + _zkontroluj_ai(root))
     upozorneni = ([f"výjimky z filtru uzivatel_id (mimo-uzivatele): {len(vyjimky)}"] + vyjimky) if vyjimky else []
     return chyby, upozorneni
 

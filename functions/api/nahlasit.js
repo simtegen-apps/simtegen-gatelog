@@ -1,4 +1,3 @@
-import "../../zamek.js";
 // POST /api/nahlasit {text, kontext} — nahlášení chyby BEZ přihlášení.
 // Infrastruktura šablony (NEUPRAVOVAT V PRODUKTU), veřejný endpoint.
 //

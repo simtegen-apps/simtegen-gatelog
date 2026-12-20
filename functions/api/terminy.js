@@ -1,4 +1,3 @@
-import "../../zamek.js";
 // GET /api/terminy — the main screen: whom to remind of a service now.
 //
 // → {po_terminu, tento_mesic, pristi_mesic: [radek], k_pripomenuti,

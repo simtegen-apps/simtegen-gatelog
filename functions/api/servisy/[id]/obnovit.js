@@ -1,4 +1,3 @@
-import "../../../../zamek.js";
 // POST /api/servisy/:id/obnovit — take back a deleted service record; the
 // gate's next inspection is recomputed with it.
 

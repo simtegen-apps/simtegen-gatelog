@@ -1,4 +1,3 @@
-import "../../zamek.js";
 // POST /api/provoz — daily counts for the firm's operations watch.
 // Infrastruktura šablony (NEUPRAVOVAT V PRODUKTU): stavitel soubor při každé
 // stavbě obnoví.

@@ -1,5 +1,5 @@
 <!doctype html>
-<html data-aplikace lang="cs">
+<html lang="cs">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -22,10 +22,8 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Gatelog">
   <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Gatelog","description":"Servisní kniha vrat a bran pro servisní firmy: evidence vrat, protokol prohlídky, QR štítek na vratech a připomínky ročního servisu klientům.","url":"https://gatelog.simtegen.com/","image":"https://gatelog.simtegen.com/ikona-512.png","inLanguage":"cs","operatingSystem":"Web, Android","provider":{"@type":"Organization","name":"SimteGen, s.r.o.","identifier":{"@type":"PropertyValue","propertyID":"IČO","value":"13980351"},"address":"Korunní 2569/108, Vinohrady, 101 00 Praha 10","email":"support@simtegen.com"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Gatelog","description":"Servisní kniha vrat a bran pro servisní firmy: evidence vrat, protokol prohlídky, QR štítek na vratech a připomínky ročního servisu klientům.","url":"https://gatelog.simtegen.com/","inLanguage":"cs","operatingSystem":"Web","provider":{"@type":"Organization","name":"SimteGen, s.r.o.","identifier":{"@type":"PropertyValue","propertyID":"IČO","value":"13980351"},"address":"Korunní 2569/108, Vinohrady, 101 00 Praha 10","email":"support@simtegen.com"}}</script>
   <!-- /SEO -->
-  <!-- aplikace: vykresli_aplikaci.py -->
-  <link rel="manifest" href="/manifest.webmanifest">
 </head>
 <body>
   <script src="simtegen.js"></script>
@@ -102,7 +100,6 @@
               <div class="zprava" id="prihlaseni-zprava" aria-live="polite"></div>
               <button type="submit" id="poslat-odkaz" class="tlacitko plne" data-t="uvod.poslat">Poslat přihlašovací odkaz</button>
             </form>
-            <button type="button" class="tlacitko vedlejsi" data-ukazka data-t="ukazka.vyzkouset">Vyzkoušet ukázku</button>
           </div>
         </div>
       </section>
@@ -606,6 +603,5 @@
     </footer>
   </div>
   <script src="aplikace.js" defer></script>
-  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");</script>
 </body>
 </html>

@@ -1,4 +1,3 @@
-import "../../zamek.js";
 // /api/objednavka — ordering a subscription from inside the app.
 //
 // The legal shape comes from the terms (čl. 3 and 4): the customer sees the

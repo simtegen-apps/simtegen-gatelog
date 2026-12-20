@@ -137,7 +137,7 @@
     },
     {
       "entita": "upominky",
-      "ucel": "aby každé upozornění na konec zkušebního nebo předplaceného období a každý e-mail s odpovědí na hlášení odešel nejvýš jednou; a aby otázka, proč nepokračujete, šla za každé skončené období zodpovědět jen jednou (pamatujeme si, že jste odpověděli, ne co); a aby oznámení změny podmínek nebo zásad odešlo každému účtu e-mailem nejvýš jednou; aby se prosba o hodnocení v Google Play ukázala v aplikaci nejvýš dvakrát (jen po opakované platbě, nikdy e-mailem)",
+      "ucel": "aby každé upozornění na konec zkušebního nebo předplaceného období a každý e-mail s odpovědí na hlášení odešel nejvýš jednou; a aby otázka, proč nepokračujete, šla za každé skončené období zodpovědět jen jednou (pamatujeme si, že jste odpověděli, ne co); a aby oznámení změny podmínek nebo zásad odešlo každému účtu e-mailem nejvýš jednou",
       "pole": "odkaz na účet, druh upozornění, čas odeslání",
       "retence": "do smazání účtu zákazníkem",
       "play_typy": [
@@ -292,13 +292,13 @@
     {
       "entita": "odstoupeni",
       "ucel": "přijetí vašeho odstoupení od smlouvy tlačítkem „Odstoupit od smlouvy“ v aplikaci a potvrzení jeho přijetí e-mailem",
-      "pole": "odkaz na účet, od které smlouvy jste odstoupili, čas přijetí odstoupení a odeslání potvrzení; jméno, které v prohlášení uvedete, jen v e-mailu s potvrzením (v aplikaci se neukládá); o odstoupení vznikne i hlášení pro podporu s označením smlouvy, časem a číslem odstoupení (bez vašeho jména), které se předává šifrovaně přes GitHub, roztřídí ho asistent s umělou inteligencí a vyřídí člověk",
+      "pole": "odkaz na účet, od které smlouvy jste odstoupili, čas přijetí odstoupení a odeslání potvrzení; jméno, které v prohlášení uvedete, jen v e-mailu s potvrzením (v aplikaci se neukládá)",
       "zaklad": "plnění právní povinnosti (§ 1830a občanského zákoníku)",
       "zaklad_cl": "čl. 6/1/c — právní povinnost",
       "retence": "do smazání účtu zákazníkem; kopii potvrzení uchovává provozovatel mimo aplikaci jako doklad o vyřízení odstoupení nejdéle 3 roky",
       "en": {
         "ucel": "receiving your withdrawal from the contract made with the “Withdraw from contract here” button in the app, and confirming its receipt by e-mail",
-        "pole": "link to the account, which contract you withdrew from, the time the withdrawal was received and the confirmation sent; the name you give in the statement only in the confirmation e-mail (not stored in the app); a support report is also created with the contract, the time and the number of the withdrawal (without your name); it is passed on encrypted via GitHub, sorted by the AI assistant and handled by a person",
+        "pole": "link to the account, which contract you withdrew from, the time the withdrawal was received and the confirmation sent; the name you give in the statement only in the confirmation e-mail (not stored in the app)",
         "retence": "until the customer deletes the account; the operator keeps a copy of the confirmation outside the app as a record of handling the withdrawal for at most 3 years",
         "zaklad": "compliance with a legal obligation (Section 1830a of the Civil Code)"
       },
@@ -311,19 +311,6 @@
         "komunikace"
       ],
       "play_volitelne": true
-    },
-    {
-      "entita": "play_nakupy",
-      "ucel": "evidence předplatného koupeného v Google Play",
-      "pole": "odkaz na účet, doklad o nákupu od Googlu, produkt, konec zaplaceného období, stav, čas ověření",
-      "retence": "do smazání účtu zákazníkem",
-      "play_typy": [
-        "historie_nakupu"
-      ],
-      "play_ucely": [
-        "funkce",
-        "ucet"
-      ]
     }
   ],
   "verejna_api": [
@@ -358,11 +345,6 @@
       "ucel": "evidence hlášení zákazníků pro podporu (text hlášení, technické údaje o stránce a anonymní otisk účtu s údajem, zda je předplatné zaplacené, a stářím účtu — šifrovaně, GitHub vidí jen nečitelný blok; bez e-mailu a jména)",
       "domena": "api.github.com",
       "dpa": "https://github.com/customer-terms/github-data-protection-agreement"
-    },
-    {
-      "nazev": "Google Play",
-      "ucel": "prodej předplatného v aplikaci z Google Play a ověření nákupu (platbu zpracovává Google)",
-      "domena": "androidpublisher.googleapis.com"
     }
   ],
   "uloziste_v_prohlizeci": [
@@ -382,137 +364,47 @@
       "nazev": "__Host-relace",
       "ucel": "udržení přihlášení (technická, HttpOnly)",
       "trvani": "30 dní od posledního použití, nejdéle 90 dní"
-    },
-    {
-      "nazev": "aplikace",
-      "ucel": "pozná aplikaci z Google Play, aby v ní nebyla nabídka placení mimo Google Play (technická, HttpOnly)",
-      "trvani": "1 rok"
     }
   ],
   "poznamka": "Jediny zdroj pravdy o datech produktu. Zasady, obchodni podminky, zpracovatelska smlouva, formular pro odstoupeni, zaznam o zpracovani i postup pri incidentu se GENERUJI z tohoto souboru (python3 vykresli_zasady.py) a kontrola_manifestu.py shazuje build, kdyz se kod nebo vygenerovane soubory s manifestem rozejdou. Kazda nova tabulka = zaznam v ukladame + migrace v db/migrace/ se sloupcem uzivatel_id. Prazdne sloty (ico, sidlo, dic, zapis_or, kontakt_email, ucinnost_od, cena_dph, retence_logy, retence_podpora, odpovedna_osoba, zastup, ucetni, balancni_test) se vykresli cervene jako (doplnit ...) - s nimi se nesmi jit do produkce. obsah_zakaznika_popis a subjekty_obsahu popisuji obsah, ktery do produktu vklada zakaznik (zpracovatelska smlouva, cl. 2) - stavitel je vyplni podle produktu. agregaty = tabulky bez uzivatel_id, ktere smi obsahovat jen souhrnna cisla (den, stranka, pocet) - kontrola hlida, ze v nich neni zadny osobni sloupec.",
   "adresa": "https://gatelog.simtegen.com",
   "sdileci_obrazek": "og.png",
-  "aplikace": {
-    "balicek": "cz.simtegen.gatelog",
-    "nazev": "Gatelog – servisní kniha vrat",
-    "kratky_nazev": "Gatelog",
-    "popis": "Servisní kniha vrat a bran: termíny prohlídek, připomínky klientům, QR štítek",
-    "otisky": [],
-    "dlouhy_popis": "Gatelog je servisní kniha vrat a bran pro techniky a malé firmy, které montují a servisují garážová vrata, vjezdové brány, závory a pohony.\n\n• Vrata evidujete podle klientů: druh, adresa, výrobce a model pohonu, výrobní číslo, rok montáže a interval prohlídek.\n• Servis zapíšete přímo u vrat s kontrolními body, popisem závad a výsledkem. Protokol vytisknete nebo uložíte jako PDF.\n• Aplikace hlídá termín příští prohlídky každých vrat a v Termínech ukáže, co je po termínu, tento a příští měsíc.\n• Jedním klepnutím pošle klientům e-mailovou připomínku servisu podepsanou vaší firmou, s odkazem na odhlášení.\n• Ke každým vratům vytisknete QR štítek. Kdo ho naskenuje, uvidí servisní historii a kontakt na vaši firmu, nikdy údaje klienta.\n\nPro koho: živnostníci a firmy do pár lidí, které servisují vrata u domácností, společenství vlastníků a firem.\n\nJak se platí: prvních 30 dní zdarma, pak předplatné za firmu, měsíční nebo roční, přes Google Play.\n\nData jsou uložená v EU. Kdykoli si je stáhnete nebo smažete účet. Aplikace mluví česky i anglicky. Servisní záznam nenahrazuje revizi podle předpisů.",
-    "kategorie": "BUSINESS",
-    "hlavni_veta": "Termíny servisu vrat hlídá za vás",
-    "snimky": [
-      {
-        "obrazovka": "obrazovka-terminy",
-        "stitek": "Termíny",
-        "titulek": "Víte, komu připomenout servis",
-        "tablet": true
-      },
-      {
-        "obrazovka": "obrazovka-terminy",
-        "stitek": "Připomínky",
-        "titulek": "Připomínka klientům jedním klepnutím",
-        "kliky": [
-          ".jen-telefon > [data-odeslat-pripominky]"
-        ]
-      },
-      {
-        "obrazovka": "obrazovka-detail",
-        "stitek": "Historie vrat",
-        "titulek": "Servisní historie a QR štítek",
-        "kliky": [
-          "a[data-sekce=\"vrata\"]",
-          "#vrata-seznam a[href^=\"#vrata/\"]"
-        ],
-        "tablet": true
-      },
-      {
-        "obrazovka": "obrazovka-servis",
-        "stitek": "Zápis servisu",
-        "titulek": "Protokol s kontrolními body u vrat",
-        "kliky": [
-          "a[data-sekce=\"vrata\"]",
-          "#vrata-seznam a[href^=\"#vrata/\"]",
-          "#detail-zapsat"
-        ]
-      },
-      {
-        "obrazovka": "obrazovka-protokol",
-        "stitek": "Protokol",
-        "titulek": "Protokol k tisku pro klienta",
-        "kliky": [
-          "a[data-sekce=\"vrata\"]",
-          "#vrata-seznam a[href^=\"#vrata/\"]",
-          "#detail-protokol"
-        ]
-      }
-    ],
-    "en": {
-      "nazev": "Gatelog: Gate Service Log",
-      "popis": "Gate & door service log: inspection dates, client reminders, QR labels",
-      "dlouhy_popis": "Gatelog is a service log for gates and doors, made for technicians and small firms that install and service garage doors, sliding and swing gates, barriers and gate operators.\n\n• Keep every gate under its client: type, address, operator make and model, serial number, year installed and inspection interval.\n• Log a service right at the gate with a checklist, faults found and the result. Print the report or save it as a PDF.\n• Gatelog tracks when each gate is next due and shows what is overdue, due this month and next month.\n• Send clients a service reminder by e-mail in one tap, signed by your company and with an unsubscribe link.\n• Print a QR label for every gate. Whoever scans it sees the service history and how to reach your company, never the client's details.\n\nWho it's for: sole traders and small teams servicing gates for homeowners, residential buildings and businesses.\n\nPricing: the first 30 days are free, then one subscription per company, monthly or yearly, through Google Play.\n\nYour data is stored in the EU. Download it or delete your account at any time. The app works in English and Czech. A service record is not a statutory inspection certificate.",
-      "hlavni_veta": "Gate inspections tracked, clients reminded",
-      "snimky": [
-        {
-          "stitek": "Due dates",
-          "titulek": "See who's due for a service"
-        },
-        {
-          "stitek": "Reminders",
-          "titulek": "Remind clients in one tap"
-        },
-        {
-          "stitek": "Gate history",
-          "titulek": "Service history and QR label"
-        },
-        {
-          "stitek": "Service log",
-          "titulek": "Checklist report at the gate"
-        },
-        {
-          "stitek": "Report",
-          "titulek": "A printable report for clients"
-        }
-      ]
-    }
-  },
   "pravni_vydani": {
     "zasady": {
-      "verze": "2.9",
+      "verze": "2.6",
       "od": "2027-01-23",
-      "vydano": "2026-12-20",
+      "vydano": "2026-12-16",
       "drive": "2.1",
       "casti": [
         "namitka",
-        "play",
         "uloziste"
       ]
     },
     "podminky": {
-      "verze": "2.8",
-      "od": "2026-12-20",
-      "vydano": "2026-12-20",
-      "drive": "2.6",
+      "verze": "2.6",
+      "od": "2026-12-16",
+      "vydano": "2026-12-16",
+      "drive": "2.1",
       "casti": [
-        "play"
+        "odstoupeni"
       ],
-      "oznamit_do": "2027-01-27",
+      "oznamit_do": "2027-01-23",
       "od_zverejneni": true
     },
     "dpa": {
-      "verze": "2.8",
-      "od": "2026-12-20",
-      "vydano": "2026-12-20"
+      "verze": "2.6",
+      "od": "2026-12-16",
+      "vydano": "2026-12-16"
     },
     "smazani": {
-      "verze": "2.6",
-      "od": "2026-12-20",
-      "vydano": "2026-12-20"
+      "verze": "2.5",
+      "od": "2026-12-16",
+      "vydano": "2026-12-16"
     },
     "zaznam": {
-      "verze": "2.4",
-      "od": "2026-12-20",
-      "vydano": "2026-12-20"
+      "verze": "2.3",
+      "od": "2026-12-16",
+      "vydano": "2026-12-16"
     }
   }
 }

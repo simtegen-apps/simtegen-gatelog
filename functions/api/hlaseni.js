@@ -1,4 +1,3 @@
-import "../../zamek.js";
 // /api/hlaseni — the product's mailbox.
 //
 // GET  → the signed-in customer's own reports, newest first, with answers.

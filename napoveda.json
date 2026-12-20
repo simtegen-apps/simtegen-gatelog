@@ -28,10 +28,6 @@
     {
       "nadpis": "Jazyk, data a smazání účtu",
       "text": "Jazyk aplikace změníte v Účtu. V Účtu si také stáhnete všechna data nebo smažete účet. Smazání je nevratné a QR štítky vašich vrat pak přestanou fungovat."
-    },
-    {
-      "nadpis": "Aplikace pro Android",
-      "text": "Gatelog najdete i v Google Play. Přihlaste se stejným e-mailem, uvidíte svá data.\n\nV aplikaci zaplatíte předplatné přes Google Play v Účtu.\n\nBez přihlášení si klepnutím na Vyzkoušet ukázku prohlédnete aplikaci s vymyšlenými daty."
     }
   ],
   "otazky": [
@@ -78,10 +74,6 @@
       {
         "nadpis": "Language, data and deleting the account",
         "text": "Change the app's language in Account. Account is also where you download all your data or delete the account. Deleting cannot be undone, and the QR labels of your gates stop working."
-      },
-      {
-        "nadpis": "The Android app",
-        "text": "Gatelog is also on Google Play. Sign in with the same e-mail and your data is there.\n\nIn the app, you pay for the subscription through Google Play in Account.\n\nWithout signing in, tap Try the demo to look around with made-up data."
       }
     ],
     "otazky": [

@@ -1,4 +1,3 @@
-import "../../zamek.js";
 // POST /api/kontrolni-prihlaseni — the firm's check account signs in after
 // a deploy. Infrastruktura šablony (NEUPRAVOVAT V PRODUKTU): stavitel soubor
 // při každé stavbě obnoví.

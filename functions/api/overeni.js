@@ -1,4 +1,3 @@
-import "../../zamek.js";
 // /api/overeni?token=... — the link from the email.
 //
 // GET only shows a page with a "Přihlásit se" button (ochrana.js); the

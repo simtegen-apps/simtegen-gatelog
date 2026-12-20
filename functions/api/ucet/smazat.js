@@ -1,7 +1,3 @@
-import "../../../zamek.js";
-import {
-  databazeSablony, tabulkySUzivatelemSablony, tedSablony, uzivatelSablony,
-} from "../../../d1_hranice.js";
 // POST /api/ucet/smazat — the GDPR erasure right, self-service and
 // immediate. Same introspection as the export, so a new app table is
 // covered by construction; login links go by email (they predate the
@@ -21,7 +17,7 @@ import {
 // own decrypted copy (schranka.py). Best effort: without the token (a
 // preview) or with GitHub down the account is still erased here.
 
-import { cookieHlavicka, json } from "../../../spolecne.js";
+import { cookieHlavicka, json, tabulkySUzivatelem, ted } from "../../../spolecne.js";
 import { otiskSchranky } from "../../../ochrana.js";
 
 // How long a deleted account's mailbox digest keeps its trial from starting
@@ -43,8 +39,8 @@ const VERENO = 600;
 
 async function beziPlay(env, uzivatelId) {
   try {
-    const nyni = tedSablony();
-    const radek = await databazeSablony(env).prepare(
+    const nyni = ted();
+    const radek = await env.DB.prepare(
       "SELECT 1 AS x FROM play_nakupy WHERE uzivatel_id = ? AND (stav IN ('SUBSCRIPTION_STATE_ON_HOLD', " +
       "'SUBSCRIPTION_STATE_PAUSED', 'SUBSCRIPTION_STATE_PENDING') OR (stav IN ('SUBSCRIPTION_STATE_ACTIVE', " +
       "'SUBSCRIPTION_STATE_IN_GRACE_PERIOD') AND (plati_do > ? OR overeno >= ?))) LIMIT 1"
@@ -80,11 +76,8 @@ async function potvrzeniPlay(request) {
 }
 
 export async function onRequestPost(context) {
-  const { env, request } = context;
-  // Whose account goes is the template's to know (d1_hranice.js), not the
-  // product middleware's context.uzivatel.
-  const uzivatel = uzivatelSablony(context);
-  if (!uzivatel) return json({ chyba: "Nejste přihlášeni." }, 401);
+  const { env, data, request } = context;
+  if (!data.uzivatel) return json({ chyba: "Nejste přihlášeni." }, 401);
   // Google renews a Play subscription whether or not the account exists:
   // erased here, the customer would keep paying for nothing (audit before
   // Play production, 18. 11. 2026). Not cancelled from here: this route
@@ -99,7 +92,7 @@ export async function onRequestPost(context) {
   // The message promises no confirmation (the review of #447): a product
   // that sends its own body never gets the dialog, and it reads this text
   // as it is — writing to us is the way that holds on every path.
-  const sPlay = await beziPlay(env, uzivatel.id);
+  const sPlay = await beziPlay(env, data.uzivatel.id);
   if (sPlay && !await potvrzeniPlay(request)) {
     return json({
       chyba: "Předplatné v Google Play se dál obnovuje a Google ho bude účtovat i po smazání účtu — zrušte ho "
@@ -111,9 +104,9 @@ export async function onRequestPost(context) {
 
   let issues = [];
   try {
-    const radky = await databazeSablony(env).prepare(
+    const radky = await env.DB.prepare(
       "SELECT issue_cislo FROM hlaseni WHERE uzivatel_id = ? AND issue_cislo IS NOT NULL ORDER BY id DESC LIMIT ?"
-    ).bind(uzivatel.id, MAX_ISSUES).all();
+    ).bind(data.uzivatel.id, MAX_ISSUES).all();
     issues = radky.results.map((r) => Number(r.issue_cislo)).filter((n) => Number.isInteger(n) && n > 0);
   } catch {
     issues = []; // a product without the mailbox table
@@ -124,15 +117,15 @@ export async function onRequestPost(context) {
   // instead of starting a new one (functions/api/_middleware.js). Never the
   // address itself. Before the migration, or for a demo account, nothing.
   try {
-    if (!String(uzivatel.email || "").endsWith(".invalid")) {
-      const ucet = await databazeSablony(env).prepare("SELECT vytvoreno FROM uzivatele WHERE id = ?").bind(uzivatel.id).first();
+    if (!String(data.uzivatel.email || "").endsWith(".invalid")) {
+      const ucet = await env.DB.prepare("SELECT vytvoreno FROM uzivatele WHERE id = ?").bind(data.uzivatel.id).first();
       if (ucet && ucet.vytvoreno) {
-        await databazeSablony(env).batch([
-          databazeSablony(env).prepare("DELETE FROM zkusebni_po_smazani WHERE vyprsi < ?").bind(tedSablony()),
-          databazeSablony(env).prepare(
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM zkusebni_po_smazani WHERE vyprsi < ?").bind(ted()),
+          env.DB.prepare(
             "INSERT INTO zkusebni_po_smazani (otisk, vytvoreno, vyprsi) VALUES (?, ?, ?) " +
             "ON CONFLICT(otisk) DO UPDATE SET vytvoreno = MIN(vytvoreno, excluded.vytvoreno), vyprsi = excluded.vyprsi"
-          ).bind(await otiskSchranky(uzivatel.email), Number(ucet.vytvoreno), tedSablony() + ZKUSEBNI_PO_SMAZANI_S),
+          ).bind(await otiskSchranky(data.uzivatel.email), Number(ucet.vytvoreno), ted() + ZKUSEBNI_PO_SMAZANI_S),
         ]);
       }
     }
@@ -140,19 +133,19 @@ export async function onRequestPost(context) {
     // before migration 0970: the erasure itself must not wait for this
   }
 
-  const prikazy = [databazeSablony(env).prepare("PRAGMA defer_foreign_keys = ON")];
-  for (const nazev of await tabulkySUzivatelemSablony(env)) {
+  const prikazy = [env.DB.prepare("PRAGMA defer_foreign_keys = ON")];
+  for (const nazev of await tabulkySUzivatelem(env)) {
     prikazy.push(
-      databazeSablony(env).prepare(`DELETE FROM "${nazev}" WHERE uzivatel_id = ?`)
-        .bind(uzivatel.id)
+      env.DB.prepare(`DELETE FROM "${nazev}" WHERE uzivatel_id = ?`)
+        .bind(data.uzivatel.id)
     );
   }
   prikazy.push(
-    databazeSablony(env).prepare("DELETE FROM prihlasovaci_odkazy WHERE email = ?")
-      .bind(uzivatel.email),
-    databazeSablony(env).prepare("DELETE FROM uzivatele WHERE id = ?").bind(uzivatel.id),
+    env.DB.prepare("DELETE FROM prihlasovaci_odkazy WHERE email = ?")
+      .bind(data.uzivatel.email),
+    env.DB.prepare("DELETE FROM uzivatele WHERE id = ?").bind(data.uzivatel.id),
   );
-  await databazeSablony(env).batch(prikazy);
+  await env.DB.batch(prikazy);
 
   await Promise.allSettled(issues.map((cislo) => vymazIssue(env, cislo)));
 

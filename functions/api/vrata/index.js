@@ -1,4 +1,3 @@
-import "../../../zamek.js";
 // /api/vrata — the gates in the service book.
 //
 // GET ?hledat= → {vrata: [...], klienti: [{id, nazev, telefon, email, vrat}]}

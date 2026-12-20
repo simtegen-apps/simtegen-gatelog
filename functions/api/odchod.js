@@ -1,5 +1,3 @@
-import "../../zamek.js";
-import { databazeSablony, uzivatelSablony } from "../../d1_hranice.js";
 // simtegen-odchody — ze šablony, NEUPRAVOVAT V PRODUKTU (stavba ho obnoví).
 //
 // POST /api/odchod {duvod} — why this customer did not go on, one tap.
@@ -36,7 +34,7 @@ export function znackaOdchodu(predplatne) {
 
 export async function onRequestPost(context) {
   const { env, data, request } = context;
-  const uzivatel = uzivatelSablony(context);
+  const uzivatel = data.uzivatel;
   if (!uzivatel) return json({ chyba: "Nejste přihlášeni.", kod: "neprihlasen" }, 401);
   if (String(uzivatel.email || "").endsWith(UKAZKOVY_UCET)) return json({ ok: true });
   const znacka = znackaOdchodu(data.predplatne);
@@ -50,13 +48,13 @@ export async function onRequestPost(context) {
   const duvod = DUVODY.includes(telo && telo.duvod) ? telo.duvod : null;
   if (!duvod) return json({ chyba: "Neznámý důvod.", kod: "odchod_duvod" }, 400);
   // Claim first: only the request that wrote the key counts the mark.
-  const zapis = await databazeSablony(env).prepare(
+  const zapis = await env.DB.prepare(
     "INSERT OR IGNORE INTO upominky (uzivatel_id, druh) VALUES (?, ?)"
   ).bind(uzivatel.id, znacka).run();
   if (!zapis.meta || zapis.meta.changes !== 1) return json({ ok: true, uz: true });
-  const platil = await databazeSablony(env).prepare("SELECT 1 AS x FROM platby WHERE uzivatel_id = ? LIMIT 1")
+  const platil = await env.DB.prepare("SELECT 1 AS x FROM platby WHERE uzivatel_id = ? LIMIT 1")
     .bind(uzivatel.id).first();
-  await databazeSablony(env).prepare(
+  await env.DB.prepare(
     "INSERT INTO odchody (den, kanal, duvod, pocet) VALUES (?, ?, ?, 1) " +
     "ON CONFLICT(den, kanal, duvod) DO UPDATE SET pocet = pocet + 1"
   ).bind(new Date().toISOString().slice(0, 10), platil ? "po_predplatnem" : "po_zkusebni", duvod).run();

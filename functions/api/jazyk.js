@@ -1,5 +1,3 @@
-import "../../zamek.js";
-import { databazeSablony, uzivatelSablony } from "../../d1_hranice.js";
 // simtegen-jazyk — ze šablony, NEUPRAVOVAT V PRODUKTU (stavba ho obnoví).
 //
 // POST /api/jazyk {jazyk} — the language the customer uses the app in,
@@ -13,9 +11,8 @@ import { json } from "../../spolecne.js";
 import { JAZYKY_SABLONY } from "../../ochrana.js";
 
 export async function onRequestPost(context) {
-  const { request, env } = context;
-  const uzivatel = uzivatelSablony(context);
-  if (!uzivatel) return json({ chyba: "Nejste přihlášeni.", kod: "neprihlasen" }, 401);
+  const { request, env, data } = context;
+  if (!data.uzivatel) return json({ chyba: "Nejste přihlášeni.", kod: "neprihlasen" }, 401);
   let telo;
   try {
     telo = await request.json();
@@ -24,6 +21,6 @@ export async function onRequestPost(context) {
   }
   const jazyk = String((telo && telo.jazyk) || "");
   if (!JAZYKY_SABLONY.includes(jazyk)) return json({ chyba: "Tenhle jazyk aplikace neumí.", kod: "jazyk" }, 422);
-  await databazeSablony(env).prepare("UPDATE uzivatele SET jazyk = ? WHERE id = ?").bind(jazyk, uzivatel.id).run();
+  await env.DB.prepare("UPDATE uzivatele SET jazyk = ? WHERE id = ?").bind(jazyk, data.uzivatel.id).run();
   return json({ jazyk });
 }

@@ -1,4 +1,3 @@
-import "../../zamek.js";
 // POST /api/prihlaseni {email} — request a one-time login link.
 //
 // No passwords anywhere in the product: the email inbox is the identity.

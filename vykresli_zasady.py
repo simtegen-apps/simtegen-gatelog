@@ -87,7 +87,7 @@ _STYL = """    body { font-family: system-ui, sans-serif; max-width: 40rem; marg
 #   "vecna"    — a substantive change: the terms and the policy promise
 #                30 days' notice, so a product that already showed an
 #                earlier version becomes bound on the day of publication
-#                + _lhuta() days, 38 (and shows that date from the day it publishes);
+#                + 30 days (and shows that date from the day it publishes);
 #   "redakcni" — wording, a correction, a translation, a change of code
 #                only: in force at once — and only with its reason as the
 #                fifth item (the test wants it), because nothing else
@@ -121,13 +121,9 @@ _STYL = """    body { font-family: system-ui, sans-serif; max-width: 40rem; marg
 # (vydani: the product's previous page against its new one, the parts in
 # the stamp's "casti") — "the terms set the AI rules" is untrue where the
 # product showed them already, "the policy now lists every browser item"
-# where it listed them under 2.1 (the review of #419, C). A part without
-# "cast" is about the whole document: told to every product whose text
-# changed, also where it changed outside every passage of _CASTI (vydani,
-# _o_celem) — such a change is never editorial. A product whose text
-# changed only outside every part, with no row about the whole document,
-# gets the change as editorial (the directors' decision, review of #419,
-# round 5, B2) and the owner hears of it (pravni_rozdil_mimo_casti). All parts a product gets since its
+# where it listed them under 2.1 (the review of #419, C). A product whose
+# text changed where no part describes it gets no summary and CI stops the
+# notice: the table is missing a part. All parts a product gets since its
 # "drive" together fit _ZMENA_MAX (CI).
 VERZE_DOKUMENTU = {
     "zasady": (("2.2", "9. 12. 2026", "vecna", "b110fd9ae3f2a224ecf8a811a812c8ad412b10650205db05e2715d11c0845b1b",
@@ -163,47 +159,7 @@ VERZE_DOKUMENTU = {
                   "cs": "Právo vznést námitku se nově výslovně týká každého zpracování založeného na našem "
                         "oprávněném zájmu, nejen provozních a bezpečnostních záznamů; platí hned.",
                   "en": "The right to object now expressly covers any processing based on our legitimate "
-                        "interest, not only operational and security records; it applies right away."},)),
-               ("2.7", "16. 12. 2026", "redakcni", "f791cad7482d1a57566a2e4fd0412c604c454f6d8921477437785f33f0e95aee",
-                "věta o tom, co zůstává po smazání účtu, vyjmenovává totéž co tabulka účelů a dob v týchž zásadách "
-                "(doklady, kopie potvrzení odstoupení, otisk e-mailu kvůli zkušební době, komunikace s podporou) — "
-                "dřív uváděla jen doklady; doby, zpracování ani práva se nemění. Věta u řádku s verzí jen říká, od "
-                "kdy popis tlačítka odstoupení platí, když změna zásad teprve čeká"),
-               # Editorial: the paragraph shows only at a product that newly
-               # sells in Google Play while its policy waits for another
-               # change, and says from when the Play part holds — what the
-               # lawyer decided 18. 12. 2026 (_PLAY_BEZ_LHUTY). Elsewhere the
-               # text is the same; the Play notice itself is the product's
-               # (vydani, play_novy), not this row's.
-               ("2.8", "18. 12. 2026", "redakcni", "5b98b7802bc2a29573a800d0e5aa932cba86ee64357f612cb488caf86bdfcc40",
-                "věta pod řádkem verze jen u produktu, který nově prodává v Google Play, dokud zásady čekají na "
-                "den jiné změny: zpracování k nákupu přes Google Play probíhá podle zásad od jejich zveřejnění "
-                "(advokát 18. 12. 2026); jinde se text nemění, zpracování ani práva se nemění"),
-               # Editorial on the same answer of the lawyer (18. 12. 2026),
-               # which the firm's lawyer applied to build 32 (20. 12.):
-               # Google, listed among our processors, is a recipient of
-               # purchase data and an independent controller — the same
-               # company receiving the same data, now named for what it is;
-               # the Play notice (_PLAY_ZMENA) said "Google as a recipient"
-               # already. The paragraph lists what play_nakupy.js has done
-               # since 19. 11. 2026 (a voided purchase and until when its
-               # access was ended, column vraceno, included)
-               # and the English page stops saying "only": a description
-               # catching up with the code, as in 2.3 and 2.7 — no new data,
-               # no new recipient, no right taken. The sentence on where the
-               # processors are based names those outside the USA (AWS EMEA
-               # SARL, Luxembourg — the AI section said so all along).
-               # Unsure? The PR asks the owner; a "vecna" would need a part
-               # and a summary told to Pneusklad and Kusovník.
-               ("2.9", "20. 12. 2026", "redakcni", "251e81529c14da9a7c90cb9adb2e56ea5bdbf3f7f62aae0b10ed5fa87a01905a",
-                "Google u nákupu přes Google Play není v seznamu zpracovatelů, ale v samostatném odstavci jako "
-                "příjemce údajů o nákupu a samostatný správce (advokát 18. 12. 2026; tak to už říkalo oznámení části "
-                "Play); odstavec česky i anglicky vyjmenovává, co kód s Googlem vyměňuje a ukládá od 19. 11. 2026 "
-                "(doklad o nákupu, produkt, konec období, stav, čas ověření, zrušení nákupu Googlem — vrácení "
-                "peněz či chargeback — a do kdy jsme kvůli tomu ukončili přístup, důvod zrušení jen jako souhrnný "
-                "počet) — anglická verze dřív psala, že se dozvídáme "
-                "jen o existenci nákupu; věta o sídle zpracovatelů jmenuje ty mimo USA (AWS EMEA SARL, Lucembursko, "
-                "jak už říká oddíl Pomocník AI). Zpracování, údaje, příjemci ani práva se nemění")),
+                        "interest, not only operational and security records; it applies right away."},))),
     "podminky": (("2.2", "9. 12. 2026", "vecna", "718bf5ac276a40f70df1ddaaf5a4317ccfdfb0667d81d77eb62e9b7e2e5ceece",
                   ({"cast": "ai",
                     "cs": "Podmínky nově upravují pomocníka AI: návrh zkontrolujete, za uložené údaje "
@@ -238,51 +194,7 @@ VERZE_DOKUMENTU = {
                           "started at your request, you pay pro rata."},)),
                  ("2.6", "13. 12. 2026", "redakcni", "23cf4d42296b915091f39cac08ee17ef55ab8bcad4fb121080b5e733d1a8db94",
                   "hlavička neuvádí DIČ, ale „Nejsme plátci DPH“ (daňový poradce 13. 12. 2026: DIČ k dani "
-                  "z příjmů není aktivní DIČ pro DPH) — údaj o poskytovateli, povinnosti ani práva se nemění"),
-                 # Editorial only because the words now say what the code has done
-                 # since 13. 12. 2026 (functions/api/ucet/smazat.js: a warning,
-                 # then the deletion) and nothing is taken from the customer: the
-                 # old sentence denied them a right they have, and that deleting
-                 # the account does not cancel the subscription both say. A
-                 # change of what the code does, or of what the customer may or
-                 # must do, is "vecna" — do not copy this row's kind for one.
-                 ("2.7", "16. 12. 2026", "redakcni", "0511da4da51c028a7f1f84c2d9c62afad193eb77b6a2f23e71f9a52689cbf696",
-                  "oprava údaje u předplatného z Google Play: účet lze smazat i s běžícím předplatným (aplikace "
-                  "upozorní a po potvrzení smaže) — totéž už podmínky říkaly obecně („účet lze kdykoli smazat“) "
-                  "a právo na výmaz dává zákon (čl. 17 GDPR); že smazání předplatné nezruší, se nemění"),
-                 # Two changes, both only for a product with the Play module
-                 # (elsewhere not a word of the terms changes):
-                 # - čl. 3: the sentence that the Play provision applies only
-                 #   to a subscription bought through Google Play — the
-                 #   lawyer's "čisté a dostatečné řešení" (18. 12. 2026) of
-                 #   keeping it off the contracts paid by invoice; editorial
-                 #   by itself (the provision was about buying in the app),
-                 #   it rides with this row;
-                 # - čl. 9 (_ukonceni_cs, part "ukonceni_play"): how a Google
-                 #   Play subscription ends — cancelling it in Google Play,
-                 #   the paid period runs out, deleting the account does not
-                 #   cancel it. The firm's lawyer read the old "at any time
-                 #   without penalty by deleting the account" against čl. 3
-                 #   as payments without performance (GateLog build 32, task
-                 #   11). Substantive: it narrows what čl. 9 said a customer
-                 #   gets by deleting, so a product that sells in Play
-                 #   already is told with the full term (not _BEZ_LHUTY —
-                 #   the directors, 19. 12. 2026). A product that adds Play
-                 #   now gets the article with the Play part, in force from
-                 #   publication (_PLAY_BEZ_LHUTY): main's text has no Play,
-                 #   so the comparison finds no change of this passage.
-                 # The paragraph under the version line shows only with a new
-                 # Play purchase under a waiting notice (_play_uz_ted).
-                 ("2.8", "18. 12. 2026", "vecna", "28381dbcb2dc3a92c31dd23c3337ecdf4ed0eb6ade11cf07ff0b3b8ae8a6c508",
-                  ({"cast": "ukonceni_play",
-                    "cs": "Článek 9 nově říká, jak končí předplatné koupené přes Google Play: zrušením "
-                          "v Google Play kdykoli a bez sankce, zaplacené období doběhne; smazání účtu ho nezruší "
-                          "(jak už stálo v článku 3) a aplikace na to předem upozorní. U účtů placených "
-                          "na fakturu se nic nemění.",
-                    "en": "Article 9 now says how a subscription bought through Google Play ends: by cancelling "
-                          "it in Google Play at any time without penalty, the paid period runs to its end; "
-                          "deleting the account does not cancel it (as article 3 already said) and the app warns "
-                          "of this first. Nothing changes for accounts paid by invoice."},))),
+                  "z příjmů není aktivní DIČ pro DPH) — údaj o poskytovateli, povinnosti ani práva se nemění")),
     "dpa": (("2.2", "9. 12. 2026", "vecna", "ca35f108c92aa952b0deff53ee399363852da19beec4bd78bacb55631e590a74",
              ({"cast": "ai",
                "cs": "Smlouva nově stanoví, že pomocník AI zpracuje jen text vložený uživatelem a jen k návrhu, "
@@ -311,20 +223,7 @@ VERZE_DOKUMENTU = {
              "produktu potvrzení odstoupení od smlouvy (§ 1830a OZ) — text smlouvy šablony se nemění"),
             ("2.6", "13. 12. 2026", "redakcni", "143dd3e7c2a7dbcf822c05eb71655789e0b046e27c053146b071e44475375678",
              "jen kód hlavičky poskytovatele (DIČ se nikde neuvádí, daňový poradce 13. 12. 2026); smlouva DIČ "
-             "neuváděla a její text se nemění"),
-            # Editorial on the lawyer's word (18. 12. 2026): Google Play is
-            # not our processor for the customer — the purchase is the
-            # customer's own account, where we are the controller — so it
-            # leaves čl. 6 (_NE_V_DPA). Only a product with the Play module
-            # had the line; removing a processor that never processed the
-            # customer's data takes nothing from anyone and adds no duty.
-            ("2.7", "18. 12. 2026", "redakcni", "c37ce327b529b948f73bdcbc69b3e4e638b33eda917da7905be3e0bcd372e8e1",
-             "Google Play není v čl. 6 mezi dalšími zpracovateli (advokát 18. 12. 2026: nákup je účet zákazníka "
-             "u nás, kde jsme správce, ne zpracovatel zákazníka); řádek měly jen produkty s modulem Play, "
-             "zpracování ani práva se nemění"),
-            ("2.8", "20. 12. 2026", "redakcni", "64aed27328a4ed0a87ace276a86c2f4b2a76adb1b1b5eddeec5706a566a4de89",
-             "jen kód: z anglických účelů zpracovatelů šablony zmizel Google Play, který smlouva od verze 2.7 "
-             "neuvádí a nikde se už jako zpracovatel nevypisuje (zásady 2.9) — text smlouvy se nemění")),
+             "neuváděla a její text se nemění")),
     "smazani": (("2.3", "9. 12. 2026", "redakcni", "48dcd4a4a5b87438d1c5ea33dfd80ecb21336ba25047ded7c357319be2d72f9e",
                  "první verze s řádkem verze; postup smazání beze změny"),
                 ("2.4", "10. 12. 2026", "redakcni", "815ec720ab9b97ccaa243b63bcdf440dfa7e6b3434e5dc2c2f63368e3374a061",
@@ -332,17 +231,10 @@ VERZE_DOKUMENTU = {
                  "beze změny"),
                 ("2.5", "13. 12. 2026", "redakcni", "e13e97003267b747adb17947784ee60c9ed41f00ac717230d3ef5fc0a3e0483d",
                  "jen kód řádku s verzí (změna platná od zveřejnění nese místo dne účinnosti zveřejnění verze; "
-                 "smazání účtu ji nemá); stránka beze změny"),
-                ("2.6", "16. 12. 2026", "redakcni", "8b3864e2d84143e5acfd77feb6431f55f7f7cf371676e2f2a0bbc9406c2430c5",
-                 "co zůstává po smazání účtu říká stejnou větou jako zásady a jejich tabulka — dřív jen doklady; "
-                 "co a jak dlouho uchováváme, se nemění. U předplatného z Google Play: účet lze smazat i za "
-                 "jeho běhu, aplikace upozorní a po potvrzení smaže (tak to dělá už od 13. 12. 2026)")),
+                 "smazání účtu ji nemá); stránka beze změny")),
     "zaznam": (("2.2", "9. 12. 2026", "vecna", "8df0733980a13b0094a888fb8a37ce9aafa0f99206109720b46a1e3b09e93c0c"),
                ("2.3", "9. 12. 2026", "redakcni", "aed6d3729d8001db12a02aa7a675bbdcc027847287a100359e1abac916c6970d",
-                "jen kód: řádek s verzí se počítá pro každý dokument zvlášť, záznam beze změny"),
-               ("2.4", "20. 12. 2026", "redakcni", "daf584d5c1f0d95170171f58ca535cbf077dd7e8fc8e5a7af5319638c0998fd2",
-                "Google u nákupu přes Google Play je v A.2 mezi příjemci jako samostatný správce, ne v A.3 a části B "
-                "mezi zpracovateli (advokát 18. 12. 2026) — vlastní evidence správce, zpracování se nemění")),
+                "jen kód: řádek s verzí se počítá pro každý dokument zvlášť, záznam beze změny")),
 }
 # The renderers behind each document: its fingerprint covers them and
 # everything they reach in this file (otisk_dokumentu).
@@ -365,9 +257,8 @@ SOUHLAS_TEXTU = (("2026-12-06", "b18eb1eadc0e642934f0c36546d6930f37c0a0e5651bb9d
 # Out of every fingerprint: the version machinery itself (a new row would
 # chase its own tail; the 2.1-era names are here so a fingerprint of an
 # old revision is computed the same way), and the page's CSS and script,
-# which carry no words a reader agrees to. _verze and _hned_verze give only
-# a version's number and day, never a word.
-_MIMO_OTISK = {"VERZE_DOKUMENTU", "SOUHLAS_TEXTU", "_verze", "_hned_verze", "VERZE_TEXTU", "VERZE", "UCINNOST",
+# which carry no words a reader agrees to.
+_MIMO_OTISK = {"VERZE_DOKUMENTU", "SOUHLAS_TEXTU", "_verze", "VERZE_TEXTU", "VERZE", "UCINNOST",
                "_STYL", "_APLIKACE_STYL", "_APLIKACE_BEZ_JS"}
 _VYDANI = "pravni_vydani"
 _OZNAMENI_DNI = 30  # the notice the terms (§ 10) and the policy promise
@@ -469,7 +360,7 @@ def _verze(manifest: dict, dokument: str) -> tuple[str, str]:
 
 
 def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | None = None,
-           porovnej=None, drzet=(), mimo_casti: list | None = None, play_novy: bool = False) -> dict:
+           porovnej=None, drzet=(), mimo_casti: list | None = None) -> dict:
     """The product's pravni_vydani after publishing today, from what MAIN
     shows (`manifest` = main's manifest, `predchozi` = the versions main's
     pages show — z_main/verze_ze_stranek): a document whose stamp on main
@@ -523,12 +414,7 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
     out of that road is tests/test_pravni_zive.py — the live products'
     main pages against this generator, each such difference listed and
     justified — and SimteGen tells the owner of each one it meets
-    (`mimo_casti` collects the documents; main() prints _MIMO_CASTI).
-
-    `play_novy` (play_pridan): the branch adds the Google Play purchase
-    main's manifest does not have — the product's own change, which the
-    comparison above never sees. The policy and the terms then tell it,
-    in force from their publication (_PLAY_BEZ_LHUTY, _s_play)."""
+    (`mimo_casti` collects the documents; main() prints _MIMO_CASTI)."""
     from datetime import date, timedelta
 
     stare = manifest.get(_VYDANI) if isinstance(manifest.get(_VYDANI), dict) else {}
@@ -551,7 +437,7 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
                 # stands (the review of #447, round 2).
                 konec = str(zaznam.get(_OZNAMIT_DO) or "")
                 if not _DEN.fullmatch(konec) or date.fromisoformat(konec) <= dnes:
-                    for klic in ("drive", "casti", _OZNAMIT_DO, _OZNAMENO):
+                    for klic in ("drive", "casti", _OZNAMIT_DO):
                         nove[dokument].pop(klic, None)
                 continue
             if zaznam.get("drive") and _DEN.fullmatch(str((posun or {}).get(dokument) or "")) \
@@ -561,7 +447,6 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
             elif zaznam.get("drive") and date.fromisoformat(platne_od) <= dnes and dokument not in drzet:
                 del nove[dokument]["drive"]
                 nove[dokument].pop("casti", None)
-                nove[dokument].pop(_OZNAMENO, None)
             continue
         drive = zaznam.get("verze") or (predchozi or {}).get(dokument)
         if drive == verze:  # the template's sample at the current version
@@ -572,62 +457,16 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
         # new one at what main showed.
         ceka = zaznam.get("drive") if platne_od and (date.fromisoformat(platne_od) > dnes
                                                     or dokument in drzet) else None
-        # A change already in force whose notice still runs (the terms of
-        # Kusovník: told until 21. 1. 2027).
-        konec = str(zaznam.get(_OZNAMIT_DO) or "")
-        bezi = bool(zaznam.get("drive")) and _DEN.fullmatch(konec) is not None and date.fromisoformat(konec) > dnes
-        # Only a version whose every row is marked editorial may join a
-        # running notice (_vecna_od), and only while it changes no part the
-        # e-mail did not name: such a part is a new notice with its own full
-        # term, whatever the row says. Its summary then comes from a
-        # substantive row — without one CI refuses (zmena_textu): the row was
-        # marked wrong.
-        # A substantive row only about parts this product's text does not
-        # carry differently is not told to it (zmena_textu leaves it out):
-        # for this product it is editorial and joins a running or waiting
-        # notice. Else podminky 2.8 (čl. 9 of a product with Google Play)
-        # ended the withdrawal notice of a product without Play.
-        if (ceka or bezi) and vecna and porovnej is not None \
-                and not _receno_od(dokument, drive, porovnej(dokument, ceka or drive)):
-            vecna = False
-        if (ceka or bezi) and not vecna and porovnej is not None \
-                and not _jak_bylo_oznameno(zaznam, porovnej(dokument, ceka or drive)):
-            vecna = True
-        if bezi and not vecna:
-            # The notice goes on exactly as it was told: its day, its end,
-            # the previous wording, the parts, the version of the e-mail. A
-            # fresh record would end the bar and the e-mails that have not
-            # gone out yet. After its end the keys go (above) and the next
-            # change starts clean.
-            nove[dokument] = {**zaznam, "verze": verze, "vydano": dnes.isoformat(),
-                              _OZNAMENO: str(zaznam.get(_OZNAMENO) or zaznam["verze"])}
-            continue
         casti = None
         if (ceka or vecna) and porovnej is not None:
             casti = porovnej(dokument, ceka or drive)
-            # Changed outside every part while a substantive row since
-            # `drive` speaks of the whole document (_o_celem): that row is
-            # the change the customer reads, so it is told like any other —
-            # no optional parts, its whole-document summary, the term (the
-            # lawyer's tasks 8 and 10, 17. 12. 2026). Read as editorial it
-            # took effect today, unannounced.
-            cely = casti == () and _o_celem(dokument, drive)
-            if not casti and not ceka and not cely:
+            if not casti and not ceka:
                 if casti is not None and mimo_casti is not None:
                     mimo_casti.append(dokument)
                 vecna = False
-            elif not casti and ceka:
+            elif not casti:
                 # Main's own notice waits: it keeps the parts it announced.
                 casti = zaznam.get("casti") if isinstance(zaznam.get("casti"), list) else casti
-            elif casti and not ceka and not bezi and vecna and not _receno_od(dokument, drive, casti):
-                # No notice of this product's runs: the substantive rows
-                # since `drive` are about parts its text did not change
-                # (podminky 2.8, čl. 9 with Google Play, to a product
-                # without Play), so for it they are editorial — as an
-                # editorial-only version was before them. A running notice
-                # keeps its own rule above: a part the e-mail did not name
-                # is a new notice, and CI stops one without a summary.
-                vecna = False
         hned = bool(vecna) and not ceka and _bez_lhuty(dokument, drive, casti if porovnej is not None else None)
         od = dnes + timedelta(days=_lhuta()) if vecna and not hned else dnes
         if platne_od and date.fromisoformat(platne_od) > od:
@@ -640,51 +479,7 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
             if hned and od == dnes:
                 nove[dokument][_OZNAMIT_DO] = (dnes + timedelta(days=_lhuta())).isoformat()
                 nove[dokument][_OD_ZVEREJNENI] = True
-            if ceka and not vecna:
-                nove[dokument][_OZNAMENO] = str(zaznam.get(_OZNAMENO) or zaznam["verze"])
-            # Main's own waiting notice told the Play part (_PLAY): it is
-            # not a passage the comparison finds, so it would drop out of
-            # "casti" here — and with it the page's word that Play holds
-            # already.
-            if ceka and isinstance(nove[dokument].get("casti"), list) \
-                    and _PLAY in (zaznam.get("casti") if isinstance(zaznam.get("casti"), list) else ()):
-                nove[dokument]["casti"] = sorted(set(nove[dokument]["casti"]) | {_PLAY})
-    if play_novy:
-        for dokument in _PLAY_DOKUMENTY:
-            zaznam = stare.get(dokument) if isinstance(stare.get(dokument), dict) else {}
-            ukazano = zaznam.get("verze") or (predchozi or {}).get(dokument)
-            # Only where customers saw the document: a new product's main
-            # is the template's sample at the current version, with no stamp.
-            if dokument in nove and ukazano and (zaznam or ukazano != VERZE_DOKUMENTU[dokument][-1][0]):
-                nove[dokument] = _s_play(nove[dokument], zaznam, str(ukazano), dnes)
     return nove
-
-
-def _s_play(novy: dict, zaznam: dict, ukazano: str, dnes) -> dict:
-    """The stamp record `novy` (vydani's, from main's `zaznam`) when the
-    product newly sells in Google Play (_PLAY_BEZ_LHUTY). A notice that
-    waits (or is held), or one of today in force from its publication,
-    tells the Play part besides its own — under the page's version, not
-    the one an editorial version joined (_OZNAMENO): the customers have not
-    had this e-mail. Anything else (nothing announced, or a running notice
-    of a change in force since an earlier publication) becomes a fresh
-    notice of the Play part alone, in force from today's publication, the
-    previous wording being what main shows (`ukazano`): "the wording until
-    version X" stays true — continuing a running one from an older version
-    would say its wording held until this publication. Its e-mail went
-    when it was published; the bar for it ends early."""
-    from datetime import timedelta
-
-    if novy.get("drive") and (_OZNAMIT_DO not in novy or (
-            _OZNAMENO not in novy and novy.get("od") == dnes.isoformat() and zaznam.get("verze") != novy["verze"])):
-        casti = novy.get("casti")
-        # No "casti" = every part is told: kept so, with Play besides.
-        casti = set(casti) if isinstance(casti, list) else set(_CASTI)
-        vysledek = {**novy, "casti": sorted(casti | {_PLAY})}
-        vysledek.pop(_OZNAMENO, None)
-        return vysledek
-    return {"verze": novy["verze"], "od": dnes.isoformat(), "vydano": dnes.isoformat(), "drive": ukazano,
-            "casti": [_PLAY], _OZNAMIT_DO: (dnes + timedelta(days=_lhuta())).isoformat(), _OD_ZVEREJNENI: True}
 
 
 # Substantive changes that hold from the day of publication for every
@@ -706,51 +501,6 @@ _BEZ_LHUTY = {
     # gives anyway; told all the same.
     ("zasady", "2.6"): "advokát 13. 12. 2026: zásady zákazníka nezavazují, širší námitka platí hned",
 }
-# The other road to "in force at once": a live product that newly sells in
-# the Google Play app (its own Play module — stavitel.PLAY_MANIFEST, the
-# maintenance build of aplikace_tick — not a row of the template). Without
-# this the Play text rode along with whatever stamp the template gave the
-# product: GateLog's policy listed Google as a recipient while saying 2.1
-# held until 22. 1., and its terms got a Play article in force at once with
-# no word of it in the notice (the firm's lawyer, build 32). The decision:
-_PLAY_BEZ_LHUTY = "advokát 18. 12. 2026: nová možnost nákupu přes Google Play, fakturačních zákazníků se netýká"
-# — the Play article touches no contract paid by invoice, and a buyer in
-# Play buys under the terms in force at the purchase; nothing of an
-# invoicing customer's data goes to Google, and for a Play buyer the policy
-# has to be there when the data is collected (Art. 13(1) GDPR), so before
-# the app is out. The notice still goes — the e-mail, the bar, the previous
-# wording beside the page — for _lhuta() days after, saying it is a new way
-# to buy and that nothing changes for accounts paid by invoice.
-#
-# How (vydani, play_novy): the stamp's "casti" gets the mark _PLAY, whose
-# summary is _PLAY_ZMENA. Where the document holds already, the Play part is
-# a fresh notice in force from its publication (_OD_ZVEREJNENI,
-# _OZNAMIT_DO). Where it still waits for another substantive change, that
-# change keeps its day — no Play shortens a term — and the page says that
-# the Play part holds from its publication (_play_uz_ted), as the withdrawal
-# button does under a waiting policy. Not the DPA: the purchase is the
-# customer's own account, where we are the controller (the same answer).
-_PLAY = "play"
-_PLAY_DOKUMENTY = ("zasady", "podminky")
-_PLAY_ZMENA = {
-    "zasady": {"cs": "Nově lze předplatné koupit i v aplikaci z Google Play: zásady proto uvádějí Google jako "
-                     "příjemce údajů o nákupu, evidenci nákupů z Google Play, prosbu o hodnocení v aplikaci "
-                     "a technickou cookie aplikace; platí od zveřejnění. U účtů placených na fakturu se nic "
-                     "nemění — jejich údaje Googlu nepředáváme.",
-               "en": "New: the subscription can also be bought in the app from Google Play, so the policy names "
-                     "Google as a recipient of purchase data, the record of Google Play purchases, the request "
-                     "to rate the app and the app's technical cookie; it applies from publication. Nothing "
-                     "changes for accounts paid by invoice — their data does not go to Google."},
-    "podminky": {"cs": "Nově lze předplatné koupit i v aplikaci z Google Play: nová ustanovení se vztahují jen "
-                       "na předplatné koupené přes Google Play (platbu, obnovení a zrušení řídí Google Play, "
-                       "smazání účtu předplatné nezruší, při odstoupení vrátíme peníze přes Google Play) "
-                       "a platí od zveřejnění. U účtů placených na fakturu se nic nemění.",
-                 "en": "New: the subscription can also be bought in the app from Google Play: the new provisions "
-                       "apply only to a subscription bought through Google Play (Google Play handles payment, "
-                       "renewal and cancellation, deleting the account does not cancel it; a withdrawal is "
-                       "refunded through Google Play) and apply from publication. Nothing changes for accounts "
-                       "paid by invoice."},
-}
 # The stamp's key for such a change: the last day its notice is told (the
 # bar, the e-mail). Its presence is what marks the change as in force
 # already for every reader of the stamp (Upominky, simtegen.js, posun_tick).
@@ -763,24 +513,6 @@ _OZNAMIT_DO = "oznamit_do"
 # with the notice and drives the e-mail and the bar. A new version starts
 # a fresh record and does not inherit it.
 _OD_ZVEREJNENI = "od_zverejneni"
-
-
-# The stamp's key when an editorial version joins a running notice (still
-# waiting for its day, or told after it — _OZNAMIT_DO): the version the
-# customers were told about. The e-mail goes once per document and version
-# (Upominky, pravni_<document>_<version>) and SimteGen follows the rollout by it (manifest_pr.posun_tick) — under the
-# new number everyone would get the same notice twice, and a rollout that
-# starts again would move the day. A new substantive change, or a part the
-# e-mail did not name, is a new notice: no key.
-_OZNAMENO = "oznameno"
-
-
-def _jak_bylo_oznameno(zaznam: dict, casti) -> bool:
-    """Is it still only the notice as it was told? A part the e-mail did
-    not name (the product's own text grew meanwhile) is a new notice, like
-    a substantive row — the customers must hear of it."""
-    rekli = zaznam.get("casti")
-    return not isinstance(rekli, list) or set(casti or ()) <= set(rekli)
 
 
 def _bez_lhuty(dokument: str, drive: str | None, casti) -> bool:
@@ -836,28 +568,9 @@ def zastaveno(razitko_main: dict, stranky_main: dict, porovnej=None) -> list[str
         if zaznam.get("verze") == verze:
             continue
         drive = zaznam.get("verze") or stranky_main.get(dokument)
-        if drive == verze or not _vecna_od(dokument, drive):
-            continue
-        rozdil = None if porovnej is None else porovnej(dokument, drive)
-        if porovnej is None or rozdil or (rozdil == () and _o_celem(dokument, drive)):
+        if drive != verze and _vecna_od(dokument, drive) and (porovnej is None or porovnej(dokument, drive)):
             vysledek.append(dokument)
     return vysledek
-
-
-def _o_celem(dokument: str, drive: str | None) -> bool:
-    """A substantive row since `drive` that speaks of the whole document: a
-    summary part with no "cast", or no well-formed summary at all. Its
-    change may lie outside every passage of _CASTI (liability, notice,
-    price) — and is then no editorial difference to wave through (vydani,
-    zastaveno), but a notice. Without a summary CI refuses it
-    (zmena_textu → vydani_nesedi): the safe side, the build stops."""
-    for radek in _radky_od(dokument, drive):
-        if radek[2] == "redakcni":
-            continue
-        shrnuti = _shrnuti(radek)
-        if shrnuti is None or any(c.get("cast") is None for c in shrnuti):
-            return True
-    return False
 
 
 # What simtegen.js waits for before it asks /api/ja (HACKY_PLATBY, and the
@@ -889,10 +602,7 @@ def umi_oznamit(koren: Path | str = ".", skript: Path | str | None = None) -> bo
 # one would pass here and vanish there (the review of #419, A); the test
 # holds the three equal. 800 since 11. 12. 2026 (was 600): a product still
 # at 2.1 with AI and photos is told three parts of the terms — AI, photos
-# and the withdrawal button — about 750 characters. Since 19. 12. 2026 (the
-# directors) not every part since 2.1 has to fit together — that left no
-# room for any further change of the terms; the live products' real
-# combinations do (tests/test_pravni_zive.py), and CI holds each product.
+# and the withdrawal button — about 750 characters.
 _ZMENA_MAX = 800
 # The passages a summary part may be about (its "cast"), per document as
 # (Czech page, English page): the name of a text the template inserts whole
@@ -920,14 +630,6 @@ _CASTI = {
     # told again.
     "namitka": {"zasady": (r"<li><strong>Právo vznést námitku</strong>.*?</li>",
                            r"<li><strong>Right to object</strong>.*?</li>")},
-    # The terms' čl. 9, its first paragraph: how the customer ends the
-    # contract (_ukonceni_cs). 2.8 says there how a Google Play subscription
-    # ends. Only where the paragraph speaks of Google Play: a product without
-    # the module keeps the old sentence and has no such passage, so even an
-    # old page out of reach does not tell it the Play part.
-    "ukonceni_play": {"podminky": (r"<h2>\d+\. Ukončení smlouvy</h2>\s*<p>(?=(?:(?!</p>).)*?Google)(?:(?!</p>).)*</p>",
-                                   r"<h2>\d+\. Ending the contract</h2>\s*<p>(?=(?:(?!</p>).)*?Google)"
-                                   r"(?:(?!</p>).)*</p>")},
 }
 
 
@@ -953,16 +655,7 @@ def _shrnuti(radek: tuple) -> tuple | None:
     return casti
 
 
-# What the summary of the right to object (zasady 2.6) says where the change
-# holds from its publication (_BEZ_LHUTY). Told together with a part that
-# waits for its day, the policy waits too and the words are untrue. Dropped
-# here, not in the row: released summaries stay as they are
-# (tests/test_shrnuti_zmrazena.py).
-_PLATI_HNED = {"cs": "; platí hned.", "en": "; it applies right away."}
-
-
-def zmena_textu(dokument: str, drive: str | None, casti=None, az: str | None = None,
-                ceka: bool = False) -> dict | None:
+def zmena_textu(dokument: str, drive: str | None, casti=None, az: str | None = None) -> dict | None:
     """What changes since `drive`, the version the customer had: the
     summaries of every substantive row since, in Czech and English (the
     e-mail and the bar show it) — of a part about optional content only
@@ -971,37 +664,21 @@ def zmena_textu(dokument: str, drive: str | None, casti=None, az: str | None = N
     refuses the notice (vydani_nesedi): a notice that only names the
     document does not tell the customer what changes (the review of #419).
     Its length the callers hold to _ZMENA_MAX. `az`: only rows up to that
-    version (a product's own, when the template already knows later ones).
-    `ceka`: the notice waits for its day — without _PLATI_HNED.
-
-    The Play part (_PLAY in `casti`, never with None) comes last, in its
-    own words (_PLAY_ZMENA): it holds from the publication even under a
-    notice that waits, so it keeps saying so. It may be all there is: the
-    Play notice of a product whose versions since `drive` are editorial
-    (or none — `drive` is the page's own version, az = drive)."""
+    version (a product's own, when the template already knows later ones)."""
     radky = _radky_od(dokument, drive)
     if az is not None:
         verze = [r[0] for r in radky]
-        if az in verze:
-            radky = radky[:verze.index(az) + 1]
-        elif az == drive:
-            radky = []
-        else:
+        if az not in verze:
             return None
-    play = isinstance(casti, (list, tuple, set)) and _PLAY in casti and dokument in _PLAY_ZMENA
+        radky = radky[:verze.index(az) + 1]
     vecne = [r for r in radky if r[2] == "vecna"]
     shrnuti = [_shrnuti(r) for r in vecne]
-    if (not vecne and not play) or None in shrnuti:
+    if not vecne or None in shrnuti:
         return None
     platne = [c for s in shrnuti for c in s if c.get("cast") is None or casti is None or c["cast"] in casti]
-    if not platne and not play:
+    if not platne:
         return None
-    text = {j: " ".join(c[j].strip() for c in platne) for j in ("cs", "en")}
-    if ceka:
-        text = {j: t.replace(_PLATI_HNED[j], ".") for j, t in text.items()}
-    if play:
-        text = {j: f"{t} {_PLAY_ZMENA[dokument][j]}".strip() for j, t in text.items()}
-    return text
+    return {j: " ".join(c[j].strip() for c in platne) for j in ("cs", "en")}
 
 
 # Editorial changes the comparison must not read as a change of wording
@@ -1033,13 +710,6 @@ def _bez_zdvojene_lokace(html: str) -> str:
     return re.sub(r"(?is)<li\b.*?</li>", polozka, html)
 
 
-# End tags as browsers read them, `</script >` too (CodeQL py/bad-tag-filter,
-# the same as in kontrola_manifestu). Our own pages never have one, so no
-# page reads differently than before — otherwise every live product would
-# announce changed terms (tests/test_pravni_zive.py compares them).
-_MIMO_TEXT = re.compile(r"(?is)<head\b.*?</head\b[^>]*>|<script\b.*?</script\b[^>]*>|<style\b.*?</style\b[^>]*>")
-
-
 def _text_stranky(html: str) -> str:
     """What a reader of a legal page agrees to: the words, without the
     head, styles, scripts, the version line and the archive's note (they
@@ -1047,12 +717,10 @@ def _text_stranky(html: str) -> str:
     without the editorial repeats of _bez_zdvojene_lokace."""
     from html import unescape
 
-    html = _MIMO_TEXT.sub(" ", html)
+    html = re.sub(r"(?is)<head\b.*?</head>|<script\b.*?</script>|<style\b.*?</style>", " ", html)
     html = _bez_zdvojene_lokace(html)
     html = re.sub(r'(?is)<p class="meta">(?:Verze|Version|<strong>(?:Předchozí znění|Previous wording)\.)'
                   r".*?</p>", " ", html)
-    # _tlacitko_uz_ted_*: there while a notice waits, like the version line.
-    html = re.sub(r'(?is)<p class="uz-ted">.*?</p>', " ", html)
 
     def slova(kus: str) -> str:
         return " ".join(unescape(re.sub(r"<[^>]+>", " ", kus)).split())
@@ -1214,28 +882,13 @@ def _stranky_pro_porovnani() -> int:
     return 0
 
 
-def _receno_od(dokument: str, drive: str | None, casti) -> bool:
-    """A substantive row since `drive` that this customer is told of: one
-    without parts (about the whole document, or no summary — CI stops it)
-    or with a part among `casti` (porovnej; None or () = none of them)."""
-    for radek in _radky_od(dokument, drive):
-        if radek[2] == "redakcni":
-            continue
-        shrnuti = _shrnuti(radek)
-        if shrnuti is None or any(c.get("cast") is None or c["cast"] in (casti or ()) for c in shrnuti):
-            return True
-    return False
-
-
 def _vecna_od(dokument: str, drive: str | None) -> bool:
     """A substantive version since `drive`, which the customer had seen,
     of a document the 30 days' notice binds. A version older than the
-    table (2.1 before 9. 12. 2026) counts every row. Substantive is all that
-    is not marked "redakcni" in so many words: a kind mistyped must not
-    join a running notice (vydani), and it has no summary — CI stops it."""
+    table (2.1 before 9. 12. 2026) counts every row."""
     if dokument not in _S_OZNAMENIM or not drive:
         return False
-    return any(r[2] != "redakcni" for r in _radky_od(dokument, drive))
+    return any(r[2] == "vecna" for r in _radky_od(dokument, drive))
 
 
 _DEN = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -1329,20 +982,6 @@ def stav_main() -> tuple[dict, dict] | None:
     return razitko, verze_ze_stranek(z_main)
 
 
-def play_pridan(manifest: dict) -> bool:
-    """The working tree sells in the Google Play app and main does not: a
-    live product's own Play module arrives with this branch (vydani,
-    play_novy). Main out of reach counts as without Play — the callers ask
-    only when they have main."""
-    if not _play(manifest):
-        return False
-    try:
-        na_main = json.loads(z_main(MANIFEST.as_posix()) or "{}")
-    except ValueError:
-        na_main = {}
-    return not (isinstance(na_main, dict) and _play(na_main))
-
-
 def verze_ze_stranek(cti) -> dict:
     """dokument → the version its page shows ("Verze X" the generator
     wrote), read by `cti(path) -> text | None`."""
@@ -1355,7 +994,7 @@ def verze_ze_stranek(cti) -> dict:
 
 
 def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = None,
-                  umi: bool | None = None, porovnej=None, play_novy: bool = False) -> list[str]:
+                  umi: bool | None = None, porovnej=None) -> list[str]:
     """CI (kontrola_manifestu): the stamp against the template and against
     MAIN. A stamp naming another version than the template's; a document
     main had stamped, or had shown in an older version, without a stamp; a
@@ -1367,10 +1006,7 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
     notice (umi_oznamit, read from the working tree by default).
     `porovnej` (porovnani — main's wording against the branch's page): the
     product's own change is checked too — what does not change is no
-    notice, and the stamp's "casti" are the parts whose text is new.
-    `play_novy` (play_pridan): the branch adds the Google Play purchase —
-    the policy and the terms then owe its notice even where main's stamp
-    names the current version (vydani)."""
+    notice, and the stamp's "casti" are the parts whose text is new."""
     from datetime import date, timedelta
 
     dnes = dnes or date.today()
@@ -1387,8 +1023,7 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
                               or not _DEN.fullmatch(str(b.get("od") or ""))
                               or not _DEN.fullmatch(str(b.get("vydano") or ""))
                               or (_OZNAMIT_DO in b and not _DEN.fullmatch(str(b[_OZNAMIT_DO] or "")))
-                              or (_OD_ZVEREJNENI in b and b[_OD_ZVEREJNENI] is not True)
-                              or (_OZNAMENO in b and b[_OZNAMENO] not in [r[0] for r in radky])):
+                              or (_OD_ZVEREJNENI in b and b[_OD_ZVEREJNENI] is not True)):
             chyby.append(f"{dokument}: razítko neodpovídá verzi {verze} šablony")
             continue
         if main is None:
@@ -1406,7 +1041,7 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
                 chyby.append(f"{dokument}: chybí předchozí znění {cesta.as_posix()} — oznámení změny bez něj "
                              "neplatí")
             casti = b.get("casti")
-            if casti is not None and (not isinstance(casti, list) or not set(casti) <= set(_CASTI) | {_PLAY}):
+            if casti is not None and (not isinstance(casti, list) or not set(casti) <= set(_CASTI)):
                 chyby.append(f"{dokument}: části shrnutí {casti!r} — razítko píše SimteGen")
                 casti = None
             zmena = zmena_textu(dokument, str(b["drive"]), casti)
@@ -1423,7 +1058,7 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
                         cesta.read_text(encoding="utf-8"), stranka, b["od"], en=bool(i), hned=_hned_verze(b)):
                     chyby.append(f"{dokument}: předchozí znění {cesta.as_posix()} uvádí jiný den než stránka "
                                  f"(účinnost {b['od']})")
-        if m and m.get("verze") == verze and not (play_novy and dokument in _PLAY_DOKUMENTY):
+        if m and m.get("verze") == verze:
             if b != m and not _vyvoj_razitka(m, b, dnes):
                 chyby.append(f"{dokument}: razítko z main se změnilo (main {m.get('od')}, větev {b.get('od')})")
             continue
@@ -1432,8 +1067,7 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
                          "oznámit (web/simtegen.js ze šablony) — do té doby zůstává verze z main")
             continue
         vydano = date.fromisoformat(b["vydano"])
-        cekane = vydani({_VYDANI: razitko_main}, vydano, stranky_main, porovnej=porovnej,
-                        play_novy=play_novy)[dokument]
+        cekane = vydani({_VYDANI: razitko_main}, vydano, stranky_main, porovnej=porovnej)[dokument]
         ocekavane = cekane["od"]
         if b["od"] != ocekavane:
             chyby.append(f"{dokument}: účinnost {b['od']} — z vydání {b['vydano']} a main vychází {ocekavane}")
@@ -1447,9 +1081,6 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
         elif b.get(_OD_ZVEREJNENI) != cekane.get(_OD_ZVEREJNENI):
             chyby.append(f"{dokument}: značka „od zveřejnění“ {b.get(_OD_ZVEREJNENI)} — z vydání {b['vydano']} "
                          f"a main vychází {cekane.get(_OD_ZVEREJNENI)} (jen změna podle _BEZ_LHUTY šablony)")
-        elif b.get(_OZNAMENO) != cekane.get(_OZNAMENO):
-            chyby.append(f"{dokument}: oznámeno pod verzí {b.get(_OZNAMENO)} — z vydání {b['vydano']} a main "
-                         f"vychází {cekane.get(_OZNAMENO)} (zákazníci by dostali oznámení dvakrát, nebo vůbec)")
         elif porovnej is not None and b.get("casti") != cekane.get("casti"):
             chyby.append(f"{dokument}: části shrnutí {b.get('casti')} — změna textu produktu proti main dává "
                          f"{cekane.get('casti')}")
@@ -1488,16 +1119,15 @@ def _vyvoj_razitka(m: dict, b: dict, dnes) -> bool:
         # In force already: the only change is its notice ending (vydani);
         # the mark _OD_ZVEREJNENI stays, so b keeps it like main.
         konec = str(m.get(_OZNAMIT_DO) or "")
-        return (b == {k: v for k, v in m.items() if k not in ("drive", "casti", _OZNAMIT_DO, _OZNAMENO)}
+        return (b == {k: v for k, v in m.items() if k not in ("drive", "casti", _OZNAMIT_DO)}
                 and (not _DEN.fullmatch(konec) or date.fromisoformat(konec) <= dnes))
-    if b == {k: v for k, v in m.items() if k not in ("drive", "casti", _OZNAMENO)}:
+    if b == {k: v for k, v in m.items() if k not in ("drive", "casti")}:
         return date.fromisoformat(m["od"]) <= dnes
     try:
         vydano = date.fromisoformat(str(b.get("vydano")))
     except ValueError:
         return False
     return (set(b) == set(m) and b.get("drive") == m["drive"] and b.get("verze") == m.get("verze")
-            and b.get(_OZNAMENO) == m.get(_OZNAMENO)
             and _DEN.fullmatch(str(b.get("od") or "")) is not None and b["od"] > max(m["od"], dnes.isoformat())
             and str(b["vydano"]) > str(m.get("vydano") or "")
             and dnes - timedelta(days=_CERSTVE_RAZITKO_DNI) <= vydano <= dnes + timedelta(days=1))
@@ -1516,10 +1146,8 @@ _ZPRACOVATELE_SIDLO = {
     "Cloudflare": ("Cloudflare, Inc.", "USA", "primární instance databáze v EU"),
     "Resend": ("Resend (Plus Five Five, Inc.)", "USA", "USA / EU"),
     "GitHub": ("GitHub, Inc. (Microsoft)", "USA", "USA / EU"),
-    # Payment in the Play app: Google sells and collects as the store, an
-    # independent controller and a recipient of purchase data — never in a
-    # list of our processors (_NE_V_DPA, _play_prijemce_cs). Kept here for
-    # the location of a manifest that still lists it.
+    # Payment in the Play app: Google sells and collects as the store; we
+    # only learn that a purchase exists and until when it is paid.
     "Google Play": ("Google Ireland Limited / Google Commerce Limited", "Irsko", "EU"),
     "Anthropic": ("Anthropic, PBC", "USA", "USA"),
     # The AI helper (SimteGen's AI module) — only in products that have it;
@@ -1804,13 +1432,9 @@ def _vydano_hned(manifest: dict, dokument: str) -> str | None:
 
 
 def _hned_verze(zaznam: dict) -> str | None:
-    """The version whose publication ended the previous wording, when the
-    stamp record is a change in force from its publication (_OD_ZVEREJNENI),
-    for the archive's line and the page's; else None. Not the page's own
-    version when an editorial one came later (_OZNAMENO)."""
-    if not isinstance(zaznam, dict) or zaznam.get(_OD_ZVEREJNENI) is not True:
-        return None
-    return str(zaznam.get(_OZNAMENO) or zaznam.get("verze"))
+    """The stamp record's version when it is a change in force from its
+    publication (_OD_ZVEREJNENI), for the archive's line; else None."""
+    return str(zaznam.get("verze")) if isinstance(zaznam, dict) and zaznam.get(_OD_ZVEREJNENI) is True else None
 
 
 def _meta(manifest: dict, dokument: str, *, cinna: bool = False) -> str:
@@ -1820,9 +1444,8 @@ def _meta(manifest: dict, dokument: str, *, cinna: bool = False) -> str:
     vydano = _vydano_hned(manifest, dokument)
     if drive and vydano:
         odkaz = archiv(_STRANKY_OZNAMENI[dokument][0], drive).name
-        zmenila = _hned_verze(manifest[_VYDANI][dokument])
         return (f'  <p class="meta">Verze {verze} · {slovo} zveřejnění této verze (vydáno {_datum_cs(vydano)}) · '
-                f'<a href="{odkaz}">předchozí znění (verze {drive})</a> platilo do zveřejnění verze {zmenila} · '
+                f'<a href="{odkaz}">předchozí znění (verze {drive})</a> platilo do zveřejnění verze {verze} · '
                 "starší verze poskytneme na vyžádání.</p>")
     if vydano:  # after its notice: the same words, no previous wording beside it
         return (f'  <p class="meta">Verze {verze} · {slovo} zveřejnění této verze (vydáno {_datum_cs(vydano)}) · '
@@ -1940,124 +1563,9 @@ def _zpracovatel_radek(s: dict) -> tuple[str, str, str, str]:
     return plny, zeme, kde, s.get("dpa") or ""
 
 
-# Google Play in the DPA's further processors (čl. 6): not there. The
-# purchase is the customer's own account with us, where we are the
-# controller, not the customer's processor (the lawyer, 18. 12. 2026) — the
-# policy keeps Google as a recipient. Listed, it made the Play module of a
-# live product a new processor in a DPA the firms agreed to, unannounced:
-# the stamp sees only the template's change, and recenzent lets the Play
-# items through (GateLog, build 32). Taking it out where it stood
-# (Pneusklad, Kusovník) is editorial: dpa 2.7.
-# Nor among our processors anywhere else (the firm's lawyer, build 32,
-# 20. 12. 2026, on the same answer of 18. 12.): Google Commerce Limited
-# sells as an independent controller, so the policy (cs and en) and the
-# record of processing (A.3, B) list it as a recipient of purchase data
-# (_play_prijemce_cs/_en, A.2), and the policy's sentence that the listed
-# processors are based in the USA stays true (_sidlo_cs/_en).
-_NE_V_DPA = ("Google Play",)
-
-
-def _zpracovatele(manifest: dict) -> list:
-    """Our processors: the declared and the template's, without _NE_V_DPA.
-    Every list of processors (policy, DPA, record) reads this one."""
-    return [s for s in _sluzby(manifest) if s.get("nazev") not in _NE_V_DPA]
-
-
-# The country of a processor in English (_sidlo_en). Only the countries of
-# _ZPRACOVATELE_SIDLO: a product's own processor has none, and the sentence
-# names only those the template knows to be outside the USA.
-_ZEME_EN = {"Lucembursko": "Luxembourg", "Francie": "France", "Irsko": "Ireland"}
-
-
-def _mimo_usa(manifest: dict) -> list[tuple[str, str]]:
-    """(full name, country) of each listed processor the template knows to
-    be based outside the USA. The policy said every listed processor was a
-    US company — untrue of AWS EMEA SARL (Luxembourg) in a product with the
-    AI helper, and of Google while it stood in the list."""
-    return [(plny, zeme) for plny, zeme, _, _ in map(_zpracovatel_radek, _zpracovatele(manifest))
-            if zeme and zeme != "USA"]
-
-
-def _sidlo_cs(manifest: dict) -> str:
-    mimo = _mimo_usa(manifest)
-    krome = " kromě " + " a ".join(f"{_esc(p)} ({_esc(z)})" for p, z in mimo) if mimo else ""
-    return f"Uvedení zpracovatelé{krome} jsou společnosti se sídlem ve Spojených státech."
-
-
-def _sidlo_en(manifest: dict) -> str:
-    mimo = _mimo_usa(manifest)
-    krome = (", except " + " and ".join(f"{_esc(p)} ({_esc(_ZEME_EN.get(z, z))})" for p, z in mimo) + ","
-             if mimo else "")
-    return f"The processors listed{krome} are companies based in the United States."
-
-
-# Google as the recipient of purchase data (the lawyer, 18. 12. 2026: for a
-# purchase through Google Play we are the controller and Google Commerce
-# Limited, the seller, an independent one). What we exchange with Google and
-# keep is what play_nakupy.js does: the purchase token (verify, acknowledge,
-# the weekly recheck), the product, the end of the paid period, the state,
-# the time of the check, and that Google voided the purchase (a refund or a
-# chargeback, kontrolaVracenych) with until when we ended access for it
-# (column vraceno: max(now, our plati_do, Google's) — Google's
-# voidedTimeMillis is only compared, never stored); the cancellation
-# reason from Play's survey only as a count in odchody. The firm's lawyer
-# (build 32) read the old English "we learn only that a purchase exists and
-# until when it is paid" as narrowing that: both languages name all of it.
-# The payment itself never reaches us (the Digital Goods sheet of Play).
-def _dalsi_prijemci(manifest: dict, *, en: bool = False) -> str:
-    """The recipients the policy names before the public authorities: an
-    external accountant, Google for a purchase through Google Play."""
-    kdo = [x for x, ano in ((("our accountant" if en else "náš účetní"), _ucetni_externi(manifest)),
-                            (("Google for a purchase through Google Play (see below)" if en
-                              else "Google u nákupu přes Google Play (viz níže)"), _play(manifest))) if ano]
-    return ", ".join(kdo) + (" and, " if en else " a ") if kdo else ""
-
-
-def _play_prijemce_zaznam(manifest: dict) -> str:
-    """The record's A.2: Google as a recipient of purchase data, not a
-    processor of A.3 (_NE_V_DPA)."""
-    if not _play(manifest):
-        return ""
-    return ("u předplatného koupeného přes Google Play Google Ireland Limited / Google Commerce Limited (Irsko) "
-            "jako samostatný správce — příjemce údajů o nákupu (doklad o nákupu, produkt, konec zaplaceného "
-            "období, stav předplatného, čas ověření, zrušení nákupu vrácením peněz či chargebackem); ")
-
-
-def _play_prijemce_cs(manifest: dict) -> str:
-    if not _play(manifest):
-        return ""
-    return """
-  <p><strong>Nákup přes Google Play.</strong> Předplatné koupené v aplikaci z Google Play prodává
-  Google Commerce Limited a údaje o nákupu zpracovává Google
-  (Google Ireland Limited / Google Commerce Limited, Irsko) podle svých podmínek a zásad jako
-  samostatný správce — není naším zpracovatelem.
-  Platební údaje zadáváte jen Googlu, my je nevidíme. Google je příjemcem údajů o nákupu: abychom nákup
-  ověřili, potvrdili a předplatné zapnuli, vyměňujeme si s ním doklad o nákupu a od něj dostáváme
-  a ukládáme doklad o nákupu, produkt, konec zaplaceného období, stav předplatného, čas ověření a to,
-  že Google nákup zrušil (vrácení peněz nebo chargeback), a do kdy jsme kvůli tomu ukončili přístup. Důvod zrušení předplatného, který
-  uvedete v Google Play, si ukládáme jen jako souhrnný počet bez vazby na vás. Z účtů placených
-  na fakturu Googlu nic nepředáváme.</p>"""
-
-
-def _play_prijemce_en(manifest: dict) -> str:
-    if not _play(manifest):
-        return ""
-    return """
-  <p><strong>Buying through Google Play.</strong> A subscription bought in the app from Google Play is
-  sold by Google Commerce Limited, and Google (Google Ireland Limited / Google Commerce Limited, Ireland)
-  processes the purchase data under its own terms and policy as an independent controller — it is not our
-  processor. You give your payment details to Google only; we do not see them. Google is a recipient of
-  purchase data: to verify and acknowledge the purchase and switch the subscription on, we exchange the
-  purchase token with Google, and from Google we receive and store the purchase token, the product, the
-  end of the paid period, the subscription state, the time of the check, and that Google voided the
-  purchase (a refund or a chargeback) and until when we therefore ended access. The cancellation reason you give in Google Play is kept
-  only as an aggregate count, not linked to you. Nothing from accounts paid by invoice goes to Google.</p>"""
-
-
 def _radky_sluzby(manifest: dict) -> str:
-    """The processors (_zpracovatele) as the Czech policy and DPA list them."""
     rows = []
-    for s in _zpracovatele(manifest):
+    for s in _sluzby(manifest):
         plny, _, kde, dpa = _zpracovatel_radek(s)
         odkaz = f' (<a href="{_esc(dpa)}">zpracovatelská smlouva</a>)' if dpa else ""
         # The location only when the purpose does not say it already — the
@@ -2510,61 +2018,6 @@ def _namitka_vycet(manifest: dict, *, en: bool = False) -> str:
 
 # ── Zásady zpracování ───────────────────────────────────────────────
 
-def _tlacitko_uz_ted(manifest: dict, *, en: bool = False) -> str:
-    """Under the version line while the policy waits for its day: the
-    withdrawal button works from the publication (the terms' 2.5 hold at
-    once), and what it does with the data is described only in the wording
-    that still waits. Says so instead of leaving the data undescribed for
-    the 38 days. Nothing once the policy holds."""
-    if not _predchozi(manifest, "zasady") or _vydano_hned(manifest, "zasady") or not _ma_odstoupeni(manifest):
-        return ""
-    den = _verze(manifest, "zasady")[1]
-    if en:
-        return f"""
-  <p class="uz-ted">The “Withdraw from contract here” button already works. The processing it involves
-  (receiving the withdrawal, confirming it by e-mail and the report for support) therefore follows the
-  description in this policy from its publication, not only from {_en_datum(den)}.</p>"""
-    return f"""
-  <p class="uz-ted">Tlačítko „Odstoupit od smlouvy“ funguje už teď. Zpracování, které k němu patří
-  (přijetí odstoupení, jeho potvrzení e-mailem a hlášení pro podporu), proto probíhá podle popisu
-  v těchto zásadách už od jejich zveřejnění, ne až od {den}.</p>"""
-
-
-def _play_uz_ted(manifest: dict, dokument: str, *, en: bool = False) -> str:
-    """Under the version line while the document waits for its day and its
-    notice tells the newly added Google Play purchase (_PLAY in the stamp's
-    "casti", _PLAY_BEZ_LHUTY): that part holds from the publication, the
-    rest from the day. Nothing once the document holds, nor where Play was
-    there before (no _PLAY: its text was in the earlier wording already)."""
-    if not _predchozi(manifest, dokument) or _vydano_hned(manifest, dokument) or not _play(manifest):
-        return ""
-    casti = manifest[_VYDANI][dokument].get("casti")
-    if not isinstance(casti, list) or _PLAY not in casti:
-        return ""
-    den = _verze(manifest, dokument)[1]
-    if dokument == "zasady" and en:
-        return f"""
-  <p class="uz-ted">Buying the subscription in the app through Google Play is a new option. The processing
-  it involves (the record of the purchase, purchase data with Google, the request to rate the app and the
-  app's technical cookie) therefore follows this policy from its publication, not only from
-  {_en_datum(den)}. Nothing changes for accounts paid by invoice.</p>"""
-    if dokument == "zasady":
-        return f"""
-  <p class="uz-ted">Nákup předplatného v aplikaci přes Google Play je nová možnost. Zpracování, které
-  k němu patří (evidence nákupu, údaje o nákupu u Googlu, prosba o hodnocení aplikace a technická cookie
-  aplikace), proto probíhá podle těchto zásad už od jejich zveřejnění, ne až od {den}. U účtů placených
-  na fakturu se nic nemění.</p>"""
-    if en:
-        return f"""
-  <p class="uz-ted">The provisions on a subscription bought through Google Play, a new way to buy, apply
-  from the publication of these terms, not only from {_en_datum(den)}: they concern only such a purchase.
-  Nothing changes for contracts paid by invoice.</p>"""
-    return f"""
-  <p class="uz-ted">Ustanovení o předplatném koupeném přes Google Play, nové možnosti nákupu, platí už
-  od zveřejnění těchto podmínek, ne až od {den}: týkají se jen takového nákupu. U smluv placených
-  na fakturu se nic nemění.</p>"""
-
-
 def vykresli_zasady(manifest: dict) -> str:
     produkt = _produkt(manifest)
     rows = "\n".join(
@@ -2574,7 +2027,7 @@ def vykresli_zasady(manifest: dict) -> str:
     )
     return f"""{_hlava(f"Zásady zpracování údajů — {produkt}")}
   <h1>Zásady zpracování údajů</h1>
-{_meta(manifest, "zasady")}{_tlacitko_uz_ted(manifest)}{_play_uz_ted(manifest, "zasady")}
+{_meta(manifest, "zasady")}
 
   <p>Služba <strong>{_esc(produkt)}</strong>, provozovatel a správce údajů
   {_identita_html(manifest, plna=False)}.{" Nejsme plátci DPH." if _neplatce(manifest) else ""} S dotazy k údajům nás kontaktujte na uvedeném e-mailu.</p>
@@ -2606,15 +2059,15 @@ def vykresli_zasady(manifest: dict) -> str:
   <h2>Kde údaje jsou a kdo je zpracovává</h2>
   <p>Data běží na infrastruktuře níže uvedených zpracovatelů; primární instance databáze
   je umístěna v Evropské unii. Údaje nikomu neprodáváme a nepředáváme je k reklamním účelům.
-  Kategoriemi příjemců jsou dále {_dalsi_prijemci(manifest)}v nezbytném
+  Kategoriemi příjemců jsou dále {"náš účetní a " if _ucetni_externi(manifest) else ""}v nezbytném
   rozsahu orgány veřejné moci, ukládá-li nám to zákon.</p>
   <ul>
 {_radky_sluzby(manifest)}
-  </ul>{_play_prijemce_cs(manifest)}
+  </ul>
 
 {_PODPORA_AI_CS}
 {_POMOCNIK_AI_CS if _ai(manifest) else ""}{_FOTO_ZASADY_CS if _foto(manifest) else ""}  <h2>Předávání mimo Evropskou unii</h2>
-  <p>{_sidlo_cs(manifest)} Přestože primární
+  <p>Uvedení zpracovatelé jsou společnosti se sídlem ve Spojených státech. Přestože primární
   instance databáze je v EU, může při provozu (zejména při podpoře, ochraně provozu
   a doručování e-mailů) dojít k přístupu k údajům ze Spojených států. Takové předání
   je zajištěno <strong>standardními smluvními doložkami</strong> Evropské komise
@@ -2643,8 +2096,8 @@ def vykresli_zasady(manifest: dict) -> str:
     <li><strong>Smazání účtu a všech údajů</strong> provedete přímo v aplikaci
     (Účet → Smazat účet), postup i bez aplikace je na stránce
     <a href="smazani-uctu.html">Smazání účtu</a>. Z provozní databáze se údaje smažou okamžitě, ze zabezpečených
-    záloh nejpozději do 30 dnů, kdy se zálohy přepíší. {_HLASENI_GITHUB_CS}
-    {_zustava(manifest)}</li>
+    záloh nejpozději do 30 dnů, kdy se zálohy přepíší. {_HLASENI_GITHUB_CS} Déle uchováváme
+    jen účetní a daňové doklady, kde nám to ukládá zákon.</li>
     <li>Máte také právo na <strong>opravu</strong>, <strong>omezení zpracování</strong>
     a <strong>přenositelnost</strong> údajů — napište nám na kontaktní e-mail výše.</li>
     <li><strong>Právo vznést námitku</strong> (čl. 21 GDPR): proti jakémukoli zpracování
@@ -2679,58 +2132,22 @@ def vykresli_zasady(manifest: dict) -> str:
 
 # ── Obchodní podmínky ───────────────────────────────────────────────
 
-# How the contract ends (the terms' čl. 9). "At any time without penalty by
-# deleting the account" holds for an account paid by invoice, or with no
-# subscription — but a Google Play subscription is Google's to end: deleting
-# the account does not cancel it, Google keeps charging (čl. 3,
-# smazani-uctu.html, functions/api/ucet/smazat.js warns of it, 409
-# zrus_play). Said in čl. 3 only, čl. 9 promised the opposite, and the
-# firm's lawyer read it as payments without performance (build 32 of
-# GateLog, task 11). The behaviour stays (the lawyer, 18. 12. 2026: the
-# warning and the confirmation in the app may stay; no cancel or refund
-# through the Play API — the key would need a write permission); the words
-# follow it. Only a product with the Play module: elsewhere not a word
-# changes. A passage of its own (_CASTI "ukonceni_play").
-def _ukonceni_cs(manifest: dict) -> str:
-    if not _play(manifest):
-        return "Zákazník může smlouvu ukončit kdykoli a bez sankce smazáním účtu v aplikaci."
-    return """Zákazník může smlouvu ukončit kdykoli a bez sankce smazáním účtu v aplikaci; tak končí
-  i předplatné objednané na webu a placené na fakturu. <strong>Předplatné koupené přes Google
-  Play</strong> zákazník ukončí kdykoli a bez sankce jeho zrušením v Google Play (Platby
-  a předplatná → Předplatná); zaplacené období doběhne. Smazáním účtu se předplatné z Google
-  Play nezruší a Google ho účtuje dál, dokud ho zákazník v Google Play nezruší; když se
-  předplatné obnovuje, aplikace na to před smazáním upozorní."""
-
-
-def _ukonceni_en(manifest: dict) -> str:
-    if not _play(manifest):
-        return "The customer may end the contract at any time without penalty by deleting the account in the app."
-    return """The customer may end the contract at any time without penalty by deleting the account in the app;
-  this also ends a subscription ordered on the web and paid by invoice. A <strong>subscription bought through
-  Google Play</strong> the customer ends at any time without penalty by cancelling it in Google Play (Payments
-  &amp; subscriptions → Subscriptions); the paid period runs to its end. Deleting the account does not cancel
-  a Google Play subscription, and Google keeps charging for it until the customer cancels it in Google Play;
-  while the subscription renews, the app warns of this before the deletion."""
-
-
 def _play_predplatne(manifest: dict) -> str:
     """Terms for the subscription bought in the Google Play app. The app
     sells only this way (Google Play Payments policy); the paid period is
     one and the same on the web and in the app."""
     if not _play(manifest):
         return ""
-    return """  <p><strong>Předplatné v aplikaci z Google Play.</strong> Toto ustanovení se vztahuje jen
-  na předplatné koupené přes Google Play; předplatného objednaného na webu a placeného na fakturu
-  se netýká. V aplikaci nainstalované z Google Play se předplatné kupuje výhradně přes Google Play: platbu přijímá a zpracovává
+    return """  <p><strong>Předplatné v aplikaci z Google Play.</strong> V aplikaci nainstalované
+  z Google Play se předplatné kupuje výhradně přes Google Play: platbu přijímá a zpracovává
   Google podle podmínek Google Play, cena v měně a s daněmi podle země zákazníka, délka
   období a automatické obnovení jsou vidět v nabídce před nákupem. Předplatné se
   <strong>obnovuje automaticky</strong> na další období, dokud ho zákazník nezruší; zrušit
   ho lze kdykoli v Google Play (Platby a předplatná → Předplatná) a zaplacené období doběhne.
   Zaplacené období platí stejně v aplikaci i na webu. Při změně ceny se u předplatného
   z Google Play postupuje podle pravidel Google Play, která zákazníka o změně předem
-  informují. <strong>Smazáním účtu se předplatné v Google Play nezruší</strong> — Google ho
-  účtuje dál, dokud ho zákazník nezruší v Google Play. Když se předplatné obnovuje, aplikace
-  na to před smazáním upozorní a po potvrzení účet smaže.</p>
+  informují. <strong>Smazáním účtu se předplatné v Google Play nezruší</strong> — aplikace
+  proto smazání účtu nedovolí, dokud se předplatné obnovuje; zrušte ho nejdřív v Google Play.</p>
 """
 
 
@@ -2803,7 +2220,7 @@ def vykresli_podminky(manifest: dict) -> str:
     zkusebni = manifest.get("zkusebni_dni") or 30
     return f"""{_hlava(f"Obchodní podmínky — {produkt}", aplikace=_play(manifest))}
   <h1>Obchodní podmínky služby {_esc(produkt)}</h1>
-{_meta(manifest, "podminky")}{_play_uz_ted(manifest, "podminky")}
+{_meta(manifest, "podminky")}
 
   <p>Poskytovatel: {_identita_html(manifest, plna=True)}.{" Nejsme plátci DPH." if _neplatce(manifest) else ""}</p>
 
@@ -2926,7 +2343,7 @@ def vykresli_podminky(manifest: dict) -> str:
   </div>
 {_POMOCNIK_AI_PODMINKY_CS if _ai(manifest) else ""}{_FOTO_PODMINKY_CS if _foto(manifest) else ""}
   <h2>9. Ukončení smlouvy</h2>
-  <p>{_ukonceni_cs(manifest)} Smazání
+  <p>Zákazník může smlouvu ukončit kdykoli a bez sankce smazáním účtu v aplikaci. Smazání
   je nevratné: před jeho dokončením aplikace nabídne stažení dat a vyžádá si potvrzení.
   Po smazání se data z provozní databáze odstraní okamžitě; ze zabezpečených záloh nejpozději
   do 30 dnů, kdy se zálohy přepíší.</p>
@@ -3211,11 +2628,11 @@ def vykresli_zaznam(manifest: dict) -> str:
         for r in _ukladame(manifest)
     )
     zprac = []
-    for s in _zpracovatele(manifest):
+    for s in _sluzby(manifest):
         plny, zeme, kde, _ = _zpracovatel_radek(s)
         zaruky = "standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů"
         zprac.append(f"| {plny}{f' ({zeme})' if zeme else ''} | {s.get('ucel', '')} | {kde or '—'} | {zaruky} |")
-    zpracovatele_jmena = "; ".join(_zpracovatel_radek(s)[0] for s in _zpracovatele(manifest))
+    zpracovatele_jmena = "; ".join(_zpracovatel_radek(s)[0] for s in _sluzby(manifest))
     entity_b = [u for u in manifest.get("ukladame") or [] if _role_zpracovatel(u)]
     radky_b = "\n".join(f"| {u.get('entita', '')} | {u.get('ucel', '')} | {u.get('pole', '')} | {u.get('retence', '')} |"
                         for u in entity_b)
@@ -3256,7 +2673,7 @@ a bezpečnosti služby a možnost dohledat příčinu poruchy nebo útoku. Test 
 
 ### A.2 Kategorie příjemců
 
-Zpracovatelé uvedení v části A.3; {_play_prijemce_zaznam(manifest)}účetnictví: {_m(manifest, 'ucetni', 'doplnit obchodní firmu účetního')}; orgány veřejné moci
+Zpracovatelé uvedení v části A.3; účetnictví: {_m(manifest, 'ucetni', 'doplnit obchodní firmu účetního')}; orgány veřejné moci
 v rozsahu, v jakém to ukládá zákon. Údaje se neprodávají ani nepředávají k reklamním účelům.
 
 ### A.3 Zpracovatelé a předávání mimo EU
@@ -3433,37 +2850,6 @@ _HLASENI_GITHUB_EN = ("The copies of your reports at our provider GitHub are enc
                       "the edit history GitHub keeps; it cannot be read without our key.")
 
 
-def _ma_odstoupeni(manifest: dict) -> bool:
-    """The withdrawal button is in this product: its entity is declared."""
-    return any(isinstance(u, dict) and u.get("entita") == "odstoupeni" for u in manifest.get("ukladame") or [])
-
-
-def _zustava(manifest: dict, *, en: bool = False) -> str:
-    """What stays after the account is deleted — one sentence for the policy
-    and the deletion page, from the same facts as the policy's table (they
-    said "only accounting documents" beside a table that lists more). Each
-    item only where the product keeps it."""
-    podpora = manifest.get("retence_podpora") or RETENCE_PODPORA
-    if en:
-        polozky = ["accounting and tax documents (invoices) for as long as the law requires"]
-        if _ma_odstoupeni(manifest):
-            polozky.append("a copy of the confirmation of your withdrawal from the contract for at most 3 years")
-        if ZKUSEBNI_MIGRACE.exists():
-            polozky.append("a fingerprint of your e-mail address (not the address itself) and the date the account "
-                           "was created for 12 months after deletion, so that signing in again does not give a new "
-                           "free trial")
-        return f"We keep longer: {'; '.join(polozky)}; and e-mail correspondence with support for {_esc(_en_cas(podpora))}."
-    # An item that ends with a clause closes it with a comma, also before "a".
-    veta = "Déle uchováváme účetní a daňové doklady (faktury) po dobu, kterou ukládá zákon,"
-    if _ma_odstoupeni(manifest):
-        veta += " kopii potvrzení o přijetí odstoupení od smlouvy nejdéle 3 roky"
-        veta += "," if ZKUSEBNI_MIGRACE.exists() else ""
-    if ZKUSEBNI_MIGRACE.exists():
-        veta += (" otisk vaší e-mailové adresy (ne adresu samotnou) a datum vzniku účtu 12 měsíců od smazání účtu, "
-                 "aby nové přihlášení nedávalo novou zkušební dobu,")
-    return f"{veta} a e-mailovou komunikaci s podporou {_esc(podpora)}."
-
-
 def vykresli_smazani(manifest: dict) -> str:
     """The page Google Play's "delete account" and "delete data" links point
     to (vykresli_aplikaci.smazani_uctu_cesta). Google wants the steps
@@ -3477,15 +2863,13 @@ def vykresli_smazani(manifest: dict) -> str:
     provozovatel = _esc(_provozovatel(manifest))
     play_cs = play_en = ""
     if _play(manifest):
-        play_cs = """  <p><strong>Předplatné z Google Play smazáním účtu nekončí.</strong> Google ho účtuje dál,
-  dokud ho nezrušíte v Google Play (Platby a předplatná → Předplatná) — nejlépe ještě před
-  smazáním účtu. Účet můžete smazat i s běžícím předplatným: aplikace vás na něj upozorní
-  a účet smaže, až to potvrdíte.</p>
+        play_cs = """  <p><strong>Předplatné z Google Play smazáním účtu nekončí.</strong> Nejdřív ho zrušte
+  v Google Play (Platby a předplatná → Předplatná); zaplacené období doběhne. Aplikace
+  smazání účtu nedovolí, dokud se předplatné obnovuje.</p>
 """
-        play_en = """  <p><strong>Deleting the account does not end a Google Play subscription.</strong> Google keeps
-  charging for it until you cancel it in Google Play (Payments &amp; subscriptions → Subscriptions),
-  preferably before you delete the account. You can delete the account while the subscription still
-  runs: the app warns you and deletes the account once you confirm.</p>
+        play_en = """  <p><strong>Deleting the account does not end a Google Play subscription.</strong> Cancel it in
+  Google Play first (Payments &amp; subscriptions → Subscriptions); the paid period runs to its
+  end. The app does not let you delete the account while the subscription still renews.</p>
 """
     return f"""{_hlava(f"Smazání účtu a údajů — {_produkt(manifest)}")}
   <h1>Smazání účtu a údajů — {produkt}</h1>
@@ -3510,7 +2894,7 @@ def vykresli_smazani(manifest: dict) -> str:
     chyb se z provozní databáze smažou <strong>okamžitě</strong>, ze zabezpečených záloh
     nejpozději do 30 dnů.</li>
     <li>{_HLASENI_GITHUB_CS}</li>
-    <li>{_zustava(manifest)}</li>
+    <li>Déle uchováváme jen účetní a daňové doklady (faktury), kde nám to ukládá zákon.</li>
     <li>Souhrnné počty bez vazby na účet (např. kolik lidí službu navštívilo) nejsou
     osobní údaje a zůstávají.</li>
   </ul>
@@ -3535,7 +2919,7 @@ def vykresli_smazani(manifest: dict) -> str:
     <li>The account, all data you entered, sign-in records and bug reports are deleted from
     the live database <strong>immediately</strong> and from secured backups within 30 days.</li>
     <li>{_HLASENI_GITHUB_EN}</li>
-    <li>{_zustava(manifest, en=True)}</li>
+    <li>We keep only accounting and tax documents (invoices) for as long as the law requires.</li>
     <li>Aggregate counts not linked to any account (such as how many people visited) are not
     personal data and stay.</li>
   </ul>
@@ -3698,6 +3082,9 @@ _EN_SLUZBY = {
     "Mistral AI": ("Mistral AI SAS", "the AI helper (backup provider), only when you switch it on: the text you "
                    "paste or pick for a suggestion is processed by a language model in the EU, which returns a "
                    "suggestion; we do not store the text; no e-mail or account name", "EU"),
+    "Google Play": ("Google Ireland Limited / Google Commerce Limited", "selling the subscription in the "
+                    "Google Play app: Google takes and processes the payment; we learn only that a purchase "
+                    "exists and until when it is paid", "EU"),
     "Anthropic": ("Anthropic, PBC", "automatically sorting reports and questions sent to support and "
                   "answering ordinary questions with artificial intelligence (the report text and technical "
                   "details of the page, no e-mail or name unless you write them into the text yourself); the "
@@ -4000,7 +3387,7 @@ def _meta_en(manifest: dict, dokument: str, ceska: str) -> str:
                         else (archiv(_STRANKY_OZNAMENI[dokument][0], drive).name, _V_CESTINE))
         if vydano:
             predtim = (f' · <a href="{odkaz}">the previous wording (version {drive})</a>{jazyk} applied until the '
-                       f'publication of version {_hned_verze(manifest[_VYDANI][dokument])}')
+                       f'publication of version {verze}')
         else:
             predtim = (f' · <a href="{odkaz}">the previous wording (version {drive})</a>{jazyk} applies until '
                        f'{_en_datum(_den_pred(manifest, dokument))}')
@@ -4032,7 +3419,7 @@ def vykresli_privacy(manifest: dict) -> str | None:
         f"<td>{_esc(r['zaklad'])}</td><td>{_retence_en_html(r)}</td></tr>"
         for r in _ukladame_en(manifest))
     sluzby = []
-    for s in _zpracovatele(manifest):
+    for s in _sluzby(manifest):
         plny, ucel, kde = _sluzba_en(s)
         odkaz = f' (<a href="{_esc(s["dpa"])}">data processing agreement</a>)' if s.get("dpa") else ""
         sluzby.append(f"    <li><strong>{_esc(plny)}</strong> — {_esc(ucel)}{f' ({_esc(kde)})' if kde else ''}{odkaz}</li>")
@@ -4042,7 +3429,7 @@ def vykresli_privacy(manifest: dict) -> str | None:
         cookies.append(f"    <li><code>{_esc(c.get('nazev', ''))}</code> — {_esc(ucel)}; valid for {_esc(trvani)}.</li>")
     return f"""{_hlava_en(f"Privacy policy — {produkt}")}
   <h1>Privacy policy</h1>
-{_meta_en(manifest, "zasady", "zasady.html")}{_tlacitko_uz_ted(manifest, en=True)}{_play_uz_ted(manifest, "zasady", en=True)}
+{_meta_en(manifest, "zasady", "zasady.html")}
 
   <p>The service <strong>{_esc(produkt)}</strong> is operated by, and your data is controlled by,
   {_identita_en(manifest, plna=False)}.{" We are not VAT payers." if _neplatce(manifest) else ""} Contact us at that e-mail with any question about your data.</p>
@@ -4073,15 +3460,15 @@ def vykresli_privacy(manifest: dict) -> str | None:
   <h2>Where the data is and who processes it</h2>
   <p>The data runs on the infrastructure of the processors below; the primary database instance is located
   in the European Union. We do not sell data or pass it on for advertising. Further recipients are
-  {_dalsi_prijemci(manifest, en=True)}to the extent necessary, public authorities
+  {"our accountant and, " if _ucetni_externi(manifest) else ""}to the extent necessary, public authorities
   where the law requires it.</p>
   <ul>
 {chr(10).join(sluzby)}
-  </ul>{_play_prijemce_en(manifest)}
+  </ul>
 
 {_PODPORA_AI_EN}
 {_POMOCNIK_AI_EN if _ai(manifest) else ""}{_FOTO_ZASADY_EN if _foto(manifest) else ""}  <h2>Transfers outside the European Union</h2>
-  <p>{_sidlo_en(manifest)} Although the primary database instance
+  <p>The processors listed are companies based in the United States. Although the primary database instance
   is in the EU, the data may be accessed from the United States during operation (in particular for support,
   protecting the service and delivering e-mail). Such a transfer is covered by the European Commission's
   <strong>standard contractual clauses</strong> under Article 46(2)(c) GDPR, which form part of the
@@ -4109,8 +3496,8 @@ def vykresli_privacy(manifest: dict) -> str | None:
     <li><strong>Deleting the account and all data</strong>: in the app (Account → Delete account); the
     steps, also without the app, are on the page <a href="smazani-uctu.html">Deleting your account</a>.
     Data is deleted from the live database immediately and from secured backups within 30 days, when the
-    backups are overwritten. {_HLASENI_GITHUB_EN}
-    {_zustava(manifest, en=True)}</li>
+    backups are overwritten. {_HLASENI_GITHUB_EN} We keep longer only accounting and tax documents where
+    the law requires it.</li>
     <li>You also have the right to <strong>rectification</strong>, <strong>restriction of
     processing</strong> and <strong>data portability</strong> — write to the contact e-mail above.</li>
     <li><strong>Right to object</strong> (Article 21 GDPR): you may object at any time, at the contact
@@ -4146,9 +3533,7 @@ def vykresli_privacy(manifest: dict) -> str | None:
 def _play_predplatne_en(manifest: dict) -> str:
     if not _play(manifest):
         return ""
-    return """  <p><strong>Subscription in the app from Google Play.</strong> This provision applies only to a
-  subscription bought through Google Play; it does not concern a subscription ordered on the web and paid by
-  invoice. In the app installed from Google Play the
+    return """  <p><strong>Subscription in the app from Google Play.</strong> In the app installed from Google Play the
   subscription is bought only through Google Play: Google takes and processes the payment under the Google
   Play terms; the price in the customer's currency and with the taxes of their country, the length of the
   period and the automatic renewal are shown in the offer before buying. The subscription
@@ -4156,9 +3541,8 @@ def _play_predplatne_en(manifest: dict) -> str:
   cancelled at any time in Google Play (Payments &amp; subscriptions → Subscriptions) and the paid period
   runs to its end. The paid period applies equally in the app and on the web. A price change of a Google Play
   subscription follows the Google Play rules, which tell the customer in advance. <strong>Deleting the
-  account does not cancel the Google Play subscription</strong> — Google keeps charging for it until the
-  customer cancels it in Google Play. While the subscription renews, the app warns of this before the
-  deletion and deletes the account once the customer confirms.</p>
+  account does not cancel the Google Play subscription</strong> — the app therefore does not allow deleting
+  the account while the subscription still renews; cancel it in Google Play first.</p>
 """
 
 
@@ -4180,7 +3564,7 @@ def vykresli_terms(manifest: dict) -> str | None:
     zkusebni = manifest.get("zkusebni_dni") or 30
     return f"""{_hlava_en(f"Terms of service — {produkt}", aplikace=_play(manifest))}
   <h1>Terms of service of {_esc(produkt)}</h1>
-{_meta_en(manifest, "podminky", "podminky.html")}{_play_uz_ted(manifest, "podminky", en=True)}
+{_meta_en(manifest, "podminky", "podminky.html")}
 
   <p>Provider: {_identita_en(manifest, plna=True)}.{" We are not VAT payers." if _neplatce(manifest) else ""}</p>
 
@@ -4303,7 +3687,7 @@ def vykresli_terms(manifest: dict) -> str | None:
   </div>
 {_POMOCNIK_AI_PODMINKY_EN if _ai(manifest) else ""}{_FOTO_PODMINKY_EN if _foto(manifest) else ""}
   <h2>9. Ending the contract</h2>
-  <p>{_ukonceni_en(manifest)}
+  <p>The customer may end the contract at any time without penalty by deleting the account in the app.
   Deletion is irreversible: before it completes, the app offers to download the data and asks for
   confirmation. After deletion the data is removed from the live database immediately and from secured
   backups within 30 days, when the backups are overwritten.</p>
@@ -4359,9 +3743,8 @@ def vykresli_terms(manifest: dict) -> str | None:
 
 
 def _radky_sluzby_en(manifest: dict) -> str:
-    """The DPA's further processors (its only caller): _NE_V_DPA left out."""
     rows = []
-    for s in _zpracovatele(manifest):
+    for s in _sluzby(manifest):
         plny, ucel, kde = _sluzba_en(s)
         odkaz = f' (<a href="{_esc(s["dpa"])}">data processing agreement</a>)' if s.get("dpa") else ""
         ai_txt = "; also the AI assistant's gateway" if s.get("nazev") == "Cloudflare" and _ai(manifest) else ""
@@ -4682,15 +4065,13 @@ def vykresli_zmenu(manifest: dict) -> str | None:
         if not drive:
             continue
         cs, en = _STRANKY_OZNAMENI[dokument]
-        zaznam = manifest[_VYDANI][dokument]
-        # The version the notice goes under (_OZNAMENO), not always the page's.
-        polozka = {"dokument": dokument, "verze": zaznam.get(_OZNAMENO) or zaznam["verze"], "drive": drive,
-                   "od": zaznam["od"], "stranka": cs.name, "predchozi": archiv(cs, drive).name}
-        if _OZNAMIT_DO in zaznam:
+        polozka = {"dokument": dokument, "verze": VERZE_DOKUMENTU[dokument][-1][0], "drive": drive,
+                   "od": manifest[_VYDANI][dokument]["od"], "stranka": cs.name, "predchozi": archiv(cs, drive).name}
+        if _OZNAMIT_DO in manifest[_VYDANI][dokument]:
             # In force already (_BEZ_LHUTY): the bar and the e-mail tell it
             # until this day and say the new wording holds now.
-            polozka[_OZNAMIT_DO] = zaznam[_OZNAMIT_DO]
-        zmena = zmena_textu(dokument, drive, zaznam.get("casti"), ceka=_OZNAMIT_DO not in zaznam)
+            polozka[_OZNAMIT_DO] = manifest[_VYDANI][dokument][_OZNAMIT_DO]
+        zmena = zmena_textu(dokument, drive, manifest[_VYDANI][dokument].get("casti"))
         # Without it, or longer than the bar and the e-mail take, CI fails
         # (vydani_nesedi) and they skip the item.
         if zmena and max(len(zmena["cs"]), len(zmena["en"])) <= _ZMENA_MAX:
@@ -4774,7 +4155,7 @@ def main() -> int:
             return ZASTAVENO
         mimo_casti: list[str] = []
         nove = vydani({_VYDANI: stav[0]}, date.fromisoformat(dnes), stav[1], _posun(), porovnej, _drzet(),
-                      mimo_casti, play_novy=play_pridan(manifest))
+                      mimo_casti)
         soubory, bez_predchoziho = archivy(nove, z_main)
         stojici = [d for d in bez_predchoziho if d in _ZASTAVIT]
         if stojici:

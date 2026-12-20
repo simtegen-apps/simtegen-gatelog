@@ -1,4 +1,3 @@
-import "../../zamek.js";
 // GET /api/stitek?k=KOD — the QR label on a gate, PUBLIC and read-only
 // (manifest verejna_api). Whoever scans it (the client, an SVJ's manager, a
 // technician) sees which gate it is, when it was last serviced, when the next

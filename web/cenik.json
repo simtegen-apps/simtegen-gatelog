@@ -16,8 +16,7 @@
    "jednotka": {
     "cs": "za firmu a měsíc",
     "en": "per company per month"
-   },
-   "mesicu": 1
+   }
   },
   {
    "id": "varianta-1",
@@ -30,8 +29,7 @@
    "jednotka": {
     "cs": "za firmu a rok",
     "en": "per company per year"
-   },
-   "mesicu": 12
+   }
   }
  ],
  "zkusebni_dni": 30

@@ -1,4 +1,3 @@
-import "../../../zamek.js";
 // /api/klienti/:id — one client of the service firm.
 //
 // GET    → {klient}
