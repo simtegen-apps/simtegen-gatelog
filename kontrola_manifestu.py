@@ -260,7 +260,10 @@ def _zkontroluj_vydani(manifest: dict) -> list[str]:
             return ["razítko vydání: znění z main nejde vykreslit generátorem šablony (git archive) — "
                     "bez porovnání kontrola razítka neprojde; spusť CI znovu."]
         porovnej = generator.porovnani(generator.z_main, stranky.__getitem__)
-    return generator.vydani_nesedi(manifest, main=main, porovnej=porovnej)
+    # The product's own Google Play purchase, new on this branch, is told
+    # from its publication (vykresli_zasady._PLAY_BEZ_LHUTY).
+    return generator.vydani_nesedi(manifest, main=main, porovnej=porovnej,
+                                   play_novy=main is not None and generator.play_pridan(manifest))
 
 
 def _upozorni_na_dic(manifest: dict) -> None:

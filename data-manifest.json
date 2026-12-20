@@ -315,13 +315,8 @@
     {
       "entita": "play_nakupy",
       "ucel": "evidence předplatného koupeného v Google Play",
-      "pole": "odkaz na účet, doklad o nákupu od Googlu (purchase token), produkt, konec zaplaceného období, stav, čas ověření",
-      "retence": "do smazání účtu zákazníkem",
-      "en": {
-        "ucel": "a record of the subscription bought in Google Play",
-        "pole": "link to the account, Google's proof of purchase (purchase token), product, end of the paid period, state, time of the last check",
-        "retence": "until the customer deletes the account"
-      },
+      "pole": "odkaz na účet, doklad o nákupu od Googlu, produkt, konec zaplaceného období, stav, čas ověření",
+      "retence": "do smazání účtu",
       "play_typy": [
         "historie_nakupu"
       ],
@@ -367,7 +362,6 @@
     {
       "nazev": "Google Play",
       "ucel": "prodej předplatného v aplikaci z Google Play a ověření nákupu (platbu zpracovává Google)",
-      "ucel_en": "selling the subscription in the Google Play app and verifying the purchase (Google processes the payment)",
       "domena": "androidpublisher.googleapis.com"
     }
   ],
@@ -484,32 +478,31 @@
   },
   "pravni_vydani": {
     "zasady": {
-      "verze": "2.7",
+      "verze": "2.8",
       "od": "2027-01-23",
       "vydano": "2026-12-20",
       "drive": "2.1",
       "casti": [
         "namitka",
+        "play",
         "uloziste"
-      ],
-      "oznameno": "2.6"
+      ]
     },
     "podminky": {
-      "verze": "2.7",
-      "od": "2026-12-16",
+      "verze": "2.8",
+      "od": "2026-12-20",
       "vydano": "2026-12-20",
-      "drive": "2.1",
+      "drive": "2.6",
       "casti": [
-        "odstoupeni"
+        "play"
       ],
-      "oznamit_do": "2027-01-23",
-      "od_zverejneni": true,
-      "oznameno": "2.6"
+      "oznamit_do": "2027-01-27",
+      "od_zverejneni": true
     },
     "dpa": {
-      "verze": "2.6",
-      "od": "2026-12-16",
-      "vydano": "2026-12-16"
+      "verze": "2.7",
+      "od": "2026-12-20",
+      "vydano": "2026-12-20"
     },
     "smazani": {
       "verze": "2.6",

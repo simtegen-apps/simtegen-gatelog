@@ -142,6 +142,12 @@ a soubory aplikace vygeneruje firma (`vykresli_zasady.py`, `vykresli_napovedu.py
 
 ## Výhrady právníka k zásadám 2.7 a podmínkám 2.7 — předáno firmě a majiteli (stavitel opravit nemůže)
 
+**Vyřešeno (majitel 20. 12. 2026).** Šablona má nové znění: Google Play platí od zveřejnění podle
+advokáta 18. 12. 2026 (zásady 2.8, podmínky 2.8, smlouva 2.7). Položky Play v `data-manifest.json`
+jsou vrácené doslova podle modulu Play. `play_nakupy` nemá „(purchase token)“ ani `en`, retence je
+„do smazání účtu“. Služba Google Play nemá `ucel_en` a cookie `aplikace` se nemění. Právní texty
+přegeneruje firma (`python3 vykresli_zasady.py`). Text níže je historie předchozích kol.
+
 Obě výhrady jsou oprávněné: generátor bere text o Google Play (příjemce Google, `play_nakupy`, prosba
 o hodnocení v zásadách, čl. 3 podmínek) jako změnu „mimo části“. Proto ji neoznamuje a podmínky ji
 pustí v platnost hned s odstoupením. Oprava ale leží mimo kód produktu:
