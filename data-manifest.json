@@ -316,7 +316,7 @@
       "entita": "play_nakupy",
       "ucel": "evidence předplatného koupeného v Google Play",
       "pole": "odkaz na účet, doklad o nákupu od Googlu, produkt, konec zaplaceného období, stav, čas ověření",
-      "retence": "do smazání účtu",
+      "retence": "do smazání účtu zákazníkem",
       "play_typy": [
         "historie_nakupu"
       ],
