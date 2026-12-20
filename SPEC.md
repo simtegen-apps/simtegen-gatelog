@@ -140,6 +140,20 @@ a soubory aplikace vygeneruje firma (`vykresli_zasady.py`, `vykresli_napovedu.py
 5. **Kontakt má „Zpět do aplikace“ vždy**, i když ho otevře návštěvník z veřejného štítku. Odkaz ho
    pak zavede na úvodní stránku Gatelogu.
 
+## Persony 20. 12. 2026 — co bylo v produktu a co v šabloně nebo prostředí
+
+- Odkaz po přihlášení v náhledu se teď jmenuje „Přihlásit se (v náhledu odkaz neposíláme e-mailem)“
+  místo „Vývojový režim — …“, který persony braly jako obcházení ověření (`web/texty.js`, cs i en).
+- „Příliš mnoho pokusů. Zkuste to prosím za hodinu.“ je limit přihlášení šablony (10 za hodinu
+  z adresy, 3 na schránku; `functions/api/_middleware.js`). Opakované běhy person z jedné adresy ho
+  vyčerpají. Je to věc prostředí person, ne produktu.
+- Odstavec s 29 slovy („Odkaz z e-mailu vás přihlásí do účtu…“) je stránka potvrzení přihlášení
+  v `ochrana.js` šablony. Obnova šablony ho přepíše, proto ho stavitel nezkracuje. Je to podnět pro šablonu.
+- „Vyzkoušet ukázku“ obsluhují `play.js` a `functions/api/ukazka.js` šablony a ukázková data prošla
+  UAT (`play/ukazka.json` plní Po termínu, Tento i Příští měsíc). Ukázka má limit šablony 30 za hodinu
+  z adresy a 60 celkem. Pokud persony narazily na „Ukázek je teď moc najednou“, příčina je stejná
+  jako u přihlášení.
+
 ## Výhrady právníka k zásadám 2.7 a podmínkám 2.7 — předáno firmě a majiteli (stavitel opravit nemůže)
 
 **Vyřešeno (majitel 20. 12. 2026).** Šablona má nové znění: Google Play platí od zveřejnění podle

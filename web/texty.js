@@ -26,7 +26,7 @@ SimteGen.slovnik({
     "uvod.odesilam": "Posílám odkaz…",
     "uvod.odeslano": "Hotovo — odkaz najdete v e-mailu.",
     "uvod.chyba": "Odkaz se nepodařilo poslat. Zkuste to prosím znovu.",
-    "uvod.vyvoj": "Vývojový režim — přihlásit tímto odkazem",
+    "uvod.vyvoj": "Přihlásit se (v náhledu odkaz neposíláme e-mailem)",
 
     "terminy.titulek": "Termíny",
     "terminy.prazdne": "Tady uvidíte, komu připomenout servis.",
@@ -373,7 +373,7 @@ SimteGen.slovnik({
     "uvod.odesilam": "Sending the link…",
     "uvod.odeslano": "Done — check your e-mail for the link.",
     "uvod.chyba": "The link could not be sent. Please try again.",
-    "uvod.vyvoj": "Development mode — sign in with this link",
+    "uvod.vyvoj": "Sign in (in this preview the link is not e-mailed)",
 
     "terminy.titulek": "Due dates",
     "terminy.prazdne": "This is where you see whom to remind of a service.",
