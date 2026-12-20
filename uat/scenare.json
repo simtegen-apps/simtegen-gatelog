@@ -388,6 +388,109 @@
       ]
     },
     {
+      "nazev": "Servisák A nahraje ukázková data a v Termínech vidí Garáž 1 klienta SVJ Lipová 12 po termínu; účet B je nevidí",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {
+            "klient": {"nazev": "SVJ Lipová 12", "email": "vybor.lipova@example.cz", "telefon": "+420 600 000 101", "jazyk": "cs"},
+            "oznaceni": "Garáž 1", "druh": "sekcni", "adresa": "Lipová 12, Brno",
+            "vyrobce_pohonu": "Sommer", "model_pohonu": "Duo Vision 500", "vyrobni_cislo": "SM-48213",
+            "rok_montaze": 2016, "interval_mesicu": 12
+          },
+          "ocekavam": 200,
+          "uloz": {"g1": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{g1}", "datum": "-400d", "druh": "prohlidka", "technik": "Petr Malý", "body": {}, "vysledek": "vyhovuje"},
+          "ocekavam": 200,
+          "uloz": {"pristi": "pristi_servis"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/terminy",
+          "ocekavam": 200,
+          "obsahuje": ["\"vrata_id\":{g1},\"oznaceni\":\"Garáž 1\"", "\"pristi_servis\":{pristi}", "\"klient\":\"SVJ Lipová 12\""]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/vrata",
+          "ocekavam": 200,
+          "neobsahuje": ["SVJ Lipová 12", "Garáž 1"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/terminy",
+          "ocekavam": 200,
+          "neobsahuje": ["SVJ Lipová 12", "Garáž 1"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/vrata/{g1}",
+          "ocekavam": 404,
+          "neobsahuje": ["SVJ Lipová 12", "Garáž 1"]
+        }
+      ]
+    },
+    {
+      "nazev": "Nepřihlášený návštěvník nedostane vrata ani nepošle připomínky",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /api/vrata",
+          "ocekavam": 401,
+          "neobsahuje": ["UAT-vrata", "Garáž 1"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "POST /api/pripominky",
+          "telo": {"vrata_ids": [1]},
+          "ocekavam": 401,
+          "neobsahuje": ["odeslano"]
+        }
+      ]
+    },
+    {
+      "nazev": "Servisák B má firmu, klienta s e-mailem, vrata, servis, odeslanou připomínku a hlášení — účet s daty ve všech tabulkách produktu (smaže ho další scénář)",
+      "kroky": [
+        {
+          "jako": "B",
+          "pozadavek": "PUT /api/firma",
+          "telo": {"nazev": "UAT-firma-B", "telefon": "+420 600 888 000"},
+          "ocekavam": 200
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-BR", "email": "uat-smazani-b@example.cz"}, "oznaceni": "UAT-vrata-BR"},
+          "ocekavam": 200,
+          "uloz": {"vrata": "id"}
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-400d", "body": {}},
+          "ocekavam": 200
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/pripominky",
+          "telo": {"vrata_ids": ["{vrata}"]},
+          "ocekavam": 200,
+          "obsahuje": ["\"odeslano\":1"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/hlaseni",
+          "telo": {"text": "Zpráva před smazáním účtu UAT-hlaseni-B", "kontext": {"verze": "1.0", "obrazovka": "obrazovka-ucet", "okno": "390×844", "chyby": []}},
+          "ocekavam": 200
+        }
+      ]
+    },
+    {
       "nazev": "Servisák si stáhne data účtu a smaže účet — štítek jeho vrat pak nevede nikam",
       "kroky": [
         {

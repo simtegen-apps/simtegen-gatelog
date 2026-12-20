@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // POST /api/navsteva {stranka} — one anonymous page view.
 //
 // Counts only. No cookie, no IP, no account: the row is (day, page, count),

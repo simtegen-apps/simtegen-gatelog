@@ -1,3 +1,4 @@
+import "../../zamek.js";
 // POST /api/odhlaseni — drop the session row and blank the cookie.
 // POST /api/odhlaseni {"vsude": true} — drop EVERY session of this account:
 // a phone left in a workshop, a shared computer, a login link that went to

@@ -1,3 +1,4 @@
+import "../../../zamek.js";
 // POST /api/servisy — write a service record (the protocol) for a gate.
 //
 // {vrata_id, datum?, druh?, technik?, body?: {bod: "ok"|"zavada"|"nehodnoceno"},

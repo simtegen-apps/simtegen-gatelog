@@ -260,7 +260,10 @@ def _zkontroluj_vydani(manifest: dict) -> list[str]:
             return ["razítko vydání: znění z main nejde vykreslit generátorem šablony (git archive) — "
                     "bez porovnání kontrola razítka neprojde; spusť CI znovu."]
         porovnej = generator.porovnani(generator.z_main, stranky.__getitem__)
-    return generator.vydani_nesedi(manifest, main=main, porovnej=porovnej)
+    # The product's own Google Play purchase, new on this branch, is told
+    # from its publication (vykresli_zasady._PLAY_BEZ_LHUTY).
+    return generator.vydani_nesedi(manifest, main=main, porovnej=porovnej,
+                                   play_novy=main is not None and generator.play_pridan(manifest))
 
 
 def _upozorni_na_dic(manifest: dict) -> None:
@@ -422,7 +425,7 @@ def _pravni_stranka(jmeno: str) -> bool:
     return jmeno in PRAVNI_STRANKY or bool(_ARCHIV.fullmatch(jmeno))
 _BARVA = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\s*\(")
 _STYL_ATRIBUT = re.compile(r"""\sstyle\s*=\s*("[^"]*"|'[^']*')""", re.IGNORECASE)
-_STYL_BLOK = re.compile(r"<style\b[^>]*>(.*?)</style>", re.IGNORECASE | re.DOTALL)
+_STYL_BLOK = re.compile(r"<style\b[^>]*>(.*?)</style\b[^>]*>", re.IGNORECASE | re.DOTALL)
 _SVG_BARVA = re.compile(r"""\s(?:fill|stroke|stop-color)\s*=\s*("[^"]*"|'[^']*')""", re.IGNORECASE)
 PAPIR_SVETLY, PAPIR_TMAVY = "#f6f4ef", "#161513"
 

@@ -1,4 +1,4 @@
-# Gatelog — servisní kniha vrat a bran (v1.0, build 26)
+# Gatelog — servisní kniha vrat a bran (v1.0, build 32)
 
 Webová aplikace pro drobné servisní firmy vrat, bran a pohonů: evidence vrat
 podle klientů (Vrata → Přidat klienta / Přidat vrata), zápis servisu s kontrolními body a tiskem protokolu, termíny
@@ -17,6 +17,15 @@ zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
 - API: `functions/api/{firma,klienti,vrata,servisy,terminy,pripominky,stitek,odhlaseni-pripominek}`,
   sdílené pomůcky v `gatelog.js`, data v migracích `db/migrace/0007_servisni_kniha.sql`,
   `0008_odhlasene_adresy.sql` a `0009_odhlasovaci_odkazy.sql`.
+- Smazání účtu: `functions/api/ucet/smazat/_middleware.js` smaže tabulky produktu po jednom
+  příkazu a pak předá šablonovému `smazat.js` (jedna dávka přes všechny tabulky přetekla
+  v lokální D1 limit podžurnálu: `SQLITE_CANTOPEN`). Účet s nákupem v Google Play bez
+  potvrzení `{"play":"vim"}` nechá celý na šabloně (ta ho odmítne s 409). Odhlášené adresy
+  příjemců zůstávají. `functions/api/ucet/_middleware.js` patří modulu Google Play.
+- Aplikace pro Android (Google Play, TWA): sekce `aplikace` v manifestu, `play/piktogram.svg`
+  (vrata s QR štítkem), na přihlášení „Vyzkoušet ukázku“ (`data-ukazka`), v Účtu nákup přes
+  Google Play (`data-predplatne-play`); objednávka fakturou (`data-objednavka`) jen na webu.
+  Kontakt a náhled štítku (`?z=aplikace`) mají „Zpět do aplikace“.
 - Připomínky jdou lidem, kteří nejsou naši zákazníci, proto mají pojistky: 20 volání
   za hodinu a 10 e-mailů denně na zkušební účet, 100 na skutečně zaplacený (ochranná
   lhůta po nezaplacené objednávce se za zaplacení nepočítá; atomicky v D1 před
