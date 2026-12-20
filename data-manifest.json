@@ -108,9 +108,14 @@
     },
     {
       "entita": "objednavky",
-      "ucel": "objednávka předplatného a doklad o souhlasu se zahájením služby",
-      "pole": "odkaz na účet, délka a varianta předplatného, cena, fakturační údaje, zda jde o spotřebitele, souhlas se zahájením a jeho čas, stav",
+      "ucel": "objednávka předplatného, podklad k vystavení faktury a doklad o souhlasu se zahájením služby",
+      "pole": "odkaz na účet, délka a varianta předplatného, cena, fakturační údaje, zda jde o spotřebitele, souhlas se zahájením a jeho čas, stav, číslo záznamu v systému podpory; o objednávce vznikne záznam pro vystavení faktury jen s číslem objednávky, počtem měsíců a variantou předplatného, který se předává přes GitHub nešifrovaně — bez fakturačních údajů, jména, e-mailu a odkazu na váš účet (fakturační údaje zůstávají v databázi aplikace)",
       "retence": "do smazání účtu zákazníkem; účetní doklady vede provozovatel mimo aplikaci po zákonnou dobu",
+      "en": {
+        "ucel": "subscription order, the basis for issuing the invoice, and record of the consent to start the service",
+        "pole": "link to the account, length and option of the subscription, price, billing details, whether you are a consumer, the consent to start and its time, status, record number in the support system; a record for issuing the invoice is created with only the order number, the number of months and the subscription option, passed on via GitHub unencrypted — without billing details, name, e-mail or a link to your account (the billing details stay in the app's database)",
+        "retence": "until the customer deletes the account; the operator keeps accounting documents outside the app for the period required by law"
+      },
       "play_typy": [
         "jmeno",
         "adresa",
@@ -355,7 +360,8 @@
     },
     {
       "nazev": "GitHub",
-      "ucel": "evidence hlášení zákazníků pro podporu (text hlášení, technické údaje o stránce a anonymní otisk účtu s údajem, zda je předplatné zaplacené, a stářím účtu — šifrovaně, GitHub vidí jen nečitelný blok; bez e-mailu a jména)",
+      "ucel": "evidence hlášení zákazníků pro podporu (text hlášení, technické údaje o stránce a anonymní otisk účtu s údajem, zda je předplatné zaplacené, a stářím účtu — šifrovaně, GitHub vidí jen nečitelný blok; bez e-mailu a jména), včetně hlášení o odstoupení od smlouvy (šifrovaně, bez jména), a záznam o nové objednávce předplatného k vystavení faktury (jen číslo objednávky, počet měsíců a varianta předplatného — nešifrovaně, ale bez fakturačních údajů, jména, e-mailu a odkazu na účet)",
+      "ucel_en": "keeping customers' support reports (report text, technical details of the page and an anonymous fingerprint of the account with whether the subscription is paid and the account's age — encrypted, GitHub sees only an unreadable block; no e-mail or name), including reports of withdrawal from the contract (encrypted, without your name), and a record of a new subscription order for issuing the invoice (only the order number, the number of months and the subscription option — unencrypted, but without billing details, name, e-mail or a link to the account)",
       "domena": "api.github.com",
       "dpa": "https://github.com/customer-terms/github-data-protection-agreement"
     },
