@@ -148,6 +148,17 @@ jsou vrácené doslova podle modulu Play. `play_nakupy` nemá „(purchase token
 „do smazání účtu zákazníkem“. Služba Google Play nemá `ucel_en` a cookie `aplikace` se nemění. Právní texty
 přegeneruje firma (`python3 vykresli_zasady.py`). Text níže je historie předchozích kol.
 
+**Výhrady právníka z 20. 12. 2026** (Google mezi zpracovateli, anglické „only“, platnost části Play)
+popisují stránky vygenerované starší šablonou. Šablona v repu (zásady 2.9, smlouva 2.7) už dělá to,
+co právník chce:
+- Google Play vyřadí ze zpracovatelů (`_NE_V_DPA`). V zásadách ho uvede jako samostatného správce
+  a příjemce údajů o nákupu, česky i anglicky stejně a bez „only“. Odstavec vyjmenuje doklad o nákupu,
+  stav, vrácení platby i chargeback a důvod zrušení jako souhrnný počet. Věta o sídle v USA jmenuje
+  výjimky.
+- Část `play` platí od zveřejnění (`_PLAY_BEZ_LHUTY`, advokát 18. 12. 2026, majitel 20. 12. 2026).
+Manifest se proto nemění: `ucel_en` u Google Play podle pokynu majitele záměrně chybí, anglický text
+dává šablona. Stačí přegenerovat (`python3 vykresli_zasady.py`) a přerazítkovat vydání.
+
 Obě výhrady jsou oprávněné: generátor bere text o Google Play (příjemce Google, `play_nakupy`, prosba
 o hodnocení v zásadách, čl. 3 podmínek) jako změnu „mimo části“. Proto ji neoznamuje a podmínky ji
 pustí v platnost hned s odstoupením. Oprava ale leží mimo kód produktu:

@@ -178,7 +178,32 @@ VERZE_DOKUMENTU = {
                ("2.8", "18. 12. 2026", "redakcni", "5b98b7802bc2a29573a800d0e5aa932cba86ee64357f612cb488caf86bdfcc40",
                 "věta pod řádkem verze jen u produktu, který nově prodává v Google Play, dokud zásady čekají na "
                 "den jiné změny: zpracování k nákupu přes Google Play probíhá podle zásad od jejich zveřejnění "
-                "(advokát 18. 12. 2026); jinde se text nemění, zpracování ani práva se nemění")),
+                "(advokát 18. 12. 2026); jinde se text nemění, zpracování ani práva se nemění"),
+               # Editorial on the same answer of the lawyer (18. 12. 2026),
+               # which the firm's lawyer applied to build 32 (20. 12.):
+               # Google, listed among our processors, is a recipient of
+               # purchase data and an independent controller — the same
+               # company receiving the same data, now named for what it is;
+               # the Play notice (_PLAY_ZMENA) said "Google as a recipient"
+               # already. The paragraph lists what play_nakupy.js has done
+               # since 19. 11. 2026 (a voided purchase and until when its
+               # access was ended, column vraceno, included)
+               # and the English page stops saying "only": a description
+               # catching up with the code, as in 2.3 and 2.7 — no new data,
+               # no new recipient, no right taken. The sentence on where the
+               # processors are based names those outside the USA (AWS EMEA
+               # SARL, Luxembourg — the AI section said so all along).
+               # Unsure? The PR asks the owner; a "vecna" would need a part
+               # and a summary told to Pneusklad and Kusovník.
+               ("2.9", "20. 12. 2026", "redakcni", "251e81529c14da9a7c90cb9adb2e56ea5bdbf3f7f62aae0b10ed5fa87a01905a",
+                "Google u nákupu přes Google Play není v seznamu zpracovatelů, ale v samostatném odstavci jako "
+                "příjemce údajů o nákupu a samostatný správce (advokát 18. 12. 2026; tak to už říkalo oznámení části "
+                "Play); odstavec česky i anglicky vyjmenovává, co kód s Googlem vyměňuje a ukládá od 19. 11. 2026 "
+                "(doklad o nákupu, produkt, konec období, stav, čas ověření, zrušení nákupu Googlem — vrácení "
+                "peněz či chargeback — a do kdy jsme kvůli tomu ukončili přístup, důvod zrušení jen jako souhrnný "
+                "počet) — anglická verze dřív psala, že se dozvídáme "
+                "jen o existenci nákupu; věta o sídle zpracovatelů jmenuje ty mimo USA (AWS EMEA SARL, Lucembursko, "
+                "jak už říká oddíl Pomocník AI). Zpracování, údaje, příjemci ani práva se nemění")),
     "podminky": (("2.2", "9. 12. 2026", "vecna", "718bf5ac276a40f70df1ddaaf5a4317ccfdfb0667d81d77eb62e9b7e2e5ceece",
                   ({"cast": "ai",
                     "cs": "Podmínky nově upravují pomocníka AI: návrh zkontrolujete, za uložené údaje "
@@ -296,7 +321,10 @@ VERZE_DOKUMENTU = {
             ("2.7", "18. 12. 2026", "redakcni", "c37ce327b529b948f73bdcbc69b3e4e638b33eda917da7905be3e0bcd372e8e1",
              "Google Play není v čl. 6 mezi dalšími zpracovateli (advokát 18. 12. 2026: nákup je účet zákazníka "
              "u nás, kde jsme správce, ne zpracovatel zákazníka); řádek měly jen produkty s modulem Play, "
-             "zpracování ani práva se nemění")),
+             "zpracování ani práva se nemění"),
+            ("2.8", "20. 12. 2026", "redakcni", "64aed27328a4ed0a87ace276a86c2f4b2a76adb1b1b5eddeec5706a566a4de89",
+             "jen kód: z anglických účelů zpracovatelů šablony zmizel Google Play, který smlouva od verze 2.7 "
+             "neuvádí a nikde se už jako zpracovatel nevypisuje (zásady 2.9) — text smlouvy se nemění")),
     "smazani": (("2.3", "9. 12. 2026", "redakcni", "48dcd4a4a5b87438d1c5ea33dfd80ecb21336ba25047ded7c357319be2d72f9e",
                  "první verze s řádkem verze; postup smazání beze změny"),
                 ("2.4", "10. 12. 2026", "redakcni", "815ec720ab9b97ccaa243b63bcdf440dfa7e6b3434e5dc2c2f63368e3374a061",
@@ -311,7 +339,10 @@ VERZE_DOKUMENTU = {
                  "jeho běhu, aplikace upozorní a po potvrzení smaže (tak to dělá už od 13. 12. 2026)")),
     "zaznam": (("2.2", "9. 12. 2026", "vecna", "8df0733980a13b0094a888fb8a37ce9aafa0f99206109720b46a1e3b09e93c0c"),
                ("2.3", "9. 12. 2026", "redakcni", "aed6d3729d8001db12a02aa7a675bbdcc027847287a100359e1abac916c6970d",
-                "jen kód: řádek s verzí se počítá pro každý dokument zvlášť, záznam beze změny")),
+                "jen kód: řádek s verzí se počítá pro každý dokument zvlášť, záznam beze změny"),
+               ("2.4", "20. 12. 2026", "redakcni", "daf584d5c1f0d95170171f58ca535cbf077dd7e8fc8e5a7af5319638c0998fd2",
+                "Google u nákupu přes Google Play je v A.2 mezi příjemci jako samostatný správce, ne v A.3 a části B "
+                "mezi zpracovateli (advokát 18. 12. 2026) — vlastní evidence správce, zpracování se nemění")),
 }
 # The renderers behind each document: its fingerprint covers them and
 # everything they reach in this file (otisk_dokumentu).
@@ -1485,8 +1516,10 @@ _ZPRACOVATELE_SIDLO = {
     "Cloudflare": ("Cloudflare, Inc.", "USA", "primární instance databáze v EU"),
     "Resend": ("Resend (Plus Five Five, Inc.)", "USA", "USA / EU"),
     "GitHub": ("GitHub, Inc. (Microsoft)", "USA", "USA / EU"),
-    # Payment in the Play app: Google sells and collects as the store; we
-    # only learn that a purchase exists and until when it is paid.
+    # Payment in the Play app: Google sells and collects as the store, an
+    # independent controller and a recipient of purchase data — never in a
+    # list of our processors (_NE_V_DPA, _play_prijemce_cs). Kept here for
+    # the location of a manifest that still lists it.
     "Google Play": ("Google Ireland Limited / Google Commerce Limited", "Irsko", "EU"),
     "Anthropic": ("Anthropic, PBC", "USA", "USA"),
     # The AI helper (SimteGen's AI module) — only in products that have it;
@@ -1915,18 +1948,116 @@ def _zpracovatel_radek(s: dict) -> tuple[str, str, str, str]:
 # the stamp sees only the template's change, and recenzent lets the Play
 # items through (GateLog, build 32). Taking it out where it stood
 # (Pneusklad, Kusovník) is editorial: dpa 2.7.
+# Nor among our processors anywhere else (the firm's lawyer, build 32,
+# 20. 12. 2026, on the same answer of 18. 12.): Google Commerce Limited
+# sells as an independent controller, so the policy (cs and en) and the
+# record of processing (A.3, B) list it as a recipient of purchase data
+# (_play_prijemce_cs/_en, A.2), and the policy's sentence that the listed
+# processors are based in the USA stays true (_sidlo_cs/_en).
 _NE_V_DPA = ("Google Play",)
 
 
-def _sluzby_dpa(manifest: dict) -> list:
+def _zpracovatele(manifest: dict) -> list:
+    """Our processors: the declared and the template's, without _NE_V_DPA.
+    Every list of processors (policy, DPA, record) reads this one."""
     return [s for s in _sluzby(manifest) if s.get("nazev") not in _NE_V_DPA]
 
 
-def _radky_sluzby(manifest: dict, sluzby: list | None = None) -> str:
-    """`sluzby`: the DPA's own list (_sluzby_dpa) — passed in, so the
-    policy's fingerprint (_otisk) does not reach the DPA's filter."""
+# The country of a processor in English (_sidlo_en). Only the countries of
+# _ZPRACOVATELE_SIDLO: a product's own processor has none, and the sentence
+# names only those the template knows to be outside the USA.
+_ZEME_EN = {"Lucembursko": "Luxembourg", "Francie": "France", "Irsko": "Ireland"}
+
+
+def _mimo_usa(manifest: dict) -> list[tuple[str, str]]:
+    """(full name, country) of each listed processor the template knows to
+    be based outside the USA. The policy said every listed processor was a
+    US company — untrue of AWS EMEA SARL (Luxembourg) in a product with the
+    AI helper, and of Google while it stood in the list."""
+    return [(plny, zeme) for plny, zeme, _, _ in map(_zpracovatel_radek, _zpracovatele(manifest))
+            if zeme and zeme != "USA"]
+
+
+def _sidlo_cs(manifest: dict) -> str:
+    mimo = _mimo_usa(manifest)
+    krome = " kromě " + " a ".join(f"{_esc(p)} ({_esc(z)})" for p, z in mimo) if mimo else ""
+    return f"Uvedení zpracovatelé{krome} jsou společnosti se sídlem ve Spojených státech."
+
+
+def _sidlo_en(manifest: dict) -> str:
+    mimo = _mimo_usa(manifest)
+    krome = (", except " + " and ".join(f"{_esc(p)} ({_esc(_ZEME_EN.get(z, z))})" for p, z in mimo) + ","
+             if mimo else "")
+    return f"The processors listed{krome} are companies based in the United States."
+
+
+# Google as the recipient of purchase data (the lawyer, 18. 12. 2026: for a
+# purchase through Google Play we are the controller and Google Commerce
+# Limited, the seller, an independent one). What we exchange with Google and
+# keep is what play_nakupy.js does: the purchase token (verify, acknowledge,
+# the weekly recheck), the product, the end of the paid period, the state,
+# the time of the check, and that Google voided the purchase (a refund or a
+# chargeback, kontrolaVracenych) with until when we ended access for it
+# (column vraceno: max(now, our plati_do, Google's) — Google's
+# voidedTimeMillis is only compared, never stored); the cancellation
+# reason from Play's survey only as a count in odchody. The firm's lawyer
+# (build 32) read the old English "we learn only that a purchase exists and
+# until when it is paid" as narrowing that: both languages name all of it.
+# The payment itself never reaches us (the Digital Goods sheet of Play).
+def _dalsi_prijemci(manifest: dict, *, en: bool = False) -> str:
+    """The recipients the policy names before the public authorities: an
+    external accountant, Google for a purchase through Google Play."""
+    kdo = [x for x, ano in ((("our accountant" if en else "náš účetní"), _ucetni_externi(manifest)),
+                            (("Google for a purchase through Google Play (see below)" if en
+                              else "Google u nákupu přes Google Play (viz níže)"), _play(manifest))) if ano]
+    return ", ".join(kdo) + (" and, " if en else " a ") if kdo else ""
+
+
+def _play_prijemce_zaznam(manifest: dict) -> str:
+    """The record's A.2: Google as a recipient of purchase data, not a
+    processor of A.3 (_NE_V_DPA)."""
+    if not _play(manifest):
+        return ""
+    return ("u předplatného koupeného přes Google Play Google Ireland Limited / Google Commerce Limited (Irsko) "
+            "jako samostatný správce — příjemce údajů o nákupu (doklad o nákupu, produkt, konec zaplaceného "
+            "období, stav předplatného, čas ověření, zrušení nákupu vrácením peněz či chargebackem); ")
+
+
+def _play_prijemce_cs(manifest: dict) -> str:
+    if not _play(manifest):
+        return ""
+    return """
+  <p><strong>Nákup přes Google Play.</strong> Předplatné koupené v aplikaci z Google Play prodává
+  Google Commerce Limited a údaje o nákupu zpracovává Google
+  (Google Ireland Limited / Google Commerce Limited, Irsko) podle svých podmínek a zásad jako
+  samostatný správce — není naším zpracovatelem.
+  Platební údaje zadáváte jen Googlu, my je nevidíme. Google je příjemcem údajů o nákupu: abychom nákup
+  ověřili, potvrdili a předplatné zapnuli, vyměňujeme si s ním doklad o nákupu a od něj dostáváme
+  a ukládáme doklad o nákupu, produkt, konec zaplaceného období, stav předplatného, čas ověření a to,
+  že Google nákup zrušil (vrácení peněz nebo chargeback), a do kdy jsme kvůli tomu ukončili přístup. Důvod zrušení předplatného, který
+  uvedete v Google Play, si ukládáme jen jako souhrnný počet bez vazby na vás. Z účtů placených
+  na fakturu Googlu nic nepředáváme.</p>"""
+
+
+def _play_prijemce_en(manifest: dict) -> str:
+    if not _play(manifest):
+        return ""
+    return """
+  <p><strong>Buying through Google Play.</strong> A subscription bought in the app from Google Play is
+  sold by Google Commerce Limited, and Google (Google Ireland Limited / Google Commerce Limited, Ireland)
+  processes the purchase data under its own terms and policy as an independent controller — it is not our
+  processor. You give your payment details to Google only; we do not see them. Google is a recipient of
+  purchase data: to verify and acknowledge the purchase and switch the subscription on, we exchange the
+  purchase token with Google, and from Google we receive and store the purchase token, the product, the
+  end of the paid period, the subscription state, the time of the check, and that Google voided the
+  purchase (a refund or a chargeback) and until when we therefore ended access. The cancellation reason you give in Google Play is kept
+  only as an aggregate count, not linked to you. Nothing from accounts paid by invoice goes to Google.</p>"""
+
+
+def _radky_sluzby(manifest: dict) -> str:
+    """The processors (_zpracovatele) as the Czech policy and DPA list them."""
     rows = []
-    for s in (_sluzby(manifest) if sluzby is None else sluzby):
+    for s in _zpracovatele(manifest):
         plny, _, kde, dpa = _zpracovatel_radek(s)
         odkaz = f' (<a href="{_esc(dpa)}">zpracovatelská smlouva</a>)' if dpa else ""
         # The location only when the purpose does not say it already — the
@@ -2475,15 +2606,15 @@ def vykresli_zasady(manifest: dict) -> str:
   <h2>Kde údaje jsou a kdo je zpracovává</h2>
   <p>Data běží na infrastruktuře níže uvedených zpracovatelů; primární instance databáze
   je umístěna v Evropské unii. Údaje nikomu neprodáváme a nepředáváme je k reklamním účelům.
-  Kategoriemi příjemců jsou dále {"náš účetní a " if _ucetni_externi(manifest) else ""}v nezbytném
+  Kategoriemi příjemců jsou dále {_dalsi_prijemci(manifest)}v nezbytném
   rozsahu orgány veřejné moci, ukládá-li nám to zákon.</p>
   <ul>
 {_radky_sluzby(manifest)}
-  </ul>
+  </ul>{_play_prijemce_cs(manifest)}
 
 {_PODPORA_AI_CS}
 {_POMOCNIK_AI_CS if _ai(manifest) else ""}{_FOTO_ZASADY_CS if _foto(manifest) else ""}  <h2>Předávání mimo Evropskou unii</h2>
-  <p>Uvedení zpracovatelé jsou společnosti se sídlem ve Spojených státech. Přestože primární
+  <p>{_sidlo_cs(manifest)} Přestože primární
   instance databáze je v EU, může při provozu (zejména při podpoře, ochraně provozu
   a doručování e-mailů) dojít k přístupu k údajům ze Spojených států. Takové předání
   je zajištěno <strong>standardními smluvními doložkami</strong> Evropské komise
@@ -2995,7 +3126,7 @@ def vykresli_dpa(manifest: dict) -> str:
   <h2>6. Další zpracovatelé</h2>
   <p>Správce uděluje obecné povolení k zapojení dalších zpracovatelů. Aktuálně jsou zapojeni:</p>
   <ul>
-{_radky_sluzby(manifest, _sluzby_dpa(manifest))}
+{_radky_sluzby(manifest)}
   </ul>
   <p>Zpracovatel uloží každému dalšímu zpracovateli smlouvou stejné povinnosti ochrany údajů,
   jaké má podle této smlouvy, zejména povinnost zavést dostatečné technické a organizační
@@ -3080,11 +3211,11 @@ def vykresli_zaznam(manifest: dict) -> str:
         for r in _ukladame(manifest)
     )
     zprac = []
-    for s in _sluzby(manifest):
+    for s in _zpracovatele(manifest):
         plny, zeme, kde, _ = _zpracovatel_radek(s)
         zaruky = "standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů"
         zprac.append(f"| {plny}{f' ({zeme})' if zeme else ''} | {s.get('ucel', '')} | {kde or '—'} | {zaruky} |")
-    zpracovatele_jmena = "; ".join(_zpracovatel_radek(s)[0] for s in _sluzby(manifest))
+    zpracovatele_jmena = "; ".join(_zpracovatel_radek(s)[0] for s in _zpracovatele(manifest))
     entity_b = [u for u in manifest.get("ukladame") or [] if _role_zpracovatel(u)]
     radky_b = "\n".join(f"| {u.get('entita', '')} | {u.get('ucel', '')} | {u.get('pole', '')} | {u.get('retence', '')} |"
                         for u in entity_b)
@@ -3125,7 +3256,7 @@ a bezpečnosti služby a možnost dohledat příčinu poruchy nebo útoku. Test 
 
 ### A.2 Kategorie příjemců
 
-Zpracovatelé uvedení v části A.3; účetnictví: {_m(manifest, 'ucetni', 'doplnit obchodní firmu účetního')}; orgány veřejné moci
+Zpracovatelé uvedení v části A.3; {_play_prijemce_zaznam(manifest)}účetnictví: {_m(manifest, 'ucetni', 'doplnit obchodní firmu účetního')}; orgány veřejné moci
 v rozsahu, v jakém to ukládá zákon. Údaje se neprodávají ani nepředávají k reklamním účelům.
 
 ### A.3 Zpracovatelé a předávání mimo EU
@@ -3567,9 +3698,6 @@ _EN_SLUZBY = {
     "Mistral AI": ("Mistral AI SAS", "the AI helper (backup provider), only when you switch it on: the text you "
                    "paste or pick for a suggestion is processed by a language model in the EU, which returns a "
                    "suggestion; we do not store the text; no e-mail or account name", "EU"),
-    "Google Play": ("Google Ireland Limited / Google Commerce Limited", "selling the subscription in the "
-                    "Google Play app: Google takes and processes the payment; we learn only that a purchase "
-                    "exists and until when it is paid", "EU"),
     "Anthropic": ("Anthropic, PBC", "automatically sorting reports and questions sent to support and "
                   "answering ordinary questions with artificial intelligence (the report text and technical "
                   "details of the page, no e-mail or name unless you write them into the text yourself); the "
@@ -3904,7 +4032,7 @@ def vykresli_privacy(manifest: dict) -> str | None:
         f"<td>{_esc(r['zaklad'])}</td><td>{_retence_en_html(r)}</td></tr>"
         for r in _ukladame_en(manifest))
     sluzby = []
-    for s in _sluzby(manifest):
+    for s in _zpracovatele(manifest):
         plny, ucel, kde = _sluzba_en(s)
         odkaz = f' (<a href="{_esc(s["dpa"])}">data processing agreement</a>)' if s.get("dpa") else ""
         sluzby.append(f"    <li><strong>{_esc(plny)}</strong> — {_esc(ucel)}{f' ({_esc(kde)})' if kde else ''}{odkaz}</li>")
@@ -3945,15 +4073,15 @@ def vykresli_privacy(manifest: dict) -> str | None:
   <h2>Where the data is and who processes it</h2>
   <p>The data runs on the infrastructure of the processors below; the primary database instance is located
   in the European Union. We do not sell data or pass it on for advertising. Further recipients are
-  {"our accountant and, " if _ucetni_externi(manifest) else ""}to the extent necessary, public authorities
+  {_dalsi_prijemci(manifest, en=True)}to the extent necessary, public authorities
   where the law requires it.</p>
   <ul>
 {chr(10).join(sluzby)}
-  </ul>
+  </ul>{_play_prijemce_en(manifest)}
 
 {_PODPORA_AI_EN}
 {_POMOCNIK_AI_EN if _ai(manifest) else ""}{_FOTO_ZASADY_EN if _foto(manifest) else ""}  <h2>Transfers outside the European Union</h2>
-  <p>The processors listed are companies based in the United States. Although the primary database instance
+  <p>{_sidlo_en(manifest)} Although the primary database instance
   is in the EU, the data may be accessed from the United States during operation (in particular for support,
   protecting the service and delivering e-mail). Such a transfer is covered by the European Commission's
   <strong>standard contractual clauses</strong> under Article 46(2)(c) GDPR, which form part of the
@@ -4233,7 +4361,7 @@ def vykresli_terms(manifest: dict) -> str | None:
 def _radky_sluzby_en(manifest: dict) -> str:
     """The DPA's further processors (its only caller): _NE_V_DPA left out."""
     rows = []
-    for s in _sluzby_dpa(manifest):
+    for s in _zpracovatele(manifest):
         plny, ucel, kde = _sluzba_en(s)
         odkaz = f' (<a href="{_esc(s["dpa"])}">data processing agreement</a>)' if s.get("dpa") else ""
         ai_txt = "; also the AI assistant's gateway" if s.get("nazev") == "Cloudflare" and _ai(manifest) else ""
