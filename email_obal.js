@@ -85,12 +85,16 @@ function odstavec(radky) {
     + radky.join("<br>") + "</p>";
 }
 
-function tlacitkoHtml(url, popisek) {
+// The button is the app's main action (design v4): the product's colour,
+// white label, rounded. `barva` went through hexBarva — a product without a
+// colour gets ink. Outlook's Word engine ignores the radius and shows a
+// square button; nothing else depends on it.
+function tlacitkoHtml(url, popisek, barva) {
   const h = escapuj(url);
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px 0;">`
-    + `<tr><td bgcolor="${INKOUST}" style="background-color:${INKOUST};">`
+    + `<tr><td bgcolor="${barva}" style="background-color:${barva};border-radius:12px;">`
     + `<a href="${h}" style="display:inline-block;padding:14px 28px;font-family:${PISMO};font-size:15px;`
-    + `font-weight:bold;line-height:20px;color:${PAPIR};text-decoration:none;">${escapuj(popisek)}</a>`
+    + `font-weight:bold;line-height:20px;color:#ffffff;text-decoration:none;border-radius:12px;">${escapuj(popisek)}</a>`
     + "</td></tr></table>"
     // The same link as text under the button: a client that drops the
     // button's styling, or a customer who copies links by hand, still has it.
@@ -106,7 +110,7 @@ function odkazHtml(url) {
 // The text part, paragraph by paragraph (blank line = paragraph, newline =
 // <br>). A line that is exactly the button's link becomes the button; a
 // line that is exactly one of `odkazy` becomes an anchor showing itself.
-function teloHtml(text, tlacitko, odkazy) {
+function teloHtml(text, tlacitko, odkazy, barva) {
   const tlacitkoUrl = tlacitko && odkazOk(tlacitko.odkaz) ? tlacitko.odkaz : null;
   const jine = new Set((odkazy || []).filter(odkazOk));
   const vystup = [];
@@ -118,7 +122,7 @@ function teloHtml(text, tlacitko, odkazy) {
       if (tlacitkoUrl && cisty === tlacitkoUrl) {
         if (radky.length) vystup.push(odstavec(radky));
         radky = [];
-        vystup.push(tlacitkoHtml(tlacitkoUrl, tlacitko.popisek));
+        vystup.push(tlacitkoHtml(tlacitkoUrl, tlacitko.popisek, barva));
       } else if (jine.has(cisty)) {
         radky.push(odkazHtml(cisty));
       } else {
@@ -137,7 +141,7 @@ function hlavickaHtml(produkt, barva) {
     + `<td valign="middle" style="padding:0 10px 0 0;">`
     + `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>`
     + `<td width="12" height="12" bgcolor="${barva}" style="width:12px;height:12px;background-color:${barva};`
-    + `font-size:0;line-height:0;">&nbsp;</td></tr></table></td>`
+    + `border-radius:6px;font-size:0;line-height:0;">&nbsp;</td></tr></table></td>`
     + `<td valign="middle" style="font-family:${PISMO};font-size:18px;line-height:24px;font-weight:bold;`
     + `color:${INKOUST};">${escapuj(produkt)}</td>`
     + "</tr></table></td></tr>";
@@ -168,9 +172,10 @@ export function htmlEmailu({ predmet, text, produkt, barva, jazyk, tlacitko, odk
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PAPIR}" `
     + `style="background-color:${PAPIR};"><tr><td align="center" style="padding:24px 12px;">\n`
     + `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${LIST}" `
-    + `style="width:100%;max-width:600px;background-color:${LIST};border:1px solid ${LINKA};">\n`
+    + `style="width:100%;max-width:600px;background-color:${LIST};border:1px solid ${LINKA};`
+    + `border-radius:18px;border-collapse:separate;">\n`
     + hlavickaHtml(nazev, hexBarva(barva)) + "\n"
-    + `<tr><td style="padding:20px 32px 8px 32px;">\n${teloHtml(text, tlacitko, odkazy)}\n</td></tr>\n`
+    + `<tr><td style="padding:20px 32px 8px 32px;">\n${teloHtml(text, tlacitko, odkazy, hexBarva(barva))}\n</td></tr>\n`
     + patickaHtml(j) + "\n"
     + "</table>\n</td></tr></table>\n</body>\n</html>\n";
 }

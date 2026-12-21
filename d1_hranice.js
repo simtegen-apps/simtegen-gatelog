@@ -23,6 +23,9 @@
 //   uzivatelSablony(context), never from context.data.uzivatel: that one is
 //   the product's to set (its middleware runs next), and what it says is
 //   only the product's own view.
+// - hraniceD1 also moves the mailbox's GitHub token off its plain name
+//   (presunTokenSchranky): an older order handler a product still runs
+//   finds no token and opens no public issue.
 // - The template's own code that writes those tables takes the real binding
 //   from databazeSablony(env). CI lets only template files with a known
 //   content import this module (bezpecnostni_kontrola SUROVA_D1_SMI,
@@ -414,11 +417,48 @@ function zmrazVazby(env, surova) {
   }
 }
 
+// The GitHub token of the product's mailbox moves off its plain name, once,
+// before any code of the product sees env. The policy tells customers that
+// GitHub keeps only their encrypted support reports — and the order
+// endpoint of the template before 12/2026 (objednavka.js zrcadliDoIssue,
+// still running in products that kept or adapted it: the refresh never
+// overwrites a seeded file) put each order's number, months and variant
+// into a PUBLIC issue, gated on env.GITHUB_ISSUES_TOKEN. With the name empty
+// that code finds no token and creates nothing; the firm now asks for
+// orders itself (functions/api/k-fakturaci.js).
+//
+// Not a boundary: the token stays on env under a new plain name, which the
+// template's mirror (schranka_sifra.js tokenSchranky) and the erasure read,
+// and which a product's code could reach as it could always reach the
+// token — keeping product code from opening issues is CI's work
+// (bezpecnostni_kontrola). A plain name, not a symbol: reading env under a
+// computed key is a finding of the product's CI (schranka_sifra.js is
+// checked like product code). An env that refuses the change is left as it
+// was: a product must keep working.
+
+function presunTokenSchranky(env) {
+  const token = env.GITHUB_ISSUES_TOKEN;
+  if (typeof token !== "string" || token === "") return;
+  try {
+    // The new place first: if the old name then will not go, the
+    // template's mirror still works and nothing is lost but the move.
+    Object.defineProperty(env, "SCHRANKA_TOKEN_SABLONY", {
+      value: token, writable: false, enumerable: false, configurable: false,
+    });
+    Object.defineProperty(env, "GITHUB_ISSUES_TOKEN", {
+      value: undefined, writable: false, enumerable: false, configurable: false,
+    });
+  } catch {
+    // A stand-in env that is frozen: nothing to move.
+  }
+}
+
 function zabezpec(env) {
   if (ZAMCENO !== true) throw new Error("D1: zamek.js neproběhl — databázi nevydám.");
   if (envMa(env)) return;
   const surova = env.DB === undefined ? null : env.DB;
   zmrazVazby(env, surova);
+  presunTokenSchranky(env);
   if (surova !== null) {
     Object.defineProperty(env, "DB", {
       value: new Databaze(KLIC, surova), writable: false, enumerable: true, configurable: false,

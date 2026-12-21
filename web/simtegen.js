@@ -17,6 +17,7 @@
  * vlastní /api/ produktu. Název produktu a verze se čtou z <meta>:
  *   <meta name="application-name" content="Pneusklad">
  *   <meta name="simtegen-verze" content="1.4">
+ *   <meta name="simtegen-dil" content="01">   (číslo dílu, přiděluje firma)
  * Stránka, která úvod nechce (zásady, formulář pro odstoupení), skript
  * prostě nenačítá.
  */
@@ -76,6 +77,8 @@
     cs: {
       "sg.nacitam": "Načítám",
       "sg.nacitam_nazev": "Načítám {nazev}",
+      "sg.vyrobce": "{nazev} je díl {cislo} od",
+      "sg.vyrobce_bez": "{nazev} je díl od",
       "sg.zavrit": "Zavřít",
       "sg.hlaseni.nadpis": "Nahlásit chybu",
       "sg.hlaseni.pro": "Zpráva pro {nazev}",
@@ -222,6 +225,8 @@
     en: {
       "sg.nacitam": "Loading",
       "sg.nacitam_nazev": "Loading {nazev}",
+      "sg.vyrobce": "{nazev} is part {cislo} by",
+      "sg.vyrobce_bez": "{nazev} is a part by",
       "sg.zavrit": "Close",
       "sg.hlaseni.nadpis": "Report a problem",
       "sg.hlaseni.pro": "Message for {nazev}",
@@ -806,6 +811,8 @@
     preloz(doc.head);
     pravniVJazyce(doc.body);
     Array.prototype.forEach.call(doc.querySelectorAll("[data-prepinac-jazyka]"), prepinacJazyka);
+    Array.prototype.forEach.call(doc.querySelectorAll("[data-vyrobce]"), vyrobce);
+    vyrobceDoPaticky(doc);
     if (window.MutationObserver) {
       // What the product draws later (a list row, a <template> clone) is
       // translated as it arrives — the builder marks it once, in Czech.
@@ -816,6 +823,8 @@
             preloz(u);
             pravniVJazyce(u);
             if (u.matches && u.matches("[data-prepinac-jazyka]")) prepinacJazyka(u);
+            if (u.matches && u.matches("[data-vyrobce]")) vyrobce(u);
+            vyrobceDoPaticky(u);
           });
         });
       }).observe(doc.body, { childList: true, subtree: true });
@@ -825,6 +834,59 @@
     // days' notice).
     cenik().then(oznamZmenuCeny);
   });
+
+  /* ── Díl s číslem a skládání (návrh v4) ────────────────────────────
+   * Two small things that say whose app this is, next to the splash:
+   *   <p data-vyrobce></p>  → „Pneusklad je díl 01 od simtegen“ with the
+   *     small mark; the number is the firm's (<meta name="simtegen-dil">,
+   *     written by vykresli_seo.py from the manifest's "dil"), a product
+   *     without one gets the line without it — never a made-up number.
+   *     Text only (textContent), the name comes from the page.
+   *     A product with a number and no place for the line (every app built
+   *     before v4, whose pages the template's refresh does not touch) gets
+   *     it at the end of each .paticka — the footer is the page's own and
+   *     shows where the product chose to show it. Only with a number:
+   *     without one nothing says the firm wanted the line there. A product
+   *     that placed [data-vyrobce] itself keeps its one place.
+   *   SimteGen.sklada()     → an element: the block putting itself together
+   *     (styl.css .sg-sklada), for a wait that has no shape to show a
+   *     skeleton of. role="status" with „Načítám“ for the screen reader.
+   */
+  function vyrobce(el) {
+    if (!el || el.getAttribute("data-vyrobce") === "hotovo") return;
+    var cisloDilu = (meta("simtegen-dil") || "").replace(/[^0-9]/g, "").slice(0, 3);
+    var veta = cisloDilu ? tr("sg.vyrobce", { nazev: nazev, cislo: cisloDilu }) : tr("sg.vyrobce_bez", { nazev: nazev });
+    if (!nazev) return;
+    el.setAttribute("data-vyrobce", "hotovo");
+    el.classList.add("sg-vyrobce");
+    el.textContent = "";
+    var znacka = prvek("span", "znacka-ctverec");
+    znacka.setAttribute("aria-hidden", "true");
+    el.appendChild(znacka);
+    el.appendChild(doc.createTextNode(veta + " "));
+    // "SimteGen", as the wordmark is written since 5. 11. 2026 (tests/test_logo.py).
+    el.appendChild(prvek("strong", "", "SimteGen"));
+  }
+  function vyrobceDoPaticky(koren) {
+    if (!koren.querySelectorAll || !meta("simtegen-dil")) return;
+    if (doc.querySelector("[data-vyrobce]:not([data-vyrobce-doplnen])")) return;
+    var paticky = koren.matches && koren.matches(".paticka") ? [koren] : koren.querySelectorAll(".paticka");
+    Array.prototype.forEach.call(paticky, function (paticka) {
+      if (paticka.querySelector("[data-vyrobce]")) return;
+      var el = doc.createElement("div");
+      el.setAttribute("data-vyrobce", "");
+      el.setAttribute("data-vyrobce-doplnen", "");
+      paticka.appendChild(el);
+      vyrobce(el);
+    });
+  }
+  function sklada() {
+    var el = prvek("span", "sg-sklada");
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-label", tr("sg.nacitam"));
+    for (var i = 0; i < 4; i++) el.appendChild(doc.createElement("i"));
+    return el;
+  }
 
   /* ── Logo „Díl“ a jeho animace ─────────────────────────────────────
    * Mřížka 5 × 5 modulů po 10: blok 4 × 4 s vykousnutým čtvrtkruhem
@@ -2665,7 +2727,8 @@
     slovnik: slovnik, preloz: preloz, nastavJazyk: nastavJazyk,
     cenik: cenik, mena: function () { return menaTed; }, nastavMenu: nastavMenu,
     potvrd: potvrd, potvrdOdkazy: true, zeptej: zeptej, vratitelne: vratitelne, doporucit: doporucit, formular: formular,
-    zapomenKoncepty: zapomenKoncepty, panel: otevriPanel, pruvodce: pruvodce };
+    zapomenKoncepty: zapomenKoncepty, panel: otevriPanel, pruvodce: pruvodce,
+    sklada: sklada, vyrobce: vyrobce };
 
   /* Google Play v aplikaci — nákup předplatného a „Vyzkoušet ukázku“ —
    * žije v play.js: jen v produktu s modulem aplikace (<html data-aplikace>)

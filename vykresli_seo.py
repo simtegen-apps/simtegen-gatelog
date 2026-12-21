@@ -45,6 +45,14 @@ Manifest inputs:
               into the page: index.html is the builder's, and a marketer's
               text build may change only its text nodes.
 
+  dil         optional: the product's number in the firm's set, "01"
+              (SimteGen writes it by a bot PR from the owner's record,
+              znacka/produkty.json there — never the builder). The block
+              then carries <meta name="simtegen-dil" content="01"> and
+              web/simtegen.js prints it in the maker's line („Pneusklad je
+              díl 01 od SimteGen“). In the block and not in the page for
+              the same reason as the film: index.html is the builder's.
+
 og:image is the share picture when the manifest names one, else the app
 icon (web/ikona-512.png) and only with the app module: that module is what
 draws the icon. Both are decided by the manifest, never by the files —
@@ -168,6 +176,17 @@ def video_webu(manifest: dict) -> list[str]:
     return [j for j in VIDEO_JAZYKY if j in jazyky]
 
 
+_DIL = re.compile(r"\d{2,3}")
+
+
+def dil(manifest: dict) -> str:
+    """The product's part number ("01"), or "". Two or three digits as a
+    string and nothing else: the value goes into the page, and 1 and "01"
+    must not be two spellings of one part."""
+    hodnota = manifest.get("dil")
+    return hodnota if isinstance(hodnota, str) and _DIL.fullmatch(hodnota) else ""
+
+
 def video_soubory(jazyk: str) -> tuple[Path, Path]:
     """(film, poster) of one language in web/."""
     return WEB / f"video-{jazyk}.mp4", WEB / f"video-{jazyk}.png"
@@ -210,6 +229,9 @@ def _chyby_konfigurace(manifest: dict) -> list[str]:
     if "video_webu" in manifest and not video_webu(manifest):
         chyby.append(f"data-manifest.json: video_webu má být seznam jazyků z {', '.join(VIDEO_JAZYKY)} "
                      "(např. [\"cs\"]) — doplňuje ho SimteGen, needituj ho ručně.")
+    if "dil" in manifest and not dil(manifest):
+        chyby.append("data-manifest.json: dil má být číslo dílu jako text o dvou nebo třech číslicích "
+                     "(např. \"01\") — přiděluje ho firma a doplňuje SimteGen, needituj ho ručně.")
     return chyby
 
 
@@ -382,6 +404,8 @@ def blok(manifest: dict, index_text: str = "") -> str:
     radky.append(f'<meta name="twitter:card" content="{"summary_large_image" if velky else "summary"}">')
     if video_webu(manifest):
         radky.append(f'<meta name="simtegen-video" content="{" ".join(video_webu(manifest))}">')
+    if dil(manifest):
+        radky.append(f'<meta name="simtegen-dil" content="{dil(manifest)}">')
     data =strukturovana_data(manifest, index_text)
     if data:
         radky.append(f'<script type="application/ld+json">{_json_ld(data)}</script>')

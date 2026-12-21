@@ -14,16 +14,23 @@ import "../../zamek.js";
 //
 // Money still never flows through the app: the customer gets a
 // confirmation "in textual form" (the record of the request), the operator a
-// copy with the billing details. The GitHub mirror carries only the order
-// number, months and the variant's id — no account, no billing data — and
-// is what the firm (SimteGen) reacts to: it dispatches the Faktura
-// workflow, which reads the billing details from THIS database and mails
-// the invoice.
+// copy with the billing details. Nothing about the order goes anywhere
+// else. The firm (SimteGen) asks for new orders itself — a request signed
+// by its own key to /api/k-fakturaci, answered with the order number, months
+// and variant only — and dispatches the Faktura workflow, which reads the
+// billing details from THIS database and mails the invoice.
+//
+// Until 12/2026 the order was mirrored here as an issue in the product's
+// repository, which is PUBLIC: the order number, months and variant in plain
+// text, while the privacy policy tells the customer that GitHub keeps only
+// encrypted support reports. A product still running that older handler
+// stops too: the template's root middleware takes the GitHub token off its
+// plain name before any handler runs (d1_hranice.js presunTokenSchranky).
 //
 // The variant comes from the approved price list (web/cenik.json, written
-// by SimteGen, never by the builder), not from the request: the issue is
-// public and the mails go out under the firm's name, so the customer's
-// string must never reach either. The request only names which item. The
+// by SimteGen, never by the builder), not from the request: the mails go
+// out under the firm's name and the firm invoices what it approved, so the
+// customer's string must never reach either. The request only names which item. The
 // price too: the total is months × the item's monthly price in that list,
 // and the number the page sends is only compared with it — a mismatch (a
 // page loaded before a price change, or a request someone wrote by hand) is
@@ -97,17 +104,12 @@ export async function onRequestPost(context) {
     fakturace, spotrebitel ? 1 : 0, souhlas ? 1 : 0, souhlas ? ted() : null,
   ).first();
 
-  const cislo = await zrcadliDoIssue(env, vlozeno.id, mesice, varianta && varianta.id);
-  if (cislo) {
-    await env.DB.prepare("UPDATE objednavky SET issue_cislo = ? WHERE id = ? AND uzivatel_id = ?")
-      .bind(cislo, vlozeno.id, data.uzivatel.id).run();
-  }
   // The product's name and colour from the template middleware
   // (application-name, web/produkt.css) — the head of the HTML part.
   const emaily = await posliEmaily(env, data.uzivatel.email, {
     id: vlozeno.id, mesice, varianta: varianta && varianta.nazev, cena, fakturace, spotrebitel, souhlas,
   }, { produkt: data.produkt, barva: data.barva });
-  return json({ id: vlozeno.id, stav: "nova", zrcadlo: Boolean(cislo), emaily });
+  return json({ id: vlozeno.id, stav: "nova", emaily });
 }
 
 async function nactiCenik(env, request) {
@@ -163,33 +165,6 @@ function mesicniCena(cenik, varianta) {
   const kc = Number(String(polozka.ceny.CZK ?? "").replace(",", "."));
   if (!Number.isInteger(kc) || kc <= 0) return null;
   return mesicniPolozka(polozka) ? kc : null;
-}
-
-async function zrcadliDoIssue(env, id, mesice, varianta) {
-  if (!env.GITHUB_ISSUES_TOKEN || !env.GITHUB_REPO) return null;
-  try {
-    const odpoved = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/issues`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.GITHUB_ISSUES_TOKEN}`,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "simtegen-objednavka",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        title: `Objednávka #${id}`,
-        body: `Předplatné na ${mesice} měs.${varianta ? ` (${varianta})` : ""}. ` +
-              "Fakturační údaje jsou v databázi produktu; fakturu vystaví firma (workflow Faktura).",
-        labels: ["objednavka"],
-      }),
-    });
-    if (!odpoved.ok) return null;
-    const issue = await odpoved.json();
-    return issue.number || null;
-  } catch {
-    return null;
-  }
 }
 
 async function posliEmaily(env, zakaznik, o, znacka = {}) {

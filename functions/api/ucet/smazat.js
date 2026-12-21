@@ -23,6 +23,7 @@ import {
 
 import { cookieHlavicka, json } from "../../../spolecne.js";
 import { otiskSchranky } from "../../../ochrana.js";
+import { tokenSchranky } from "../../../schranka_sifra.js";
 
 // How long a deleted account's mailbox digest keeps its trial from starting
 // over (the policy says 12 months).
@@ -162,12 +163,14 @@ export async function onRequestPost(context) {
 
 async function vymazIssue(env, cislo) {
   // The same token the report was mirrored with: a repo secret scoped to
-  // this product when the owner set one, else the shared org secret.
-  if (!env.GITHUB_ISSUES_TOKEN || !env.GITHUB_REPO) return;
+  // this product when the owner set one, else the shared org secret —
+  // where the template's root middleware keeps it (schranka_sifra.js).
+  const token = tokenSchranky(env);
+  if (!token || !env.GITHUB_REPO) return;
   await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/issues/${cislo}`, {
     method: "PATCH",
     headers: {
-      Authorization: `Bearer ${env.GITHUB_ISSUES_TOKEN}`,
+      Authorization: `Bearer ${token}`,
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
       "User-Agent": "simtegen-vymaz",
