@@ -1422,7 +1422,8 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
                 if cesta.exists() and cesta.read_text(encoding="utf-8") != archivni_stranka(
                         cesta.read_text(encoding="utf-8"), stranka, b["od"], en=bool(i), hned=_hned_verze(b)):
                     chyby.append(f"{dokument}: předchozí znění {cesta.as_posix()} uvádí jiný den než stránka "
-                                 f"(účinnost {b['od']})")
+                                 f"(účinnost {b['od']}) nebo odkazuje na starší, už smazané znění — "
+                                 "spusť vykresli_zasady.py")
         if m and m.get("verze") == verze and not (play_novy and dokument in _PLAY_DOKUMENTY):
             if b != m and not _vyvoj_razitka(m, b, dnes):
                 chyby.append(f"{dokument}: razítko z main se změnilo (main {m.get('od')}, větev {b.get('od')})")
@@ -4556,6 +4557,17 @@ _POZNAMKA_HNED_EN = ('  <p class="meta"><strong>Previous wording.</strong> It ap
 
 _POZNAMKA_ARCHIVU = re.compile(r'\n?  <p class="meta"><strong>(?:Předchozí znění|Previous wording)\.</strong>.*?</p>',
                                re.S)
+# A link to an archive (<stem>-<version>.html of a page with notice, cs or
+# en). The archived page is main's page as it was, and during its own
+# notice that page pointed at the wording before it — which stare_archivy
+# deletes once that notice is over, so the archive linked to a 404
+# (podminky-2.6.html → podminky-2.1.html, the review of GateLog's build
+# 32). Keeping every older archive is no answer: the pages promise only
+# that "older versions are given on request", and the line in the archive
+# says so beside the version number. So the link goes, its words stay.
+_ODKAZ_NA_ARCHIV = re.compile(
+    r'<a href="(?:%s)-\d+(?:\.\d+)+\.html">(.*?)</a>'
+    % "|".join(re.escape(s.stem) for stranky in _STRANKY_OZNAMENI.values() for s in stranky), re.S)
 
 
 def archivni_stranka(text: str, stranka: Path, od: str, *, en: bool, hned: str | None = None) -> str:
@@ -4565,10 +4577,12 @@ def archivni_stranka(text: str, stranka: Path, od: str, *, en: bool, hned: str |
     move (a re-stamp, a later day after a late notice — the review of #419,
     4) and the archive must say the same day as the page. `hned`: the new
     version of a change in force from its publication — then the line names
-    that version, not a day (_vydano_hned)."""
+    that version, not a day (_vydano_hned). Links to older archives become
+    their plain words (_ODKAZ_NA_ARCHIV)."""
     from datetime import date, timedelta
 
     text = _POZNAMKA_ARCHIVU.sub("", text, count=1)
+    text = _ODKAZ_NA_ARCHIV.sub(lambda m: m.group(1), text)
     den = date.fromisoformat(od)
     if hned:
         poznamka = (_POZNAMKA_HNED_EN if en else _POZNAMKA_HNED_CS).format(verze=hned, nove=stranka.name)

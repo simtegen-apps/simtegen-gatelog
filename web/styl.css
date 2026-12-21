@@ -550,6 +550,25 @@ html:not(.sg-ukazka) [data-ukazka] { display: none !important; }
 .sg-pruh--brzy { background: var(--barva-varovani-pozadi); color: var(--barva-varovani); border-color: currentColor; }
 .sg-pruh--konec { background: var(--barva-chyba-pozadi); color: var(--barva-chyba); border-color: currentColor; }
 .sg-pruh--ukazka { border-left-color: var(--barva-inkoust); border-style: dashed; border-left-style: solid; }
+/* Změna zásad a podmínek: jeden sloupec, každý dokument samostatný blok
+   s vlastními odkazy hned pod svým shrnutím (v řadě vedle sebe se na
+   tabletu odkazy jednoho dokumentu octly vedle shrnutí druhého). Text je
+   právní oznámení: nic se nezkracuje ani neschová samo — sbalit shrnutí
+   může jen zákazník na telefonu tlačítkem. */
+.sg-pruh--dokumenty { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: var(--mezera-3); }
+.sg-pruh--dokumenty .sg-pruh-text { flex: none; max-width: 72ch; }
+.sg-pruh-hlava { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--mezera-2) var(--mezera-4); }
+.sg-pruh-hlava .sg-pruh-text { flex: 1 1 auto; min-width: 0; font-weight: 500; }
+.sg-pruh-dokument { display: flex; flex-direction: column; gap: var(--mezera-1); padding-top: var(--mezera-3); border-top: 1px solid var(--barva-linka); }
+.sg-pruh--dokumenty > .tlacitko { align-self: flex-end; }
+.sg-pruh-sbalit { display: none; }
+@media (max-width: 767px) {
+  .sg-pruh--dokumenty { gap: var(--mezera-2); }
+  .sg-pruh--dokumenty .sg-pruh-text { line-height: 1.4; }
+  .sg-pruh-dokument { padding-top: var(--mezera-2); }
+  .sg-pruh-sbalit { display: inline-flex; flex: 0 0 auto; padding: 0 var(--mezera-3); margin: calc(-1 * var(--mezera-1)) 0; }
+  .sg-pruh--sbaleno .sg-pruh-shrnuti { display: none; }
+}
 /* „Proč nepokračujete?“ — po konci zkušebního nebo předplaceného období,
    jedno klepnutí; důvody se zalamují pod otázku. */
 .sg-odchod-duvody { display: flex; flex-wrap: wrap; gap: var(--mezera-2); flex: 1 1 100%; }

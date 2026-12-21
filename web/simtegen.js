@@ -122,6 +122,8 @@
       "sg.pravni.dpa": "smlouva o zpracování osobních údajů",
       "sg.pravni.nove": "Nové znění: {co}",
       "sg.pravni.drive": "předchozí znění",
+      "sg.pravni.sbalit": "Sbalit",
+      "sg.pravni.rozbalit": "Zobrazit celé",
       "sg.objednavka.mimo_play": "Objednávka na fakturu je zatím jen pro zákazníky v Česku. Předplatné si koupíte v aplikaci pro Android (Google Play).",
       "sg.chyba.objednavka_jen_cesko": "Objednávka na fakturu je zatím jen pro zákazníky v Česku.",
       "sg.chyba.plati_play": "Předplatné vám běží přes Google Play — platí se tam a tam se i ruší.",
@@ -266,6 +268,8 @@
       "sg.pravni.dpa": "data processing agreement",
       "sg.pravni.nove": "New wording: {co}",
       "sg.pravni.drive": "previous wording",
+      "sg.pravni.sbalit": "Collapse",
+      "sg.pravni.rozbalit": "Show all",
       "sg.objednavka.mimo_play": "Invoice orders are only available to customers in Czechia for now. You can subscribe in the Android app (Google Play).",
       "sg.chyba.objednavka_jen_cesko": "Invoice orders are only available to customers in Czechia for now.",
       "sg.chyba.plati_play": "Your subscription runs through Google Play — it is paid and cancelled there.",
@@ -1336,18 +1340,36 @@
         var co = zmeny.map(function (x) { return tr("sg.pravni." + x.dokument); }).join(", ");
         var ceka = zmeny.filter(function (x) { return !hned(x); });
         var smlouva = ceka.some(function (x) { return x.dokument !== "zasady"; });
-        var p = prvek("div", "sg-pruh sg-pruh--zmena");
+        // One column, each document a block with its own links: side by side
+        // (flex-wrap) the links of one document ended up beside the summary
+        // of the other on a tablet (the review of GateLog's build 32). The
+        // words stay whole and on the screen — they are the notice the
+        // terms promise; on a phone the customer may fold the summaries
+        // away themselves (not stored, like "Rozumím"), never the page for him.
+        var p = prvek("div", "sg-pruh sg-pruh--zmena sg-pruh--dokumenty");
         p.setAttribute("role", "status");
-        p.appendChild(prvek("p", "sg-pruh-text", tr(ceka.length ? "sg.pravni.oznameni" : "sg.pravni.hned", { co: co })
+        var hlava = prvek("div", "sg-pruh-hlava");
+        hlava.appendChild(prvek("p", "sg-pruh-text", tr(ceka.length ? "sg.pravni.oznameni" : "sg.pravni.hned", { co: co })
           + (smlouva ? tr("sg.pravni.vypoved") : "")));
+        var sbal = prvek("button", "tlacitko tiche sg-pruh-sbalit", tr("sg.pravni.sbalit"));
+        sbal.type = "button";
+        sbal.setAttribute("aria-expanded", "true");
+        sbal.addEventListener("click", function () {
+          var sbaleno = p.classList.toggle("sg-pruh--sbaleno");
+          sbal.setAttribute("aria-expanded", sbaleno ? "false" : "true");
+          sbal.textContent = tr(sbaleno ? "sg.pravni.rozbalit" : "sg.pravni.sbalit");
+        });
+        hlava.appendChild(sbal);
+        p.appendChild(hlava);
         zmeny.forEach(function (x) {
           var nove = en && stranka.test(String(x.stranka_en || "")) ? x.stranka_en : x.stranka;
           var drive = en && stranka.test(String(x.predchozi_en || "")) ? x.predchozi_en : x.predchozi;
           var nazev = tr("sg.pravni." + x.dokument);
-          p.appendChild(prvek("p", "sg-pruh-text", tr(hned(x) ? "sg.pravni.dokument_hned" : "sg.pravni.dokument", {
+          var blok = prvek("div", "sg-pruh-dokument");
+          blok.appendChild(prvek("p", "sg-pruh-text sg-pruh-shrnuti", tr(hned(x) ? "sg.pravni.dokument_hned" : "sg.pravni.dokument", {
             co: nazev.charAt(0).toUpperCase() + nazev.slice(1), datum: datum(denIso(x.od).getTime(), { rok: true }),
             verze: String(x.verze), zmena: shrnuti(x) })));
-          var radek = prvek("p", "sg-pruh-text");
+          var radek = prvek("p", "sg-pruh-text sg-pruh-odkazy");
           var a = prvek("a", "", tr("sg.pravni.nove", { co: tr("sg.pravni." + x.dokument) }));
           a.href = nove;
           var b = prvek("a", "", tr("sg.pravni.drive"));
@@ -1355,7 +1377,8 @@
           radek.appendChild(a);
           radek.appendChild(doc.createTextNode(" · "));
           radek.appendChild(b);
-          p.appendChild(radek);
+          blok.appendChild(radek);
+          p.appendChild(blok);
         });
         var k = prvek("button", "tlacitko vedlejsi", tr("sg.rozumim"));
         k.type = "button";

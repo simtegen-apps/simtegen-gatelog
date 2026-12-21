@@ -73,8 +73,17 @@ WEB = Path("web")
 MANIFEST = Path("data-manifest.json")
 ZNACKA = "<!-- aplikace: vykresli_aplikaci.py -->"
 ODKAZ_MANIFESTU = '<link rel="manifest" href="/manifest.webmanifest">'
+# The rejection is swallowed on purpose: a browser that will not run a
+# service worker (private windows, storage turned off) rejects register()
+# on every visit, and simtegen.js reports each unhandled rejection to
+# /api/chyba-stranky — GateLog's build 32 filled the error reports with
+# it. The worker only adds the offline page; the app works without it.
 REGISTRACE = ('<script>if ("serviceWorker" in navigator) '
-              'navigator.serviceWorker.register("/sw.js");</script>')
+              'navigator.serviceWorker.register("/sw.js").catch(function () {});</script>')
+# What products generated before 20. 12. 2026 carry: replaced, not kept
+# beside the new one — two registrations, one of them still loud.
+STARA_REGISTRACE = ('<script>if ("serviceWorker" in navigator) '
+                    'navigator.serviceWorker.register("/sw.js");</script>')
 IKONY = (("ikona-192.png", 192, False), ("ikona-512.png", 512, False),
          ("ikona-maskable-512.png", 512, True))
 
@@ -1124,6 +1133,7 @@ def _index_s_odkazy(text: str) -> str:
     text = _HTML_TAG.sub(f"<html {HTML_APLIKACE}", text, count=1)
     if ODKAZ_MANIFESTU not in text and "</head>" in text:
         text = text.replace("</head>", f"  {ZNACKA}\n  {ODKAZ_MANIFESTU}\n</head>", 1)
+    text = text.replace(STARA_REGISTRACE, REGISTRACE)
     if REGISTRACE not in text and "</body>" in text:
         text = text.replace("</body>", f"  {REGISTRACE}\n</body>", 1)
     return text
