@@ -14,7 +14,11 @@ import "../../zamek.js";
 import { json, novyToken, otisk, ted, ODKAZ_TRVANI } from "../../spolecne.js";
 import { prihlasovaciEmail } from "../../ochrana.js";
 
-const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,189}\.[^\s@]{2,}$/;
+// No control or format characters (\p{Cc}, \p{Cf}): a right-to-left
+// override (U+202E) or a zero-width joiner shows one address and is
+// another — on the confirmation page that names the account, too (review
+// of #441, round 2). Letters outside ASCII stay allowed: Czech addresses.
+const EMAIL = /^[^\s@\p{Cc}\p{Cf}]{1,64}@[^\s@\p{Cc}\p{Cf}]{1,189}\.[^\s@\p{Cc}\p{Cf}]{2,}$/u;
 
 export async function onRequestPost(context) {
   const { request, env } = context;

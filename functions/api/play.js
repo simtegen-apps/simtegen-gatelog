@@ -19,8 +19,17 @@ import "../../zamek.js";
 // v_aplikaci: the page inside the Google Play app must never show the
 // invoice order (Payments policy). The app is recognisable only at launch
 // (web/play.js), so the first sign is remembered in a technical cookie
-// "aplikace" and every later page asks here. Answered also to a stranger
-// (with 401): the login screen needs it as much as the account.
+// "aplikace" and every later page asks here. Answered also to a stranger:
+// the login screen needs it as much as the account.
+//
+// GET ?jen=aplikace → { v_aplikaci } and nothing else, 200 to anyone: what
+// web/play.js asks once /api/ja says nobody is signed in. The plain GET
+// keeps answering a stranger 401 (v_aplikaci in the body, for pages from
+// before ?jen) and must: Vydání (vydani.nakupy_v_produktu) and the
+// play-nova-aplikace skill read "401 = sells in the app". But a browser
+// logs every 4xx to the console whatever the script makes of it, and the
+// deploy check (overeni.py) took that new 401 on the signed-out front page
+// for a broken deploy and opened a revert (GateLog build 32, 20. 12. 2026).
 
 import { uzivatelSablony } from "../../d1_hranice.js";
 import { ctiCookie, json } from "../../spolecne.js";
@@ -67,11 +76,13 @@ async function objednavkaOtevrena(context) {
 
 export async function onRequestGet(context) {
   const { env, request } = context;
-  const zAplikace = new URL(request.url).searchParams.get("aplikace") === "play";
+  const dotaz = new URL(request.url).searchParams;
+  const zAplikace = dotaz.get("aplikace") === "play";
   const vAplikaci = zAplikace || ctiCookie(request, COOKIE) === "play";
   const hlavicky = zAplikace
     ? { "Set-Cookie": `${COOKIE}=play; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${ROK}` }
     : {};
+  if (dotaz.get("jen") === "aplikace") return json({ v_aplikaci: vAplikaci }, 200, hlavicky);
   if (!uzivatelSablony(context)) return json({ chyba: "Nejste přihlášeni.", v_aplikaci: vAplikaci }, 401, hlavicky);
   const ukazka = jeUkazka(uzivatelSablony(context));
   return json({

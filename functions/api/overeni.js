@@ -25,8 +25,11 @@ function chybova() {
 export async function onRequestGet(context) {
   const token = new URL(context.request.url).searchParams.get("token") || "";
   if (!TOKEN.test(token)) return chybova();
-  // No database here: a GET must not change anything, and a page for a
-  // spent link costs nothing — the POST tells the truth.
+  // No database here: a GET must not change anything. The page this
+  // returns is marked, and functions/api/_middleware.js answers in its
+  // place the page that names the account the link opens (or says the link
+  // no longer works) — in every product with this file, after a template
+  // refresh, without touching it (audit 12. 12. 2026, A-03).
   return potvrzeniPrihlaseni(token);
 }
 

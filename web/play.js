@@ -460,18 +460,33 @@
   function predplatne(vAplikaci) {
     var mista = doc.querySelectorAll("[data-predplatne-play]");
     // /api/play exists only with the subscription module; /api/ja always.
-    Promise.all([
-      api("/api/play" + (vAplikaci ? "?aplikace=play" : "")),
-      api("/api/ja"),
-    ]).then(function (odpovedi) {
+    // /api/ja first: a stranger gets ?jen=aplikace — only whether this is
+    // the app, answered 200. The plain GET answers a stranger 401 (Vydání
+    // reads that), and a browser logs every 4xx to the console however the
+    // script takes it: the deploy check saw a new error on the signed-out
+    // front page and reverted GateLog's Play build (20. 12. 2026).
+    api("/api/ja").then(function (rJa) {
+      var ja = rJa.data || {};
+      var dotaz = [];
+      if (vAplikaci) dotaz.push("aplikace=play");
+      if (!ja.prihlasen) dotaz.push("jen=aplikace");
+      return api("/api/play" + (dotaz.length ? "?" + dotaz.join("&") : "")).then(function (r) {
+        return [r, rJa];
+      });
+    }).then(function (odpovedi) {
       var r = odpovedi[0];
       var ja = odpovedi[1].data || {};
       var info = r.data || {};
       if (vAplikaci || info.v_aplikaci) koren.classList.add("sg-v-aplikaci");
       else koren.classList.add("sg-web");
       if (ja.prihlasen && /@ukazka\.invalid$/.test(ja.email || "")) pruhUkazky();
-      if (!r.ok) return;
+      // Nobody signed in: nothing to renew, nothing to sell to.
+      if (!r.ok || !ja.prihlasen) return;
       if (!koren.classList.contains("sg-v-aplikaci")) {
+        // The demo buys nothing: the server refuses it (403) — one more
+        // console error on every page of the account the deploy check
+        // signs in with (kontrola@ukazka.invalid is a demo address).
+        if (info.ukazka) return;
         // On the web, renewals bought in the app still need to land here —
         // and the page drawn as expired must learn it, like in the app below:
         // once, only towards paid (audit 19. 11. 2026).

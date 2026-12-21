@@ -4,12 +4,16 @@ import "../../zamek.js";
 // The legal shape comes from the terms (čl. 3 and 4): the customer sees the
 // scope, length and total price, presses a button labelled "Objednávka
 // zavazující k platbě", and — being a consumer — may tick a SEPARATE
-// consent to start the paid service before the 14-day withdrawal window
-// closes (§ 1837 l). Without that tick a consumer's paid period starts
-// only after 14 days; a business customer has no such window.
+// express request to start the paid service before the 14-day withdrawal
+// window closes (§ 1824a odst. 3 obč. zák.). Without that tick a
+// consumer's paid period starts only after 14 days; a business customer
+// has no such window. The tick does not end the right: a subscription is
+// a service, so it ends only once fully provided (§ 1837 a), not l), which
+// is digital content); before that a withdrawing consumer pays the
+// proportionate part (§ 1834).
 //
 // Money still never flows through the app: the customer gets a
-// confirmation "in textual form" (the § 1837 l record), the operator a
+// confirmation "in textual form" (the record of the request), the operator a
 // copy with the billing details. The GitHub mirror carries only the order
 // number, months and the variant's id — no account, no billing data — and
 // is what the firm (SimteGen) reacts to: it dispatches the Faktura
@@ -132,6 +136,20 @@ function variantaZCeniku(cenik, volba) {
   return polozka ? { id: polozka.id, nazev: nazevPolozky(polozka).slice(0, 80) || polozka.id } : undefined;
 }
 
+// Is this price-list item's price for one month? SimteGen says so in
+// `mesicu` (the months one payment covers). A list from before it: only
+// when every word is known to mean one fixed monthly price (meny._obdobi in
+// SimteGen) — "sezóna (6 měsíců)" and "za vozidlo a měsíc" hold the word
+// too, and their price times the months ordered is a wrong total.
+function mesicniPolozka(polozka) {
+  if (polozka.mesicu !== undefined) return polozka.mesicu === 1;
+  const j = String((polozka.jednotka && typeof polozka.jednotka === "object"
+    ? polozka.jednotka.cs : polozka.jednotka) || "")
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  const slovo = "(?:za|na|a|kc|czk|korun|predplatne(?:ho)?|pausal|kazdy|firemni|(?:1 )?firm[au])";
+  return !j || new RegExp("^[ /.,]*(?:" + slovo + "[ /.,]+)*(?:1[ -]?)?mes(?:ic(?:ne|ni)?)?(?:[ /.,]+" + slovo + ")*[ /.,]*$").test(j);
+}
+
 // The monthly whole-crown price of the ordered item (the named variant,
 // else the recommendation — what the firm invoices), or null when the list
 // cannot say: no list, no price in crowns, not whole crowns, or a unit that
@@ -144,12 +162,7 @@ function mesicniCena(cenik, varianta) {
   if (!polozka || !polozka.ceny) return null;
   const kc = Number(String(polozka.ceny.CZK ?? "").replace(",", "."));
   if (!Number.isInteger(kc) || kc <= 0) return null;
-  const jednotka = String((polozka.jednotka && typeof polozka.jednotka === "object"
-    ? polozka.jednotka.cs : polozka.jednotka) || "")
-    .normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  if (/uzivatel|slot|zaznam|kredit|kus|polozk|rok|rocn/.test(jednotka)) return null;
-  if (jednotka && !jednotka.includes("mes")) return null;
-  return kc;
+  return mesicniPolozka(polozka) ? kc : null;
 }
 
 async function zrcadliDoIssue(env, id, mesice, varianta) {
@@ -191,9 +204,10 @@ async function posliEmaily(env, zakaznik, o, znacka = {}) {
     + (o.cena ? `, cena ${o.cena} Kč` : "") + `, objednávka č. ${o.id}.`;
   const souhlasText = o.spotrebitel
     ? (o.souhlas
-      ? "Udělil(a) jste výslovný souhlas se zahájením poskytování placené služby před uplynutím " +
-        "14denní lhůty pro odstoupení a byl(a) jste poučen(a), že tím právo na odstoupení ztrácíte " +
-        "(§ 1837 písm. l) občanského zákoníku)."
+      ? "Výslovně jste požádal(a) o zahájení placené služby před uplynutím 14denní lhůty pro " +
+        "odstoupení (§ 1824a odst. 3 občanského zákoníku). Odstoupíte-li v této lhůtě, " +
+        "uhradíte poměrnou část ceny za službu poskytnutou do odstoupení; poskytnutím služby " +
+        "v plném rozsahu právo na odstoupení zaniká (§ 1837 písm. a) občanského zákoníku)."
       : "Souhlas se zahájením před uplynutím 14denní lhůty jste neudělil(a) — placená služba začne " +
         "po uplynutí 14 dnů; do té doby můžete odstoupit bez sankce.")
     : "";
