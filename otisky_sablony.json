@@ -5,7 +5,7 @@
    "7e95f757c7e7f8eaad7ddf57375edddc8c839bf5a3cff5ca5fe72ae50843c9e6"
   ],
   "d1_hranice.js": [
-   "ea8a23636f663c56112e6047ab4d04bd642b007281542f3bfa2f9d90c5d702ba"
+   "f0a9b15ecd296d606a489d6e1066022c9c6acf016365383f23221fb735116b29"
   ],
   "db/migrace/0001_zaklad.sql": [
    "7b162155412ad9929e72efce6ef194170a571ae1d2d3b09bf66c1f0c3e853454"
@@ -100,6 +100,9 @@
   "functions/api/jazyk.js": [
    "e0288d664de0e432747a1b62b69485fab5926e06e6c6072ee7144317c89f635a"
   ],
+  "functions/api/k-fakturaci.js": [
+   "f688b435ad0311f451dde9bf7d7dc0766dca264da339a75d75692b26c2060091"
+  ],
   "functions/api/kontrolni-prihlaseni.js": [
    "6b6529a394c12c2773e1793dd079bf8693c7255756de8e2dd22a4c08f4a556a9"
   ],
@@ -147,7 +150,7 @@
    "683549e8b3da5039b362b99b6a074db2ca2abdb14de948b26f4789d78619041b"
   ],
   "functions/api/ucet/smazat.js": [
-   "af1fef2608a4f903fb4d92e4ff5c56b09dbc185c4fa8a303877d5b5c312635e3"
+   "bfda24fa3dc4467960453d57f666631cc6034e3c95863bdebc3e77ffbac8c829"
   ],
   "functions/api/ukazka-uctu.js": [
    "b995f9938e083f224bba4e22bc57934ef83abe8c1dc5ac663c29842ba4cfbc44"
@@ -162,7 +165,7 @@
    "92f56165660bae58a15e330234ff9759142b0613946c6ca30778678ad5ca5257"
   ],
   "schranka_sifra.js": [
-   "58b8eff5e97162b5d865f82349f4fa06d6498f6d13bec2b7cd214c5cd1ec1d60"
+   "e17269cb65d5f0e2c937f47b0a7378d3c40c6d459a434d2714a7600e6e54ecb7"
   ],
   "zamek.js": [
    "355c57a87aaafb2197764e4b515648bcb613412acf8b76c53aec7eb5b5bf83d2"
@@ -170,7 +173,7 @@
  },
  "aktualni": {
   "ai.js": "7e95f757c7e7f8eaad7ddf57375edddc8c839bf5a3cff5ca5fe72ae50843c9e6",
-  "d1_hranice.js": "ea8a23636f663c56112e6047ab4d04bd642b007281542f3bfa2f9d90c5d702ba",
+  "d1_hranice.js": "f0a9b15ecd296d606a489d6e1066022c9c6acf016365383f23221fb735116b29",
   "email_obal.js": "4733f6c16878210d4d14e6436b98bc7f34f19a42247968ebee1431580566c313",
   "functions/_middleware.js": "c25d9c4fcbe97991fc368f31165fac28fd2d7bdc4ceeb9b2dc7691fac6df4d15",
   "functions/api/_middleware.js": "15aefb2730f4db01de77f465aff6b81472e85f9f44174cf5116948d476c6b809",
@@ -183,12 +186,12 @@
   "functions/api/odchod.js": "03ecf8f407df1114b0b467450169f9e7096784d86ca8f1ad19bf4981b26308cf",
   "functions/api/play.js": "793f2796aef43294c302af9d1a7af0ba34e67ae4098cc9d3e6aac962093b2d2f",
   "functions/api/ucet/_middleware.js": "ef68075ed053e0d9eb0cea7a68f05bb8c9b3f66ac4bb7fbd427b52a9dba85c2a",
-  "functions/api/ucet/smazat.js": "af1fef2608a4f903fb4d92e4ff5c56b09dbc185c4fa8a303877d5b5c312635e3",
+  "functions/api/ucet/smazat.js": "bfda24fa3dc4467960453d57f666631cc6034e3c95863bdebc3e77ffbac8c829",
   "functions/api/ukazka-uctu.js": "b995f9938e083f224bba4e22bc57934ef83abe8c1dc5ac663c29842ba4cfbc44",
   "functions/api/ukazka.js": "c93c9a38a34af8b8f73fbd74d85996ef8306ad9a3f5f3c62fe4ff90f063b06a7",
   "ochrana.js": "6d3299f56e1a3ab0cadeebf70bbb5b59fed8d133673cb41d7c8f43ffa8f8498c",
   "play_nakupy.js": "92f56165660bae58a15e330234ff9759142b0613946c6ca30778678ad5ca5257",
-  "schranka_sifra.js": "58b8eff5e97162b5d865f82349f4fa06d6498f6d13bec2b7cd214c5cd1ec1d60",
+  "schranka_sifra.js": "e17269cb65d5f0e2c937f47b0a7378d3c40c6d459a434d2714a7600e6e54ecb7",
   "zamek.js": "355c57a87aaafb2197764e4b515648bcb613412acf8b76c53aec7eb5b5bf83d2"
  },
  "repa": {

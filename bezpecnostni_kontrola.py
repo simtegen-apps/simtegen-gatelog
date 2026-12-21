@@ -67,6 +67,9 @@ VEREJNA_API_SABLONY = {"functions/api/prihlaseni.js", "functions/api/overeni.js"
                        # overeni.py): no session — a signature of the answer
                        # key, and it can only ever open the one fixed account.
                        "functions/api/kontrolni-prihlaseni.js", "functions/api/provoz.js",  # same signature, counts only
+                       # The orders waiting for an invoice (SimteGen, schranka.py): the
+                       # same signature, number, months and item only; it reads.
+                       "functions/api/k-fakturaci.js",
                        # Vyzkoušet ukázku (module play, SimteGen): a throwaway
                        # demo account — the reviewer and the visitor have none.
                        "functions/api/ukazka.js",
