@@ -20,7 +20,7 @@ Gatelog je servisní kniha vrat a bran pro techniky a malé firmy, které montuj
 • Vrata evidujete podle klientů: druh, adresa, výrobce a model pohonu, výrobní číslo, rok montáže a interval prohlídek.
 • Servis zapíšete přímo u vrat s kontrolními body, popisem závad a výsledkem. Protokol vytisknete nebo uložíte jako PDF.
 • Aplikace hlídá termín příští prohlídky každých vrat a v Termínech ukáže, co je po termínu, tento a příští měsíc.
-• Jedním klepnutím pošle klientům e-mailovou připomínku servisu podepsanou vaší firmou, s odkazem na odhlášení. Ve zkušebním období odejde nejvýš 10 připomínek denně, se zaplaceným předplatným 100; proti zneužití má služba navíc společný denní strop pro všechny účty.
+• Jedním klepnutím pošle klientům e-mailovou připomínku servisu podepsanou vaší firmou, s odkazem na odhlášení.
 • Ke každým vratům vytisknete QR štítek. Kdo ho naskenuje, uvidí servisní historii a kontakt na vaši firmu, nikdy údaje klienta.
 
 Pro koho: živnostníci a firmy do pár lidí, které servisují vrata u domácností, společenství vlastníků a firem.

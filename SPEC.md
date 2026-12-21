@@ -45,12 +45,8 @@ Přepnutí jazyka stránku znovu načte (nastavJazyk → location.replace), tak�
 ## Jak je to postavené (build 33)
 - Příčina: `web/index.html` žádal o cenu položku `mesic`, kterou `web/cenik.json` nemá (má `doporuceni` a `varianta-1`), takže `vykresliCeny` v `simtegen.js` nechal záložní větu.
 - Změna: oba atributy na úvodu (`data-cena`, `data-cena-jednotka`) mají hodnotu `doporuceni`. Úvod je tím svázaný s id položky v ceníku: kdo id v `cenik.json` přejmenuje, musí ho změnit i v `index.html`.
-- Zkušební doba 30 dní na úvodu i v novince pro Google Play sedí s `zkusebni_dni: 30` v `web/cenik.json`.
-- Na výhradu právníka: `data-manifest.json` u `objednavky` a u služby GitHub nově říká, co se o objednávce předává přes GitHub. Podle `functions/api/objednavka.js` (`zrcadliDoIssue`) jde jen o číslo objednávky, počet měsíců a variantu, nešifrovaně a bez fakturačních údajů, jména, e-mailu a odkazu na účet. Do položky jsem doplnil i sloupec `issue_cislo` a anglické znění (`en`, `ucel_en`). Kód se nemění; zásady přegeneruje `vykresli_zasady.py`.
-- Druhá výhrada právníka:
-  - **Záznam o objednávce na GitHub:** zásady ho popisují až ve verzi 2.9, účinné od 23. 1. 2027. `zrcadliDoIssue` v `functions/api/objednavka.js` ho proto do té doby neodešle (`ZRCADLO_OD`). Objednávku firma do té doby fakturuje podle e-mailu, který o ní dostává provozovatel. `pravni_vydani` patří firmě, a tak jsem ho neměnil.
-  - **Limit připomínek** (`functions/api/pripominky.js`): na účet 10 e-mailů denně ve zkušebním období a 100 se zaplaceným předplatným; proti zneužití navíc společné denní stropy služby (200 pro všechny zkušební účty, 1000 pro placené). Uvádí ho nápověda a nově i popis v Google Play, česky i anglicky. Podmínky (čl. 3) a `cenik.json` generuje, resp. píše SimteGen. Pro limity produktu v nich chybí místo, takže je musí doplnit firma nebo majitel.
-  - **Novinka v Google Play** (`play/co_je_noveho.txt`) už neuvádí webovou cenu 199 Kč, jen že cenu z Google Play uvidíte před nákupem.
+- Zkušební doba 30 dní na úvodu sedí s `zkusebni_dni: 30` v `web/cenik.json`.
+- Podle výhrady majitele (21. 12. 2026) se mění jen cena na úvodu. README, `play/`, manifest, právní texty a `functions/api/objednavka.js` zůstávají ve stavu main. Záznam objednávky pro fakturu v GitHubu opraví firma v šabloně pro všechny produkty.
 - Akceptační scénáře: cena se na úvodu kreslí až v prohlížeči. Nový scénář v `uat/scenare.json` proto bez přihlášení ověří, že `GET /` žádá položku `doporuceni` (a ne `mesic`) a že `GET /cenik.json` ji má za 199 Kč s jednotkou česky i anglicky. Oddělení účtů A/B, přihlášení a objednávku pokrývají stávající scénáře. Samotné vykreslení ceny ověří vizuální kontrola a kroky 1–3 v „Jak ověřit“.
 
 ## Akceptační scénáře (CI je spustí proti API)

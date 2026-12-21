@@ -1,1 +1,1 @@
-Úvodní stránka teď ukazuje cenu předplatného. V aplikaci uvidíte přesnou cenu z Google Play vždy před nákupem. Prvních 30 dní je zdarma. Jinak aplikace funguje stejně jako dosud.
+Gatelog je nově aplikace pro Android v Google Play. Umí totéž co dosud: evidenci vrat, zápis servisu s protokolem, termíny prohlídek, připomínky klientům jedním klepnutím a QR štítek. Přihlásíte se stejným e-mailem a uvidíte svá data. Předplatné zaplatíte přímo v aplikaci přes Google Play. Bez přihlášení si můžete vyzkoušet ukázku.
