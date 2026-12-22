@@ -1,6 +1,6 @@
 {
   "produkt": "Gatelog",
-  "popis": "Servisní kniha vrat a bran pro servisní firmy: evidence vrat, protokol prohlídky, QR štítek na vratech a připomínky ročního servisu klientům.",
+  "popis": "Servisní kniha vrat a bran: evidence vrat podle klientů, hlídání ročních prohlídek, připomínky klientům a QR štítek na každých vratech. 30 dní zdarma.",
   "provozovatel": "SimteGen, s.r.o.",
   "kontakt_email": "support@simtegen.com",
   "ico": "13980351",
@@ -489,9 +489,9 @@
       ]
     },
     "podminky": {
-      "verze": "2.8",
+      "verze": "2.9",
       "od": "2026-12-20",
-      "vydano": "2026-12-23",
+      "vydano": "2026-12-22",
       "drive": "2.6",
       "casti": [
         "play"

@@ -1449,9 +1449,82 @@ def _nacti_aplikaci(dt: _DevTools, url: str) -> None:
     time.sleep(0.5)
 
 
-def _vyfot_obrazovku(dt: _DevTools, url: str, snimek: dict, rozmer: tuple) -> bytes:
+# The store pictures' fingerprint is made of the pictures themselves (see
+# obchod), and a screen with a date on it would move it every day while the
+# app looks the same: the demo data is relative to today (posun_dni), so
+# what changes is only the calendar's words. For the fingerprint — never in
+# the picture — they become their shape: each run of digits in a date is 0
+# and each weekday or month name one word, so "po 21. 12." and "út 5. 1."
+# are both "‹D› 0. 0.", while a new date format (a year, a month name) still
+# reads differently. Prices, counts and times are no dates and stay as they
+# are: a new price on a screen is a new screen. So a date in digits is only
+# a real day and month (1–31, 1–12) and a year of this or the last century
+# ("21. 12. 1500 ks" keeps its count), in the shapes the browser writes —
+# "21. 12." with a space after the dot, without one only with its year
+# ("21.12.2026"), 2026-12-21, 12/21/2026 — and never beside a currency:
+# "Costs €9.90." and "€12.90." read as one date until the review of
+# 22. 12. 2026, and a new English price kept the old pictures. Short names
+# count only beside a number — alone they are ordinary words ("ne") — and
+# an English month's only capitalised as the browser writes it ("Dec 21";
+# "you may 2" keeps its number).
+_BEZ_DATA = r"""
+(async () => {
+  const O = '(?<![\\p{L}\\p{N}])', P = '(?![\\p{L}\\p{N}])';
+  const DEN = 'pondělí|úterý|středa|středu|čtvrtek|čtvrtka|pátek|pátku|sobota|sobotu|neděle|neděli|'
+    + 'monday|tuesday|wednesday|thursday|friday|saturday|sunday';
+  const MESIC = 'leden|ledna|únor|února|březen|března|duben|dubna|květen|května|červenec|července|'
+    + 'červen|června|srpen|srpna|září|říjen|října|listopad|listopadu|prosinec|prosince|'
+    + 'january|february|march|april|june|july|august|september|october|november|december';
+  const ZKRATKA = 'po|út|st|čt|pá|so|ne|mon|tue|wed|thu|fri|sat|sun';
+  const ZKRATKA_M = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec';
+  const DEN_C = '(?:0?[1-9]|[12]\\d|3[01])', MES_C = '(?:0?[1-9]|1[0-2])', ROK = '(?:19|20)\\d{2}';
+  // Never beside a currency ("2026 €9.90" is a date and then a price).
+  const datum = (v) => '(?<![€$£]\\s?)(?:' + v + ')(?!\\s?(?:kč|eur|usd|czk|[€$£](?!\\s?\\d)))';
+  const CISLO = datum(DEN_C + '\\.\\s' + MES_C + '\\.(?:\\s?' + ROK + ')?'
+    + '|' + DEN_C + '\\.' + MES_C + '\\.' + ROK
+    + '|' + ROK + '-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])'
+    + '|(?:' + MES_C + '/' + DEN_C + '|' + DEN_C + '/' + MES_C + ')/' + ROK);
+  const re = (v, velka = false) => new RegExp(O + '(?:' + v + ')' + P, velka ? 'gu' : 'giu');
+  const nula = (m) => m.replace(/\d+/g, '0');
+  const vzory = [
+    [re(DEN), () => '‹D›'],
+    [re(MESIC), () => '‹M›'],
+    [re('(?:' + ZKRATKA_M + ')(?=\\.?\\s*\\d)', true), () => '‹M›'],
+    [re('(?<=\\d\\.?\\s*)(?:' + ZKRATKA_M + ')', true), () => '‹M›'],
+    [re('(?:' + ZKRATKA + ')(?=\\.?,?\\s*(?:\\d|‹M›))'), () => '‹D›'],
+    [re(CISLO), nula],
+    [re(datum(DEN_C + '\\.?\\s*‹M›(?:\\s+' + ROK + ')?')), nula],
+    [re(datum('‹M›\\.?\\s+(?:' + DEN_C + '(?:,\\s*' + ROK + ')?|' + ROK + ')')), nula],
+  ];
+  const zmen = (text) => vzory.reduce((t, [vzor, za]) => t.replace(vzor, za), text);
+  let zmeny = 0;
+  const pruchod = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
+  for (let uzel = pruchod.nextNode(); uzel; uzel = pruchod.nextNode()) {
+    const novy = zmen(uzel.nodeValue);
+    if (novy !== uzel.nodeValue) { uzel.nodeValue = novy; zmeny++; }
+  }
+  for (const pole of document.querySelectorAll('input, textarea')) {
+    if (!pole.value) continue;
+    // A date field shows today in the browser's own words, out of reach
+    // of the text above: one fixed day of its type instead.
+    const pevne = { date: '2000-01-01', 'datetime-local': '2000-01-01T00:00', month: '2000-01', week: '2000-W01' };
+    const novy = pole.type in pevne ? pevne[pole.type] : zmen(pole.value);
+    if (novy !== pole.value) { pole.value = novy; zmeny++; }
+  }
+  if (zmeny) await new Promise((hotovo) => requestAnimationFrame(() => requestAnimationFrame(hotovo)));
+  return zmeny;
+})()
+"""
+
+
+def _vyfot_obrazovku(dt: _DevTools, url: str, snimek: dict, rozmer: tuple) -> tuple[bytes, bytes]:
     """One app screen as the customer sees it: fresh load (the previous
-    screen's clicks must not leak in), the screen shown, its clicks done."""
+    screen's clicks must not leak in), the screen shown, its clicks done.
+
+    Returns the picture and what the fingerprint takes for it: the same
+    screen with its dates reduced to their shape (_BEZ_DATA) — the very
+    same bytes when it shows none, so a screen without dates costs no
+    second picture."""
     sirka, vyska, meritko = rozmer
     dt.volej("Emulation.setDeviceMetricsOverride", width=sirka, height=vyska,
              deviceScaleFactor=meritko, mobile=sirka < TELEFON_DO)
@@ -1469,7 +1542,12 @@ def _vyfot_obrazovku(dt: _DevTools, url: str, snimek: dict, rozmer: tuple) -> by
         time.sleep(3.5)
     dt.js("window.scrollTo(0, %d)" % int(snimek.get("posun") or 0))
     time.sleep(0.4)
-    return base64.b64decode(dt.volej("Page.captureScreenshot", format="jpeg", quality=92)["data"])
+    obraz = base64.b64decode(dt.volej("Page.captureScreenshot", format="jpeg", quality=92)["data"])
+    if not dt.js(_BEZ_DATA):
+        return obraz, obraz
+    dt.js("window.scrollTo(0, %d)" % int(snimek.get("posun") or 0))
+    time.sleep(0.2)
+    return obraz, base64.b64decode(dt.volej("Page.captureScreenshot", format="jpeg", quality=92)["data"])
 
 
 def _sloz(dt: _DevTools, zaklad: str, sablona: tuple, stitek: str, titulek: str, obrazek: bytes | None) -> bytes:
@@ -1485,44 +1563,6 @@ def _sloz(dt: _DevTools, zaklad: str, sablona: tuple, stitek: str, titulek: str,
     return base64.b64decode(data)
 
 
-# What the store pictures are made of: everything that can change a screen
-# (pages, styles, scripts, API, schema, demo data, the manifest) plus the
-# composition itself. Not the pictures' bytes: demo data with relative dates
-# ("Dnes") changes the pixels every day while the app looks the same — and
-# every listing change of a live app goes to Google review.
-#
-# The composition is its own pieces, not this whole file, and the template's
-# Python tools and legal pages are left out (audit 18. 11. 2026): a change
-# to a check or a generator re-shot every live app and sent each listing to
-# Google's review again, with not a pixel different.
-_MIMO_OTISK = {".git", ".github", "node_modules", ".wrangler", "uat", "docs"}
-
-
-def _otisk_skladby() -> bytes:
-    import inspect
-
-    kusy = [_KOMPOZICE, _DOPLN, inspect.getsource(_sloz), inspect.getsource(obchod)]
-    return "\0".join(kusy).replace("\r\n", "\n").encode("utf-8")
-
-
-def otisk_zdroju(root: Path) -> str:
-    import hashlib
-
-    h = hashlib.sha256(_otisk_skladby())
-    for cesta in sorted(root.rglob("*")):
-        cast = cesta.relative_to(root)
-        if (not cesta.is_file() or set(cast.parts) & _MIMO_OTISK or cesta.suffix in (".md", ".py")
-                or cast.as_posix() == "play/co_je_noveho.txt"
-                # The link-preview picture (SimteGen's studio) is on no
-                # screen; a new price on it must not re-shoot the store.
-                or cast.as_posix() == "web/og.png"
-                or (cast.parts[0] == "web" and len(cast.parts) == 2 and cast.name in PRESKOCIT)):
-            continue
-        h.update(b"\0" + cast.as_posix().encode("utf-8") + b"\0")
-        h.update(cesta.read_bytes().replace(b"\r\n", b"\n"))
-    return h.hexdigest()
-
-
 def obchod(root: Path, vystup: Path) -> list[str]:
     """The store listing's pictures into `vystup`; returns the file names.
 
@@ -1535,8 +1575,25 @@ def obchod(root: Path, vystup: Path) -> list[str]:
     from before the listing), the screens are taken as they are.
 
     Raises on anything that would upload a broken listing — a browser that
-    will not start, demo data that fails — so the release fails loudly."""
+    will not start, demo data that fails — so the release fails loudly.
+
+    otisk.txt is the fingerprint of the pictures as the store would get
+    them: the release uploads them only when it differs from the last
+    upload's — every listing change of a live app goes to Google review,
+    and a release follows every deploy. It is made of what each picture is
+    made of: the screen as taken, with its dates reduced to their shape
+    (_BEZ_DATA), and the picture without the screen (label, sentence,
+    frame, the product's fonts and colour), plus the icon and the
+    composition's markup — not of the repo: until 21. 12. 2026 it hashed
+    the product's sources, and each template refresh (a script for
+    purchases, a stamp of the template's version, a legal notice) re-shot
+    all the pictures of both languages with not a pixel different. Not
+    the plain pictures either: a screen with a date moves with the
+    calendar. Whatever is on a picture is in it, so nothing there can
+    change unnoticed — a new browser drawing the same screen a pixel apart
+    costs one upload too many, never a skipped one."""
     import contextlib
+    import hashlib
 
     root = Path(root)
     manifest_cesta = root / "data-manifest.json"
@@ -1545,10 +1602,9 @@ def obchod(root: Path, vystup: Path) -> list[str]:
     snimky = [s for s in aplikace.get("snimky") or [] if isinstance(s, dict)][:MAX_SNIMKU_OBCHODU]
     nazev = str(aplikace.get("nazev") or manifest.get("produkt") or "")
     vystup.mkdir(parents=True, exist_ok=True)
-    # Before any of the product's code runs here: the release compares it
-    # with the last upload and refreshes the pictures only when it moved.
-    (vystup / "otisk.txt").write_text(otisk_zdroju(root) + "\n", encoding="utf-8")
-    soubory_otisk = ["otisk.txt"]
+    # The composition's own markup: where and how big each screen sits in
+    # its frame (the frame-only picture below shows the frame, not that).
+    otisk = hashlib.sha256(json.dumps([_KOMPOZICE, _DOPLN, _TELEFON, _TABLET, _GRAFIKA]).encode("utf-8"))
     en = aplikace.get("en") if isinstance(aplikace.get("en"), dict) else None
     en_snimky = [s for s in (en or {}).get("snimky") or [] if isinstance(s, dict)]
     exe = najdi_prohlizec()
@@ -1559,6 +1615,21 @@ def obchod(root: Path, vystup: Path) -> list[str]:
     log = os.fdopen(fd, "wb")
     proces, dt = None, None
     soubory: list[str] = []
+
+    def uloz(jmeno: str, sablona: tuple, stitek: str, titulek: str, foto: tuple[bytes, bytes]) -> None:
+        obraz, pro_otisk = foto
+        (vystup / jmeno).write_bytes(_sloz(dt, zaklad, sablona, stitek, titulek, obraz))
+        # In the fingerprint the screen and what is around it go apart: the
+        # screen as taken, and the picture once more without it (label,
+        # sentence, frame, the product's fonts and colour). The browser
+        # scales a screen into a small frame a pixel differently from run to
+        # run on a busy machine (the feature graphic, 21. 12. 2026), so the
+        # finished picture itself would move with nothing changed.
+        ramec = _sloz(dt, zaklad, sablona, stitek, titulek, None)
+        otisk.update(b"\0" + jmeno.encode("utf-8") + b"\0" + hashlib.sha256(ramec).digest()
+                     + hashlib.sha256(pro_otisk).digest())
+        soubory.append(jmeno)
+
     with contextlib.ExitStack() as zasobnik:
         cookie = None
         if (root / "db").exists() and (root / "play" / "ukazka.json").exists():
@@ -1596,27 +1667,24 @@ def obchod(root: Path, vystup: Path) -> list[str]:
                 obrazovky = [o for o in (dt.js(_OBRAZOVKY) or [None]) if "nacitani" not in (o or "")]
                 prvni = None
                 for poradi, obrazovka in enumerate(obrazovky[:MAX_SNIMKU_OBCHODU], 1):
-                    data = _vyfot_obrazovku(dt, url, {"obrazovka": obrazovka}, _TELEFON_SNIMEK)
-                    prvni = prvni or data
-                    (vystup / f"telefon-{poradi}.jpg").write_bytes(data)
+                    foto = _vyfot_obrazovku(dt, url, {"obrazovka": obrazovka}, _TELEFON_SNIMEK)
+                    prvni = prvni or foto
+                    (vystup / f"telefon-{poradi}.jpg").write_bytes(foto[0])
+                    otisk.update(f"\0telefon-{poradi}.jpg\0".encode("utf-8") + foto[1])
                     soubory.append(f"telefon-{poradi}.jpg")
             else:
                 telefony = [_vyfot_obrazovku(dt, url, s, _TELEFON_SNIMEK) for s in snimky]
                 tablety = [(s, _vyfot_obrazovku(dt, url, s, _TABLET_SNIMEK))
                            for s in snimky if s.get("tablet")][:MAX_TABLETU]
                 prvni = telefony[0]
-                for poradi, (s, data) in enumerate(zip(snimky, telefony), 1):
-                    obraz = _sloz(dt, zaklad, _TELEFON, f"{poradi:02d} — {s.get('stitek', '')}",
-                                  str(s.get("titulek") or ""), data)
-                    (vystup / f"telefon-{poradi}.jpg").write_bytes(obraz)
-                    soubory.append(f"telefon-{poradi}.jpg")
-                for poradi, (s, data) in enumerate(tablety, 1):
-                    obraz = _sloz(dt, zaklad, _TABLET, str(s.get("stitek") or ""), str(s.get("titulek") or ""), data)
-                    (vystup / f"tablet-{poradi}.jpg").write_bytes(obraz)
-                    soubory.append(f"tablet-{poradi}.jpg")
+                for poradi, (s, foto) in enumerate(zip(snimky, telefony), 1):
+                    uloz(f"telefon-{poradi}.jpg", _TELEFON, f"{poradi:02d} — {s.get('stitek', '')}",
+                         str(s.get("titulek") or ""), foto)
+                for poradi, (s, foto) in enumerate(tablety, 1):
+                    uloz(f"tablet-{poradi}.jpg", _TABLET, str(s.get("stitek") or ""),
+                         str(s.get("titulek") or ""), foto)
             veta = str(aplikace.get("hlavni_veta") or aplikace.get("popis") or nazev)
-            (vystup / "grafika.jpg").write_bytes(_sloz(dt, zaklad, _GRAFIKA, nazev, veta, prvni))
-            soubory.append("grafika.jpg")
+            uloz("grafika.jpg", _GRAFIKA, nazev, veta, prvni)
             # The English listing: the same screens and clicks, the app
             # switched to English (?jazyk=en, as the visual check does), the
             # words from aplikace.en. Only with a word for every shot — a
@@ -1626,28 +1694,26 @@ def obchod(root: Path, vystup: Path) -> list[str]:
                 vystup_en.mkdir(exist_ok=True)
                 url_en = url + "?jazyk=en"
                 telefony_en = [_vyfot_obrazovku(dt, url_en, s, _TELEFON_SNIMEK) for s in snimky]
-                for poradi, (s, slova, data) in enumerate(zip(snimky, en_snimky, telefony_en), 1):
-                    obraz = _sloz(dt, zaklad, _TELEFON, f"{poradi:02d} — {slova.get('stitek', '')}",
-                                  str(slova.get("titulek") or ""), data)
-                    (vystup_en / f"telefon-{poradi}.jpg").write_bytes(obraz)
-                    soubory.append(f"en-US/telefon-{poradi}.jpg")
+                for poradi, (s, slova, foto) in enumerate(zip(snimky, en_snimky, telefony_en), 1):
+                    uloz(f"en-US/telefon-{poradi}.jpg", _TELEFON, f"{poradi:02d} — {slova.get('stitek', '')}",
+                         str(slova.get("titulek") or ""), foto)
                 tablety_en = [(slova, _vyfot_obrazovku(dt, url_en, s, _TABLET_SNIMEK))
                               for s, slova in zip(snimky, en_snimky) if s.get("tablet")][:MAX_TABLETU]
-                for poradi, (slova, data) in enumerate(tablety_en, 1):
-                    obraz = _sloz(dt, zaklad, _TABLET, str(slova.get("stitek") or ""),
-                                  str(slova.get("titulek") or ""), data)
-                    (vystup_en / f"tablet-{poradi}.jpg").write_bytes(obraz)
-                    soubory.append(f"en-US/tablet-{poradi}.jpg")
+                for poradi, (slova, foto) in enumerate(tablety_en, 1):
+                    uloz(f"en-US/tablet-{poradi}.jpg", _TABLET, str(slova.get("stitek") or ""),
+                         str(slova.get("titulek") or ""), foto)
                 nazev_en = str(en.get("nazev") or nazev)
                 veta_en = str(en.get("hlavni_veta") or en.get("popis") or nazev_en)
-                (vystup_en / "grafika.jpg").write_bytes(
-                    _sloz(dt, zaklad, _GRAFIKA, nazev_en, veta_en, telefony_en[0]))
-                soubory.append("en-US/grafika.jpg")
+                uloz("en-US/grafika.jpg", _GRAFIKA, nazev_en, veta_en, telefony_en[0])
             ikona = root / "web" / "ikona-512.png"
             if ikona.exists():
                 shutil.copy(ikona, vystup / "ikona.png")
+                otisk.update(b"\0ikona.png\0" + ikona.read_bytes())
                 soubory.append("ikona.png")
-            soubory += soubory_otisk
+            # Last, once every picture is in: a run that failed half-way
+            # leaves no fingerprint to be taken for the pictures.
+            (vystup / "otisk.txt").write_text(otisk.hexdigest() + "\n", encoding="utf-8")
+            soubory.append("otisk.txt")
         finally:
             if dt is not None:
                 try:

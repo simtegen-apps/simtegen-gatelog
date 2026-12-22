@@ -122,13 +122,132 @@ export function adresaProPocitani(email) {
   return `${jmeno}@${kde}`;
 }
 
-// The deleted account's mailbox as a digest (migration 0970,
-// zkusebni_po_smazani): a new account under the same mailbox continues the
-// old trial instead of starting a new one. Folded like the login limits
-// (adresaProPocitani), so "jan+2@" is the same mailbox; the address itself
-// is never kept after the deletion.
-export async function otiskSchranky(email) {
+// ── The used trial of a deleted account (migration 0970) ─────────────
+// A new account under a mailbox that deleted one within 12 months continues
+// the old trial. What is kept is a digest of the mailbox (folded like the
+// login limits, so "jan+2@" is the same one), never the address.
+//
+// The digest is an HMAC. Until 22. 12. 2026 it was a plain SHA-256, and an
+// address is guessable: whoever got the table could hash a list of
+// addresses and read who had an account. With a key that is not in the
+// database the rows alone say nothing. Two forms therefore exist:
+//   64 hex characters      SHA-256("zkusebni|" + mailbox), no key
+//   "h1:" + 64 characters  HMAC(key, that same SHA-256)
+// The new form is made FROM the old one, so rows written before the change
+// get the key without anybody knowing their address (uklidZkusebnich).
+const ZKUSEBNI_PO_SMAZANI_S = 365 * 86400;
+const S_KLICEM = "h1:";
+// The label separates this use from every other the same secret may get.
+// Changing it orphans every stored digest, like changing the secret does.
+const STITEK_OTISKU = "simtegen/zkusebni-po-smazani/v1";
+// Rows converted per login request. Small because a customer is waiting for
+// the login link and pays for the batch in time; D1's limit of queries per
+// invocation is not the reason (a whole batch counts as one query). What is
+// left waits for the next login.
+const DAVKA_PREVODU = 10;
+
+async function otiskBezKlice(email) {
   return sha256(`zkusebni|${adresaProPocitani(email)}`);
+}
+
+// The key: derived (HKDF) from RESEND_API_KEY, the one secret every
+// production deploy of a product with accounts has — without it nobody can
+// sign in, so no account is there to delete. Not a value of its own in D1:
+// a leaked database would bring both. A new Resend key makes the stored
+// digests unmatchable: those people may start one more trial and the rows
+// expire on time; nobody loses access. null = no usable key; the length
+// check refuses a placeholder, which would be no secret at all.
+async function klicOtisku(env) {
+  const tajemstvi = String((env && env.RESEND_API_KEY) || "").trim();
+  if (tajemstvi.length < 20) return null;
+  const zaklad = await crypto.subtle.importKey("raw", KODOVAC.encode(tajemstvi), "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: KODOVAC.encode(STITEK_OTISKU) },
+    zaklad, { name: "HMAC", hash: "SHA-256", length: 256 }, false, ["sign"],
+  );
+}
+
+async function otiskSKlicem(klic, bezKlice) {
+  const podpis = await crypto.subtle.sign("HMAC", klic, KODOVAC.encode(bezKlice));
+  return S_KLICEM + [...new Uint8Array(podpis)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Expired rows go first in every batch below: an expired digest merged into
+// a live one would hand its old date to a trial that began rightfully anew.
+function smazProsle(db, nyni) {
+  return db.prepare("DELETE FROM zkusebni_po_smazani WHERE vyprsi <= ?").bind(nyni);
+}
+
+// One row from the old form to the new. INSERT … SELECT and the DELETE in
+// one transaction: run twice, or by two requests at once, the second finds
+// no old row and changes nothing. Both forms of one mailbox merge into the
+// earlier start and the later expiry, as if there had been one all along.
+function prevodRadku(db, bezKlice, sKlicem) {
+  return [
+    db.prepare(
+      "INSERT INTO zkusebni_po_smazani (otisk, vytvoreno, vyprsi) " +
+      "SELECT ?, vytvoreno, vyprsi FROM zkusebni_po_smazani WHERE otisk = ? " +
+      "ON CONFLICT(otisk) DO UPDATE SET vytvoreno = MIN(vytvoreno, excluded.vytvoreno), " +
+      "vyprsi = MAX(vyprsi, excluded.vyprsi)"
+    ).bind(sKlicem, bezKlice),
+    db.prepare("DELETE FROM zkusebni_po_smazani WHERE otisk = ?").bind(bezKlice),
+  ];
+}
+
+// When an account is deleted (functions/api/ucet/smazat.js). Without a key
+// nothing is written — a digest without one is never stored again, and the
+// price is one more free trial, never a refused erasure. The callers of
+// these three hold the database binding and pass it in.
+export async function zapisZkusebni(env, db, email, vytvoreno) {
+  const klic = await klicOtisku(env);
+  if (!klic) return;
+  const nyni = Math.floor(Date.now() / 1000);
+  const bezKlice = await otiskBezKlice(email);
+  const sKlicem = await otiskSKlicem(klic, bezKlice);
+  await db.batch([
+    smazProsle(db, nyni),
+    ...prevodRadku(db, bezKlice, sKlicem),
+    db.prepare(
+      "INSERT INTO zkusebni_po_smazani (otisk, vytvoreno, vyprsi) VALUES (?, ?, ?) " +
+      "ON CONFLICT(otisk) DO UPDATE SET vytvoreno = MIN(vytvoreno, excluded.vytvoreno), vyprsi = excluded.vyprsi"
+    ).bind(sKlicem, vytvoreno, nyni + ZKUSEBNI_PO_SMAZANI_S),
+  ]);
+}
+
+// When the mailbox's deleted account was made, or null. Both forms: a row
+// the conversion has not reached yet (or cannot, without the key) counts.
+export async function najdiZkusebni(env, db, email) {
+  const klic = await klicOtisku(env);
+  const bezKlice = await otiskBezKlice(email);
+  const radek = await db.prepare(
+    "SELECT MIN(vytvoreno) AS vytvoreno FROM zkusebni_po_smazani WHERE otisk IN (?, ?) AND vyprsi > ?"
+  ).bind(bezKlice, klic ? await otiskSKlicem(klic, bezKlice) : bezKlice, Math.floor(Date.now() / 1000)).first();
+  return radek && radek.vytvoreno ? Number(radek.vytvoreno) : null;
+}
+
+// Housekeeping on every login request (functions/api/_middleware.js): the
+// expired rows go — the policy says 12 months, and the next deletion of an
+// account may be far away — and a few old digests get the key. SimteGen's
+// check after a deploy asks for a login link too, so a product with few
+// customers converts as well. "< 'h'" is the old form by the primary key's
+// order: hexadecimal digits sort before "h1:".
+//
+// A preview (VYVOJ=ano) never has the key: its old digests can never be
+// converted, so they are deleted — its accounts are test accounts.
+// Production without the key keeps them: they still hold the trial, and
+// the key may come back.
+export async function uklidZkusebnich(env, db) {
+  const klic = await klicOtisku(env);
+  const prikazy = [smazProsle(db, Math.floor(Date.now() / 1000))];
+  if (klic) {
+    const { results } = await db.prepare(
+      "SELECT otisk FROM zkusebni_po_smazani WHERE otisk < 'h' AND length(otisk) = 64 LIMIT ?"
+    ).bind(DAVKA_PREVODU).all();
+    for (const r of results) prikazy.push(...prevodRadku(db, r.otisk, await otiskSKlicem(klic, r.otisk)));
+  } else if (vyvoj(env)) {
+    prikazy.push(db.prepare("DELETE FROM zkusebni_po_smazani WHERE otisk < 'h' AND length(otisk) = 64"));
+  }
+  await db.batch(prikazy);
 }
 
 // Reports per product and hour, signed-in (/api/hlaseni) and anonymous

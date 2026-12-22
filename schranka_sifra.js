@@ -6,7 +6,8 @@
 // nikdy neodchází čitelný: zašifruje se veřejným klíčem SimteGenu
 // (schranka_klic.js, zapisuje ho stavba) a issue nese jen nečitelný blok.
 // Rozšifrovat ho umí jen SimteGen na mini PC. Bez klíče text neodchází
-// vůbec — issue jen oznámí, že hlášení existuje.
+// vůbec — issue jen oznámí, že hlášení existuje, a jen když je uložené
+// v aplikaci (id); jinak nevznikne a volající ví, že předané není.
 //
 // RSA-OAEP se SHA-256 přes WebCrypto (Workers i prohlížeč); text se krájí
 // na kusy, které 3072bitový klíč unese (384 − 2·32 − 2 = 318 bajtů).
@@ -121,6 +122,9 @@ export async function zrcadliHlaseni(env, nadpis, obsah) {
   try {
     const ucet = obsah && obsah.id ? await ucetHlaseni(env, obsah.id) : null;
     const sifra = await zasifruj(ucet ? { ...obsah, ucet } : obsah);
+    // Without an id the text is stored nowhere: an issue without it would
+    // count as handed over, and the form would thank for a lost report.
+    if (!sifra && !(obsah && obsah.id)) return null;
     const telo = sifra
       ? `Hlášení z aplikace. Text je šifrovaný — číst ho umí jen SimteGen.\n\n${sifra}`
       : "Hlášení z aplikace. Text zůstal jen v aplikaci (produkt ještě nemá klíč schránky).";

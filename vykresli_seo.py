@@ -45,6 +45,12 @@ Manifest inputs:
               into the page: index.html is the builder's, and a marketer's
               text build may change only its text nodes.
 
+  kontakt_email  optional: the block then carries
+              <meta name="simtegen-kontakt" content="…"> and
+              web/simtegen.js shows the address right in the message about
+              a report that did not get through. A meta and not text: the
+              static template has no page the generator writes it on.
+
   dil         optional: the product's number in the firm's set, "01"
               (SimteGen writes it by a bot PR from the owner's record,
               znacka/produkty.json there — never the builder). The block
@@ -380,8 +386,13 @@ def blok(manifest: dict, index_text: str = "") -> str:
         radky.append(f'<meta name="description" content="{_atr(popis)}">')
     if url:
         radky.append(f'<link rel="canonical" href="{url}/">')
-    radky += ['<meta property="og:type" content="website">',
-              '<meta property="og:locale" content="cs_CZ">']
+    radky.append('<meta property="og:type" content="website">')
+    # Here, between two lines that never change: next to the description or
+    # the JSON-LD, a refresh bringing this line conflicted with every open
+    # branch that had changed the product's description.
+    if _jednoradkove(manifest.get("kontakt_email")):
+        radky.append(f'<meta name="simtegen-kontakt" content="{_atr(_jednoradkove(manifest["kontakt_email"]))}">')
+    radky.append('<meta property="og:locale" content="cs_CZ">')
     if nazev:
         radky.append(f'<meta property="og:title" content="{_atr(nazev)}">')
     if popis:
@@ -406,7 +417,7 @@ def blok(manifest: dict, index_text: str = "") -> str:
         radky.append(f'<meta name="simtegen-video" content="{" ".join(video_webu(manifest))}">')
     if dil(manifest):
         radky.append(f'<meta name="simtegen-dil" content="{dil(manifest)}">')
-    data =strukturovana_data(manifest, index_text)
+    data = strukturovana_data(manifest, index_text)
     if data:
         radky.append(f'<script type="application/ld+json">{_json_ld(data)}</script>')
     radky.append(KONEC)

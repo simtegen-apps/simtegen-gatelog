@@ -282,7 +282,24 @@ VERZE_DOKUMENTU = {
                     "en": "Article 9 now says how a subscription bought through Google Play ends: by cancelling "
                           "it in Google Play at any time without penalty, the paid period runs to its end; "
                           "deleting the account does not cancel it (as article 3 already said) and the app warns "
-                          "of this first. Nothing changes for accounts paid by invoice."},))),
+                          "of this first. Nothing changes for accounts paid by invoice."},)),
+                 # Only for a product with the Play module (elsewhere not a
+                 # word changes): čl. 1 said "uses it in their browser,
+                 # installs nothing" of a service its čl. 3, 4 and 9 sell as
+                 # an Android app from Google Play (the firm's lawyer, build
+                 # 32, task 16). Now it names that channel and what it needs
+                 # (§ 1820 obč. zák., functionality and compatibility). A
+                 # wrong statement about a channel the terms already governed,
+                 # corrected as in 2.7: no duty added, no right taken, the
+                 # browser stays enough. A product that adds Play gets it with
+                 # the Play part (_PLAY_BEZ_LHUTY); one with a waiting notice
+                 # (2.8 of Pneusklad and Kusovník) carries it under that
+                 # notice's version (_OZNAMENO).
+                 ("2.9", "21. 12. 2026", "redakcni", "a1ec0e1368e69f164464ba81bb76da3876fcb813916bf96ad4edb4e729b8117c",
+                  "jen u produktu s modulem Play: čl. 1 už netvrdí, že se se službou nic neinstaluje, ale uvádí i "
+                  "aplikaci pro Android z Google Play, kterou podmínky (čl. 3, 4, 9) už upravovaly, a co k ní je "
+                  "potřeba (zařízení s Androidem s přístupem do Google Play, připojení k internetu) — oprava popisu "
+                  "existujícího kanálu, prohlížeč dál stačí; povinnosti ani práva se nemění")),
     "dpa": (("2.2", "9. 12. 2026", "vecna", "ca35f108c92aa952b0deff53ee399363852da19beec4bd78bacb55631e590a74",
              ({"cast": "ai",
                "cs": "Smlouva nově stanoví, že pomocník AI zpracuje jen text vložený uživatelem a jen k návrhu, "
@@ -628,7 +645,14 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
                 # keeps its own rule above: a part the e-mail did not name
                 # is a new notice, and CI stops one without a summary.
                 vecna = False
-        hned = bool(vecna) and not ceka and _bez_lhuty(dokument, drive, casti if porovnej is not None else None)
+        # In force at once only by _BEZ_LHUTY, row by row. A change of the
+        # whole document (no part new — `cely`, casti == ()) answers to
+        # every substantive row since `drive`, not only the rows about the
+        # whole document: "no part changed" may also be a part's passage
+        # the comparison did not find (an older page), and an exempt row
+        # about the whole document would carry such a change in at once
+        # (the firm's lawyer, task 13). None = all rows, as without pages.
+        hned = bool(vecna) and not ceka and _bez_lhuty(dokument, drive, casti or None)
         od = dnes + timedelta(days=_lhuta()) if vecna and not hned else dnes
         if platne_od and date.fromisoformat(platne_od) > od:
             od = date.fromisoformat(platne_od)
@@ -787,7 +811,12 @@ def _bez_lhuty(dokument: str, drive: str | None, casti) -> bool:
     """Every substantive row since `drive` that this customer is told of
     (a part among `casti`, or one about the whole document; None = all)
     is one of _BEZ_LHUTY. A row whose parts the product's text does not
-    carry differently is not told and does not hold the change back."""
+    carry differently is not told and does not hold the change back.
+    An empty `casti` is no answer here (vydani passes None for it): it
+    would leave out every row about a part, so an exempt row about the
+    whole document would decide alone."""
+    if casti is not None and not casti:
+        casti = None
     def receno(radek: tuple) -> bool:
         shrnuti = _shrnuti(radek)
         return shrnuti is None or casti is None or any(c.get("cast") is None or c["cast"] in casti
@@ -2799,6 +2828,46 @@ def _objednavka(manifest: dict) -> str:
     return " data-objednavka" if _play(manifest) else ""
 
 
+# Čl. 1 of the terms: how the customer uses the service and what it needs
+# (§ 1820 odst. 1 písm. k) obč. zák. — functionality and compatibility). A
+# product with the Play module is also an Android app from Google Play (an
+# app window on the same web service, CLAUDE.md), and "uses it in their
+# browser, installs nothing" was untrue of that channel (the firm's lawyer,
+# build 32, task 16). Without the module the words stay exactly as they
+# were. Editorial for a product that sold in Play already (podminky 2.9):
+# the words describe the channel its terms already governed (čl. 3, 4, 9)
+# and add no duty, take no right; a product that adds Play gets them with
+# the Play part, in force from publication (_PLAY_BEZ_LHUTY).
+def _pouziti_cs(manifest: dict) -> str:
+    if not _play(manifest):
+        return "Zákazník ji používá ve svém prohlížeči, nic neinstaluje\n  a data vedená ve službě zůstávají jeho."
+    return ("Zákazník ji používá ve svém prohlížeči, kde nic neinstaluje, nebo v aplikaci\n"
+            "  pro Android z Google Play, která otevírá tutéž službu se stejnými daty; data vedená\n"
+            "  ve službě zůstávají jeho.")
+
+
+def _pouziti_en(manifest: dict) -> str:
+    if not _play(manifest):
+        return "The\n  customer uses it in their browser, installs nothing, and the data kept in the service remain theirs."
+    return ("The\n  customer uses it in their browser, where nothing is installed, or in the Android app from "
+            "Google Play,\n  which opens the same service with the same data; the data kept in the service remain "
+            "theirs.")
+
+
+def _aplikace_potreba_cs(manifest: dict) -> str:
+    if not _play(manifest):
+        return ""
+    return ("Aplikaci pro Android z Google Play lze nainstalovat jen na zařízení s Androidem\n"
+            "  s přístupem do Google Play (účet Google); i ona potřebuje připojení k internetu.\n  ")
+
+
+def _aplikace_potreba_en(manifest: dict) -> str:
+    if not _play(manifest):
+        return ""
+    return ("The Android app from Google Play can be installed only on an Android device\n"
+            "  with access to Google Play (a Google account), and it too needs an internet connection.\n  ")
+
+
 def vykresli_podminky(manifest: dict) -> str:
     produkt = _produkt(manifest)
     zkusebni = manifest.get("zkusebni_dni") or 30
@@ -2810,11 +2879,10 @@ def vykresli_podminky(manifest: dict) -> str:
 
   <h2>1. Co je služba a pro koho je</h2>
   <p>Služba <strong>{_esc(produkt)}</strong> je webová aplikace poskytovaná na dálku
-  (software jako služba). Zákazník ji používá ve svém prohlížeči, nic neinstaluje
-  a data vedená ve službě zůstávají jeho.</p>
+  (software jako služba). {_pouziti_cs(manifest)}</p>
   <p>K provozu stačí běžný aktuální prohlížeč (Chrome, Firefox, Safari, Edge) s povoleným
   JavaScriptem a cookies a připojení k internetu; jiný hardware ani software není potřeba.
-  Náklady na připojení nese zákazník podle sazeb svého operátora — poskytovatel si
+  {_aplikace_potreba_cs(manifest)}Náklady na připojení nese zákazník podle sazeb svého operátora — poskytovatel si
   za použití prostředků komunikace na dálku nic neúčtuje.</p>
   <p>Službu mohou užívat podnikatelé i spotřebitelé. <strong>Spotřebitelem</strong> se rozumí
   člověk, který smlouvu uzavírá mimo rámec své podnikatelské činnosti. Ustanovení
@@ -4186,10 +4254,9 @@ def vykresli_terms(manifest: dict) -> str | None:
   <p>Provider: {_identita_en(manifest, plna=True)}.{" We are not VAT payers." if _neplatce(manifest) else ""}</p>
 
   <h2>1. What the service is and who it is for</h2>
-  <p><strong>{_esc(produkt)}</strong> is a web application provided remotely (software as a service). The
-  customer uses it in their browser, installs nothing, and the data kept in the service remain theirs.</p>
+  <p><strong>{_esc(produkt)}</strong> is a web application provided remotely (software as a service). {_pouziti_en(manifest)}</p>
   <p>An ordinary up-to-date browser (Chrome, Firefox, Safari, Edge) with JavaScript and cookies enabled and
-  an internet connection are all that is needed. The customer bears the cost of the connection at their
+  an internet connection are all that is needed. {_aplikace_potreba_en(manifest)}The customer bears the cost of the connection at their
   operator's rates — the provider charges nothing for the use of means of distance communication.</p>
   <p>The service may be used by businesses and consumers. A <strong>consumer</strong> is a person who
   concludes the contract outside their business. Provisions marked “for consumers” apply only to them.</p>
