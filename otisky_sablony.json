@@ -74,7 +74,7 @@
    "c25d9c4fcbe97991fc368f31165fac28fd2d7bdc4ceeb9b2dc7691fac6df4d15"
   ],
   "functions/api/_middleware.js": [
-   "15aefb2730f4db01de77f465aff6b81472e85f9f44174cf5116948d476c6b809"
+   "6957efab1d08d3934595802e4ce50414bab541b7c00673fa0060c41695af7dbc"
   ],
   "functions/api/ai-stav.js": [
    "98fa6784d9d2b9dd55fcc31bc20beed05aaaf92d92d4eb0a0132d1799dd0eb99"
@@ -150,7 +150,7 @@
    "683549e8b3da5039b362b99b6a074db2ca2abdb14de948b26f4789d78619041b"
   ],
   "functions/api/ucet/smazat.js": [
-   "bfda24fa3dc4467960453d57f666631cc6034e3c95863bdebc3e77ffbac8c829"
+   "a53b6e6c60a4584ea9caf2cc07cf7ed4c4591bed79e2486341892e53cdabb2db"
   ],
   "functions/api/ukazka-uctu.js": [
    "b995f9938e083f224bba4e22bc57934ef83abe8c1dc5ac663c29842ba4cfbc44"
@@ -159,13 +159,13 @@
    "c93c9a38a34af8b8f73fbd74d85996ef8306ad9a3f5f3c62fe4ff90f063b06a7"
   ],
   "ochrana.js": [
-   "6d3299f56e1a3ab0cadeebf70bbb5b59fed8d133673cb41d7c8f43ffa8f8498c"
+   "0eaf8eebc10b7b58200b956c36d400354afc742c8c6d6400619692fbf74fe2fc"
   ],
   "play_nakupy.js": [
    "92f56165660bae58a15e330234ff9759142b0613946c6ca30778678ad5ca5257"
   ],
   "schranka_sifra.js": [
-   "e17269cb65d5f0e2c937f47b0a7378d3c40c6d459a434d2714a7600e6e54ecb7"
+   "8d2aea05e957cbec5e29930d89c3dbd2ce340597940f247aa5da7ee7e418f812"
   ],
   "zamek.js": [
    "355c57a87aaafb2197764e4b515648bcb613412acf8b76c53aec7eb5b5bf83d2"
@@ -176,7 +176,7 @@
   "d1_hranice.js": "f0a9b15ecd296d606a489d6e1066022c9c6acf016365383f23221fb735116b29",
   "email_obal.js": "f391f33cc5494a01b291e7497e20d722c3394263257001a867a8e3bf50e6cc82",
   "functions/_middleware.js": "c25d9c4fcbe97991fc368f31165fac28fd2d7bdc4ceeb9b2dc7691fac6df4d15",
-  "functions/api/_middleware.js": "15aefb2730f4db01de77f465aff6b81472e85f9f44174cf5116948d476c6b809",
+  "functions/api/_middleware.js": "6957efab1d08d3934595802e4ce50414bab541b7c00673fa0060c41695af7dbc",
   "functions/api/ai/mereni.js": "2073125c0fd349674a237f240d2d79722acdaa8bbb33efb687b29c792959089a",
   "functions/api/ai/nahlasit.js": "77951714a5c5dd6ba67984911d865ac5ba02dfe717038e581c226daacfb0e888",
   "functions/api/ai/nastaveni.js": "30628d2551e346f86ab08a7fcd0f1b00118b1b334733a4296be5eb508c3a975a",
@@ -186,12 +186,12 @@
   "functions/api/odchod.js": "03ecf8f407df1114b0b467450169f9e7096784d86ca8f1ad19bf4981b26308cf",
   "functions/api/play.js": "793f2796aef43294c302af9d1a7af0ba34e67ae4098cc9d3e6aac962093b2d2f",
   "functions/api/ucet/_middleware.js": "ef68075ed053e0d9eb0cea7a68f05bb8c9b3f66ac4bb7fbd427b52a9dba85c2a",
-  "functions/api/ucet/smazat.js": "bfda24fa3dc4467960453d57f666631cc6034e3c95863bdebc3e77ffbac8c829",
+  "functions/api/ucet/smazat.js": "a53b6e6c60a4584ea9caf2cc07cf7ed4c4591bed79e2486341892e53cdabb2db",
   "functions/api/ukazka-uctu.js": "b995f9938e083f224bba4e22bc57934ef83abe8c1dc5ac663c29842ba4cfbc44",
   "functions/api/ukazka.js": "c93c9a38a34af8b8f73fbd74d85996ef8306ad9a3f5f3c62fe4ff90f063b06a7",
-  "ochrana.js": "6d3299f56e1a3ab0cadeebf70bbb5b59fed8d133673cb41d7c8f43ffa8f8498c",
+  "ochrana.js": "0eaf8eebc10b7b58200b956c36d400354afc742c8c6d6400619692fbf74fe2fc",
   "play_nakupy.js": "92f56165660bae58a15e330234ff9759142b0613946c6ca30778678ad5ca5257",
-  "schranka_sifra.js": "e17269cb65d5f0e2c937f47b0a7378d3c40c6d459a434d2714a7600e6e54ecb7",
+  "schranka_sifra.js": "8d2aea05e957cbec5e29930d89c3dbd2ce340597940f247aa5da7ee7e418f812",
   "zamek.js": "355c57a87aaafb2197764e4b515648bcb613412acf8b76c53aec7eb5b5bf83d2"
  },
  "repa": {

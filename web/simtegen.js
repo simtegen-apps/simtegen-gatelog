@@ -91,6 +91,9 @@
       "sg.hlaseni.odeslat": "Odeslat hlášení",
       "sg.hlaseni.prazdne": "Napište nám prosím, o co jde.",
       "sg.hlaseni.prijato": "Děkujeme, hlášení jsme přijali.",
+      "sg.hlaseni.nepredano": "Hlášení se k nám teď nedostalo a nikde se neuložilo. Text zůstal ve formuláři.",
+      "sg.hlaseni.nepredano_email": "Zkopírujte ho prosím a pošlete nám ho na",
+      "sg.hlaseni.nepredano_pozdeji": "Zkuste to prosím později znovu.",
       "sg.hlaseni.limit": "Teď nemůžeme přijmout další zprávu — zkuste to prosím za chvíli.",
       "sg.hlaseni.chyba": "Hlášení se nepodařilo odeslat. Zkuste to prosím znovu.",
       "sg.hlaseni.offline": "Hlášení se nepodařilo odeslat — jste připojeni k internetu?",
@@ -239,6 +242,9 @@
       "sg.hlaseni.odeslat": "Send report",
       "sg.hlaseni.prazdne": "Please tell us what it is about.",
       "sg.hlaseni.prijato": "Thank you, we have received your report.",
+      "sg.hlaseni.nepredano": "Your report did not reach us and was not saved anywhere. The text is still in the form.",
+      "sg.hlaseni.nepredano_email": "Please copy it and e-mail it to",
+      "sg.hlaseni.nepredano_pozdeji": "Please try again later.",
       "sg.hlaseni.limit": "We cannot take another message right now — please try again in a moment.",
       "sg.hlaseni.chyba": "The report could not be sent. Please try again.",
       "sg.hlaseni.offline": "The report could not be sent — are you connected to the internet?",
@@ -1200,6 +1206,36 @@
       hlaska.hidden = false;
     }
 
+    // The other way in, in the message itself: a customer sent to another
+    // page for the address would lose the text. The home page's SEO block
+    // carries it (vykresli_seo.py, from the manifest); a page without the
+    // block asks the home page. No address known = only "later".
+    function ukazNepredano() {
+      ukazHlasku("chyba", tr("sg.hlaseni.nepredano") + " " + tr("sg.hlaseni.nepredano_pozdeji"));
+      return adresaPodpory().then(function (email) {
+        if (!email) return;
+        ukazHlasku("chyba", tr("sg.hlaseni.nepredano") + " " + tr("sg.hlaseni.nepredano_email") + " ");
+        var odkaz = doc.createElement("a");
+        odkaz.href = "mailto:" + email;
+        odkaz.textContent = email;
+        hlaska.appendChild(odkaz);
+      });
+    }
+
+    function adresaPodpory() {
+      function z(stranka) {
+        var m = stranka.querySelector('meta[name="simtegen-kontakt"]');
+        var email = m ? (m.getAttribute("content") || "").trim() : "";
+        return /^[^\s@<>"'?&:]+@[^\s@<>"'?&:]+\.[a-z]{2,}$/i.test(email) ? email : "";
+      }
+      var tady = z(doc);
+      if (tady) return Promise.resolve(tady);
+      return fetch("/", { credentials: "same-origin" })
+        .then(function (r) { return r.ok ? r.text() : ""; })
+        .then(function (html) { return z(new DOMParser().parseFromString(html, "text/html")); })
+        .catch(function () { return ""; });
+    }
+
     function posli(cesta, data) {
       return fetch(cesta, {
         method: "POST",
@@ -1220,9 +1256,21 @@
       var data = { text: obsah, kontext: kontext() };
       posli("/api/hlaseni", data).then(function (r) {
         // Not signed in, or a page without accounts: the anonymous door.
-        return (r.status === 401 || r.status === 404 || r.status === 405) ? posli("/api/nahlasit", data) : r;
-      }).then(function (r) {
-        if (r.ok) {
+        if (r.status !== 401 && r.status !== 404 && r.status !== 405) return { odpoved: r, predano: true };
+        // That door stores nothing: the report exists only when it was
+        // passed on, and the server says so in `predano`, not in the status.
+        // Anything but a clear yes is a loss the customer must hear about —
+        // a "thank you" for a lost report was what every app said (12/2026).
+        return posli("/api/nahlasit", data).then(function (a) {
+          return (a.ok ? a.json() : Promise.resolve(null)).catch(function () { return null; }).then(function (telo) {
+            return { odpoved: a, predano: Boolean(telo && telo.predano === true) };
+          });
+        });
+      }).then(function (v) {
+        var r = v.odpoved;
+        if (r.ok && !v.predano) {
+          return ukazNepredano();
+        } else if (r.ok) {
           text.value = "";
           ukazHlasku("uspech", tr("sg.hlaseni.prijato"));
         } else if (r.status === 429) {

@@ -102,8 +102,8 @@ import { databazeSablony, tedSablony, uzivatelSablony } from "../../d1_hranice.j
 
 import { RELACE_COOKIE, cookieHlavicka } from "../../spolecne.js";
 import {
-  adresaKlienta, adresaProPocitani, brzdaHlaseni, jazykZadosti, jazykyZeStranky, neplatnyOdkaz, otiskSchranky,
-  potvrzeniPrihlaseni, tokenZPotvrzeni, vLimitu, vyvoj, zapisStropSchranek, ZNACKA_POTVRZENI,
+  adresaKlienta, adresaProPocitani, brzdaHlaseni, jazykZadosti, jazykyZeStranky, najdiZkusebni, neplatnyOdkaz,
+  potvrzeniPrihlaseni, tokenZPotvrzeni, uklidZkusebnich, vLimitu, vyvoj, zapisStropSchranek, ZNACKA_POTVRZENI,
 } from "../../ochrana.js";
 import * as overeniProduktu from "./overeni.js";
 import { znackaOdchodu } from "./odchod.js";
@@ -498,6 +498,13 @@ async function brzdaPrihlaseni(context) {
   } catch {
     // housekeeping, never the customer's problem
   }
+  try {
+    // The used trials of deleted accounts: expired ones go, digests from
+    // before the key get it (ochrana.js).
+    await uklidZkusebnich(env, databazeSablony(env));
+  } catch {
+    // the same, and before migration 0970 there is no table
+  }
   if (email.endsWith(".invalid") && !vyvoj(env)) {
     // A reserved domain can never receive mail: no send, no bounce on the
     // firm's sender. It answers like the real thing, so SimteGen's check
@@ -851,12 +858,10 @@ async function emailNovehoUctu(context, token) {
 // trial. Before migration 0970 the table is missing and nothing happens.
 async function navazZkusebni(context, email) {
   const { env } = context;
-  const radek = await databazeSablony(env).prepare(
-    "SELECT vytvoreno FROM zkusebni_po_smazani WHERE otisk = ? AND vyprsi > ?"
-  ).bind(await otiskSchranky(email), tedSablony()).first();
-  if (!radek) return;
+  const vytvoreno = await najdiZkusebni(env, databazeSablony(env), email);
+  if (vytvoreno === null) return;
   await databazeSablony(env).prepare("UPDATE uzivatele SET vytvoreno = ? WHERE email = ? AND vytvoreno > ?")
-    .bind(Number(radek.vytvoreno), email, Number(radek.vytvoreno)).run();
+    .bind(vytvoreno, email, vytvoreno).run();
 }
 
 export async function onRequest(context) {

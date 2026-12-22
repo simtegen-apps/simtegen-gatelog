@@ -22,12 +22,8 @@ import {
 // preview) or with GitHub down the account is still erased here.
 
 import { cookieHlavicka, json } from "../../../spolecne.js";
-import { otiskSchranky } from "../../../ochrana.js";
+import { zapisZkusebni } from "../../../ochrana.js";
 import { tokenSchranky } from "../../../schranka_sifra.js";
-
-// How long a deleted account's mailbox digest keeps its trial from starting
-// over (the policy says 12 months).
-const ZKUSEBNI_PO_SMAZANI_S = 365 * 86400;
 
 // A Google Play purchase Google still renews (CANCELED runs out, it does
 // not count). ON_HOLD, PAUSED and PENDING count whatever the stored date —
@@ -123,18 +119,13 @@ export async function onRequestPost(context) {
   // The trial already used: a digest of the mailbox and when the account was
   // made (migration 0970), so signing in again continues the old trial
   // instead of starting a new one (functions/api/_middleware.js). Never the
-  // address itself. Before the migration, or for a demo account, nothing.
+  // address itself, and only a digest with the key (ochrana.js). Before the
+  // migration, without the key, or for a demo account, nothing.
   try {
     if (!String(uzivatel.email || "").endsWith(".invalid")) {
       const ucet = await databazeSablony(env).prepare("SELECT vytvoreno FROM uzivatele WHERE id = ?").bind(uzivatel.id).first();
       if (ucet && ucet.vytvoreno) {
-        await databazeSablony(env).batch([
-          databazeSablony(env).prepare("DELETE FROM zkusebni_po_smazani WHERE vyprsi < ?").bind(tedSablony()),
-          databazeSablony(env).prepare(
-            "INSERT INTO zkusebni_po_smazani (otisk, vytvoreno, vyprsi) VALUES (?, ?, ?) " +
-            "ON CONFLICT(otisk) DO UPDATE SET vytvoreno = MIN(vytvoreno, excluded.vytvoreno), vyprsi = excluded.vyprsi"
-          ).bind(await otiskSchranky(uzivatel.email), Number(ucet.vytvoreno), tedSablony() + ZKUSEBNI_PO_SMAZANI_S),
-        ]);
+        await zapisZkusebni(env, databazeSablony(env), uzivatel.email, Number(ucet.vytvoreno));
       }
     }
   } catch {
