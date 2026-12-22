@@ -491,13 +491,14 @@
     "podminky": {
       "verze": "2.8",
       "od": "2026-12-20",
-      "vydano": "2026-12-20",
+      "vydano": "2026-12-23",
       "drive": "2.6",
       "casti": [
         "play"
       ],
       "oznamit_do": "2027-01-27",
-      "od_zverejneni": true
+      "od_zverejneni": true,
+      "oznameno": "2.8"
     },
     "dpa": {
       "verze": "2.8",
