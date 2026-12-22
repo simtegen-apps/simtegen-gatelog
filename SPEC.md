@@ -1,59 +1,58 @@
-# Specifikace — build 33
+# Specifikace — build 34
 
-Jednořádková oprava v hotovém Gatelogu: ve web/index.html:90 se hodnota atributů data-cena a data-cena-jednotka změní z „mesic“ na „doporuceni“. Tuto položku web/cenik.json opravdu má, takže úvodní stránka místo „Ceník sdělí provozovatel.“ ukáže schválenou cenu „199 Kč za firmu a měsíc“ (v angličtině „per company per month“, v zahraničí v EUR/USD podle ceníku). Nic jiného se v aplikaci nemění.
+Jen textová úprava hotového Gatelogu, bez nových funkcí. Mění se titulek stránky pro vyhledávače, meta description (pole „popis“ v manifestu) a texty na úvodní obrazovce pro nepřihlášené: hlavní nadpis „Termíny servisu vrat hlídá za vás“, věta pod ním a dvě přednosti, česky i anglicky se slovy „gate service log“ a „inspection reminders“. Obrazovky, data, API, měření, přihlášení i ukázka zůstávají beze změny.
 
 ## Placená hodnota (proč přijde druhý nákup)
-Platí se za evidenci vrat, historii servisů, termíny ročních prohlídek a připomínky klientům. S každým zákazníkem jich přibývá a bez předplatného by o ně servisák přišel, proto platí znovu. Tahle oprava jen ukáže návštěvníkovi úvodu skutečnou cenu 199 Kč měsíčně místo prázdné věty, a odstraní tak důvod, proč odešel bez registrace.
+Platí se dál za to samé co dnes: firma ukládá vrata podle klientů a historii servisů, Gatelog hlídá roční prohlídky a posílá klientům připomínky. Data a roční cyklus připomínek s každým klientem rostou, a proto firma předplatné obnovuje (199 Kč za měsíc, 1 990 Kč za rok). Úprava jen pomáhá, aby tuhle hodnotu našli ve vyhledávači servisáci vrat.
 
 ## Design (obrazovky, navigace, stavy)
-Beze změny. Platí návrhový systém v3 „Papír a výkres“ (web/styl.css, web/produkt.css, DESIGN.md), barva produktu, obrazovky, navigace i rozložení na telefonu, tabletu a notebooku tak, jak jsou v buildu 32. Mění se jen text uvnitř existující karty .karta.vykres > strong.titulek-cena na úvodní obrazovce. Stavy úvodní ceny:
-- Načítání: do příchodu cenik.json zůstává záložní věta „Ceník sdělí provozovatel.“ (data-t="uvod.cena_neni").
-- Úspěch: „199 Kč za firmu a měsíc“, kreslí ji SimteGen.vykresliCeny ze simtegen.js.
-- Chyba (cenik.json se nenačte): zůstává záložní věta, nic se nerozbije.
-Přepnutí jazyka stránku znovu načte (nastavJazyk → location.replace), takže překlad cenu nepřepíše. Přihlašovací formulář, tlačítko „Vyzkoušet ukázku“ i věta o 30 dnech zdarma zůstávají, jak jsou.
+Návrhový systém v4 se nemění, žádný prvek se nepřidává ani nepřesouvá. Barva produktu zůstává podle stávajícího web/produkt.css, protože podnět ji nepotřebuje.
+
+Změna se týká jen obrazovky Úvod (#obrazovka-prihlaseni, typ přehled, pro nepřihlášené). Hlavní akce zůstává „Poslat přihlašovací odkaz“, vedlejší „Vyzkoušet ukázku“. Pořadí obsahu: velký nadpis, jedna věta, výkres vrat s QR štítkem, tři přednosti, karta s cenou z web/cenik.json („199 Kč za firmu a měsíc“) a se zkušební dobou, vpravo formulář přihlášení. Rozložení na telefonu (jeden sloupec), tabletu a notebooku (.mrizka s7 + s5: vlevo nabídka, vpravo přihlášení) je beze změny. Stavy (načítání .kostra, chyba a potvrzení odeslání odkazu v #prihlaseni-zprava) zůstávají.
+
+Nové texty (česky = anglicky, obsah stejný):
+- <title>: „Gatelog – servisní kniha vrat a bran s připomínkami“. Návrh markeťáka se nemění; 51 znaků.
+- uvod.titulek (viditelný hlavní nadpis úvodu): „Termíny servisu vrat hlídá za vás“ / „Gate service dates, tracked for you“.
+- uvod.veta: „Servisní kniha vrat a bran: evidence podle klientů, roční prohlídky a připomínky klientům.“ / „A gate service log: gates by client, annual inspections and client reminders.“ (14 slov, limit je 20.)
+- uvod.prednost1: nově „Evidence vrat podle klientů“ / „Every gate filed by client“. Dnešní znění by opakovalo nový nadpis.
+- uvod.prednost2: „Připomínka prohlídky klientům jedním klepnutím“ / „Inspection reminders to clients in one tap“.
+- uvod.prednost3 zůstává („QR štítek vede klienta zpět k vám“).
+- Pole „popis“ v data-manifest.json (z něj vzniká meta description, og:description a JSON-LD): „Servisní kniha vrat a bran: evidence vrat podle klientů, hlídání ročních prohlídek, připomínky klientům a QR štítek na každých vratech. 30 dní zdarma.“ Asi 150 znaků. Návrh markeťáka je zesílený o úvodní klíčová slova „Servisní kniha vrat a bran“. Údaj 30 dní odpovídá web/cenik.json (zkusebni_dni: 30) i textu uvod.zkusebni.
+
+Hlavička <h1>Gatelog</h1> se nemění. Je to záhlaví všech obrazovek včetně přihlášených (Termíny, Vrata, Účet), takže věta „Termíny servisu vrat hlídá za vás“ by tam působila jako nesmysl. Markeťákův „H1“ proto jde do viditelného hlavního nadpisu úvodní stránky (uvod.titulek). Ostatní obrazovky (Termíny, Vrata, detail vrat, Zápis servisu, Protokol, Účet) se nemění.
 
 ## Plán
-1. web/index.html, řádek 90: na span s atributem data-cena změnit data-cena="mesic" na data-cena="doporuceni". Na span s atributem data-cena-jednotka změnit data-cena-jednotka="mesic" na data-cena-jednotka="doporuceni". Atribut data-t="uvod.cena_neni" a záložní text ponechat jako stav pro načítání a chybu.
-2. Nic dalšího v kódu neměnit (výslovný pokyn majitele). Mimo rozsah zůstává:
-   - web/aplikace.js:1188 hledá položku id „mesic“, ale díky záloze c.polozky[0] už dnes správně bere „doporuceni“ (199 Kč), objednávka funguje;
-   - DESIGN.md:389 je obecný vzor šablony;
-   - web/cenik.json, texty.js, manifest a migrace se nemění.
-3. SPEC.md: nadpis „# Specifikace — build 33“ a krátká sekce s touto opravou (příčina, změna, ověření). README.md: nadpis na „build 33“. Pak projít oba texty, jestli jinde nemluví o jiném buildu jako o aktuálním.
-4. play/co_je_noveho.txt přepsat (pravidlo stavby; česky, vykat, do 500 znaků, bez interních názvů), např.: „Na úvodní stránce teď uvidíte cenu předplatného: 199 Kč za firmu a měsíc, prvních 30 dní zdarma a bez karty. Aplikace jinak funguje stejně jako dosud.“ Počet 30 dní ověřit proti web/cenik.json (zkusebni_dni: 30).
-5. Commit na větvi build/gatelog-6 se zprávou „build 33: cena na úvodu z položky doporuceni“. Na .github/ se nesahá.
+1. web/index.html: v <title> přepsat jen text na „Gatelog – servisní kniha vrat a bran s připomínkami“. V #obrazovka-prihlaseni přepsat jen český text uvnitř prvků s data-t="uvod.titulek", "uvod.veta", "uvod.prednost1" a "uvod.prednost2" na nové české hodnoty. Atributy, třídy, skripty, formulář, data-navsteva a SVG zůstávají beze změny.
+2. web/texty.js: v obou slovnících změnit jen HODNOTY klíčů uvod.titulek, uvod.veta, uvod.prednost1 a uvod.prednost2 (znění podle pole design). Klíče se nemění a žádný se nepřidává ani neodebírá, takže kontrola úplnosti slovníku zůstane čistá.
+3. data-manifest.json: přepsat jen pole „popis“ (řádek 3) na nové znění. Jiná pole (aplikace.popis, aplikace.en, ukladame, pravni_vydani) se nemění. Meta description, og:description a JSON-LD v index.html přegeneruje stavba z manifestu (vykresli_seo.py), ručně se v bloku SEO needitují.
+4. Před commitem porovnat „30 dní“ v popisu manifestu a v uvod.zkusebni (cs i en) s web/cenik.json → zkusebni_dni = 30.
+5. SPEC.md a README: v nadpisu uvést číslo aktuální stavby, ne předchozí, a projít zbytek textu, jestli nemluví o jiném buildu. Do SPEC.md doplnit: cena (karta .vykres, data-cena="doporuceni") a formulář „Poslat přihlašovací odkaz“ jsou na obrazovce Úvod (#obrazovka-prihlaseni); nové zpracování osobních údajů ani nový příjemce nevzniká, takže se pravni_vydani nemění.
+6. Ověřit text na úvodu: věta pod nadpisem do 20 slov, celá obrazovka do 50 slov vysvětlování. Na ?jazyk=en nesmí zůstat čeština.
 
 ## Soubory
-- web/index.html (řádek 90: data-cena a data-cena-jednotka → doporuceni; stránku načítá prohlížeč, cenu do ní kreslí web/simtegen.js podle web/cenik.json)
-- SPEC.md (nadpis build 33 a záznam opravy)
-- README.md (číslo buildu v nadpisu)
-- play/co_je_noveho.txt (text novinky pro Google Play)
+- web/index.html (jen <title> a české texty prvků uvod.titulek, uvod.veta, uvod.prednost1, uvod.prednost2)
+- web/texty.js (jen hodnoty stejných čtyř klíčů, cs i en)
+- data-manifest.json (jen pole „popis“ → meta description přes vykresli_seo.py)
+- SPEC.md (popis stavby, číslo aktuální stavby)
 
 ## Rizika
-- Minimální riziko, mění se jen hodnota dvou atributů.
-- Pokud CI nebo vykresli_aplikaci.py porovnává index.html s generátorem, je třeba ověřit, že generátor vkládá jen odkazy (manifest, service worker) a řádek s cenou nepřepisuje.
-- Service worker může u nainstalované aplikace držet starý index.html z cache; nová cena se ukáže po aktualizaci SW nebo při příštím spuštění.
-- Pokud majitel v ceníku později přejmenuje id položky „doporuceni“, úvod znovu spadne na záložní větu; vazbu na id je dobré poznamenat ve SPEC.md.
-- Záměrně neopravujeme web/aplikace.js:1188 (hledá „mesic“ se záložní hodnotou), protože funguje a majitel zakázal jiné změny.
+- Anglický <title> ani anglickou meta description udělat nejde. Stránka má jeden <title> a jednu description z českého pole „popis“. Přidat atribut data-t k <title>, data-t-content k meta nebo nové pole v manifestu je změna kódu nebo struktury, a ta je mimo povolený rozsah (kód ji zahodí). Anglická klíčová slova proto dostane jen viditelný úvod (?jazyk=en) a stávající anglický záznam aplikace.en.
+- Počet dní zkušební doby je teď ve třech textech (popis v manifestu, uvod.zkusebni cs/en) a v cenik.json. Když SimteGen zkušební dobu změní, popis v manifestu začne lhát, proto je v kroku 4 porovnání.
+- Odchylka od zadání: markeťák chtěl „H1 Termíny servisu vrat hlídá za vás“, ale technické <h1> na stránce je „Gatelog“ a zůstává. Pro vyhledávač je to slabší, změna ale nesmí rozbít hlavičku přihlášených obrazovek. Tuhle odchylku musí majitel vidět.
+- Delší anglický nadpis se může na šířce 360 px zalomit do dvou řádků. To je v pořádku, vodorovně nic nepřeteče.
 
 ## Jak ověřit
-1. Na telefonu otevřít úvodní stránku Gatelogu odhlášený v anonymním okně. V kartě pod třemi přínosy musí být „199 Kč za firmu a měsíc“, ne „Ceník sdělí provozovatel.“
-2. Přepnout jazyk na English: musí se ukázat cena s „per company per month“. Z IP mimo Česko se má ukázat 7,90 € nebo 8,90 $ podle země.
-3. V DevTools zablokovat cenik.json: musí zůstat záložní věta a stránka musí jít dál použít.
-4. Ověřit, že přihlašovací formulář, „Vyzkoušet ukázku“ a věta „Prvních 30 dní zdarma…“ jsou beze změny.
-5. Přihlásit se a v kartě předplatného zkontrolovat, že objednávka pořád počítá 199 Kč × počet měsíců.
+Na telefonu otevřít gatelog.simtegen.com bez přihlášení. Úvod musí mít velký nadpis „Termíny servisu vrat hlídá za vás“, pod ním větu se „Servisní kniha vrat a bran…“, přednosti „Evidence vrat podle klientů“, „Připomínka prohlídky klientům jedním klepnutím“ a „QR štítek vede klienta zpět k vám“, kartu „199 Kč za firmu a měsíc“ s „Prvních 30 dní zdarma…“, pole pro e-mail s tlačítkem „Poslat přihlašovací odkaz“ a „Vyzkoušet ukázku“. Panel karty prohlížeče musí ukázat titulek „Gatelog – servisní kniha vrat a bran s připomínkami“. Ve zdrojovém kódu stránky musí meta description začínat „Servisní kniha vrat a bran: evidence vrat podle klientů…“.
 
-## Jak je to postavené (build 33)
-- Příčina: `web/index.html` žádal o cenu položku `mesic`, kterou `web/cenik.json` nemá (má `doporuceni` a `varianta-1`), takže `vykresliCeny` v `simtegen.js` nechal záložní větu.
-- Změna: oba atributy na úvodu (`data-cena`, `data-cena-jednotka`) mají hodnotu `doporuceni`. Úvod je tím svázaný s id položky v ceníku: kdo id v `cenik.json` přejmenuje, musí ho změnit i v `index.html`.
-- Zkušební doba 30 dní na úvodu sedí s `zkusebni_dni: 30` v `web/cenik.json`.
-- Podle výhrady majitele (21. 12. 2026) se mění jen cena na úvodu. README, `play/`, manifest, právní texty a `functions/api/objednavka.js` zůstávají ve stavu main. Záznam objednávky pro fakturu v GitHubu opraví firma v šabloně pro všechny produkty.
-- Akceptační scénáře: cena se na úvodu kreslí až v prohlížeči. Nový scénář v `uat/scenare.json` proto bez přihlášení ověří, že `GET /` žádá položku `doporuceni` (a ne `mesic`) a že `GET /cenik.json` ji má za 199 Kč s jednotkou česky i anglicky. Oddělení účtů A/B, přihlášení a objednávku pokrývají stávající scénáře. Samotné vykreslení ceny ověří vizuální kontrola a kroky 1–3 v „Jak ověřit“.
+Otevřít /?jazyk=en: nadpis „Gate service dates, tracked for you“, věta „A gate service log…“, přednost „Inspection reminders to clients in one tap“ a žádné české znaky. V nástrojích prohlížeče (Síť) ověřit, že při načtení úvodu odešel jeden POST /api/navsteva.
+
+Pak se přihlásit odkazem a projít Termíny, Vrata, detail vrat a Účet: musí vypadat a fungovat stejně jako před změnou, hlavička dál ukazuje „Gatelog“.
 
 ## Akceptační scénáře (CI je spustí proti API)
-- Nepřihlášený návštěvník — otevře úvodní stránku Gatelogu — vidí v kartě s cenou „199 Kč za firmu a měsíc“ a ne větu „Ceník sdělí provozovatel.“
-- Nepřihlášený návštěvník s angličtinou — otevře úvodní stránku — vidí cenu s jednotkou „per company per month“ ze schváleného ceníku.
-- Nepřihlášený návštěvník — na úvodní stránce zadá e-mail a odešle formulář — dostane potvrzení o odeslání přihlašovacího odkazu stejně jako dosud.
-- Přihlášený zákazník účtu A — otevře přehled vrat — vidí svá vrata a termíny beze změny, zatímco účet B neuvidí žádná vrata ani servisy účtu A.
-- Přihlášený zákazník ve zkušební době — otevře kartu předplatného a zvolí 12 měsíců — vidí celkovou cenu 2 388 Kč (12 × 199 Kč) jako dosud.
+- Nepřihlášený návštěvník otevře úvodní stránku a vidí nadpis „Termíny servisu vrat hlídá za vás“, cenu z ceníku, „Prvních 30 dní zdarma“ a formulář „Poslat přihlašovací odkaz“; stránka přitom jednou zavolá POST /api/navsteva.
+- Nepřihlášený návštěvník otevře úvod s ?jazyk=en a vidí „Gate service dates, tracked for you“, větu „A gate service log…“ a „Inspection reminders to clients in one tap“, bez jediného českého znaku.
+- Vyhledávač stáhne úvodní stránku a najde titulek „Gatelog – servisní kniha vrat a bran s připomínkami“ a meta description začínající „Servisní kniha vrat a bran: evidence vrat podle klientů“.
+- Přihlášený účet A přidá vrata a zapíše servis jako dosud a na obrazovce Termíny vidí jejich příští prohlídku.
+- Přihlášený účet B otevře obrazovku Vrata a neuvidí žádná vrata ani servisy účtu A.
 
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._

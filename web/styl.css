@@ -1,37 +1,69 @@
-/* simtegen-navrh v3 — „Papír a výkres“. NEUPRAVOVAT V PRODUKTU.
+/* simtegen-navrh v4 — „Dílna“. NEUPRAVOVAT V PRODUKTU.
  *
  * Společný návrhový systém všech appek SimteGen. Stavitel ho při každé
  * stavbě přepíše aktuální verzí ze šablony (stejně jako generátor zásad),
  * takže úprava tady by zmizela — barvu produktu nese web/produkt.css,
  * rozložení konkrétní obrazovky třídy níž.
  *
- * Proč takhle (v1 → v2): appky vypadaly jako první, co vygeneruje AI.
- * v2 přidala firemní podpis: teplý papír, vlasové linky, Plex Mono,
- * obří čísla, černá hlavní akce, barva produktu jen jako ukazatel.
- *
- * Proč v3: v2 vynucovala všechny vrstvy podpisu naráz — tečky, ořezové
- * značky, mono štítky velkými písmeny, číslované sekce, obří číslo — a
- * zákazníci appky četli jako nepřehledné. Podpis teď nesou logo, úvodní
- * obrazovka, papír, černá akce a barva produktu; text je obyčejné písmo
- * ve větách, mono jen na rozměry a kódy. Přibyl druhý typ obrazovky,
- * „nástroj“ (.nastroj, .platno) — výkres přes celou plochu, protože
- * u produktů, kde zákazník něco skládá, je výkres ta hodnota, ne číslo.
+ * Proč v4 (v3 „Papír a výkres“ → v4): majitel appky v3 popsal jako mrtvé,
+ * šedé, hranaté a laciné. v4 nechává papír, inkoust, logo, výkres a málo
+ * slov, ale mění povrch: zaoblené plochy s měkkým stínem, nadpisy vlastním
+ * písmem, hlavní akce v barvě produktu a pět věcí, podle kterých se pozná
+ * appka od SimteGenu — výkus a díl na hlavní kartě (.vykres), ikona
+ * v podkladu tlačítka, kóta místo ukazatele (.stupnice), výkres (.platno)
+ * a pohyb vzatý z animace loga. Názvy tříd se nemění: živá appka dostane
+ * v4 obnovou šablony bez zásahu do svých stránek.
  *
  * Tři šířky, jeden soubor:
- *   telefon  < 768 px   jeden sloupec, menu dole, hlavní akce v dosahu palce
+ *   telefon  < 768 px   jeden sloupec, plovoucí menu dole, hlavní akce v dosahu palce
  *   tablet   768–1199   úzký levý pruh s ikonami, 12sloupcová mřížka
- *   notebook ≥ 1200     boční menu s textem, obsah do 1200 px
+ *   notebook ≥ 1200     boční menu s ikonou a textem, obsah do 1200 px
  *
  * Pravidla, která drží samo: dotyk ≥ 44 px, kontrast textu ≥ 4.5:1,
  * pohyb jen transform/opacity a prefers-reduced-motion ho vypíná,
  * bezpečné okraje telefonu, písma přibalená (žádný cizí server).
  */
 
+/* Text — the variable cut, 400 to 900. Its kerning is the one of weight 500
+   for every weight (42 kB instead of 56): the source carries a kerning
+   table per master, 34 kB of the file, and on a slow phone the first screen
+   ends with the last font — 20 kB there is 0.1 s. Against the source's own
+   kerning, 95 % of the pairs move by at most 0.2 px at 16 px in the bold
+   and 0.07 px in the regular. Made with fontTools: GPOS and GDEF of the
+   static instance at 500 put into the variable file; glyphs, widths and
+   the weight axis untouched. */
 @font-face {
   font-family: "Schibsted Grotesk";
   src: url("pismo/schibsted-grotesk.woff2") format("woff2");
   font-weight: 400 900; font-style: normal; font-display: swap;
 }
+/* Headings only — one weight (700) at one optical size (36): the variable
+   cut was 61 kB and the first screen has 2.5 s on a slow phone. Two files
+   by unicode-range, cut so that a Czech page fetches ONE: the first (22 kB)
+   has Basic Latin, Latin-1 and Latin Extended-A (every European Latin
+   alphabet) with the punctuation; the second (5 kB) the rest of the
+   typeface (Vietnamese, rare currency signs) and is hardly ever asked for.
+   The source's own split (latin / latin-ext) put ě š č ř ž ů into the
+   second file — every Czech heading cost two requests and 33 kB, and
+   Pneusklad's first screen stood at the limit. Made from the source's two
+   files with fontTools (merge, then subset; features kern, mark, mkmk,
+   ccmp, locl, tnum, pnum — no fractions); OFL allows it, the licence is
+   next to the files. Text, labels and the wordmark stay Schibsted Grotesk. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("pismo/bricolage-grotesque.woff2") format("woff2");
+  font-weight: 700 800; font-style: normal; font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-017F, U+0218-021B, U+2013-2014, U+2018-201E, U+2020-2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("pismo/bricolage-grotesque-ext.woff2") format("woff2");
+  font-weight: 700 800; font-style: normal; font-display: swap;
+  unicode-range: U+01A0-01A1, U+01AF-01B0, U+01CD-01CE, U+0237, U+02C6-02C7, U+02DA, U+02DC-02DD, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2002, U+2009, U+200B, U+20A1, U+20A4, U+20A6, U+20A8-20A9, U+20AB, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BC-20BF, U+2113;
+}
+/* Mono — without TrueType hinting (12.5 kB a weight instead of 19): the
+   other two typefaces never had any, phones ignore it, and at the sizes the
+   system uses (13 px up) the unhinted cut reads the same on Windows. */
 @font-face {
   font-family: "Plex Mono";
   src: url("pismo/plex-mono-400.woff2") format("woff2");
@@ -51,11 +83,22 @@
   --barva-tuzka: #5e5c57;
   --barva-tuzka-2: #8a877f;
   --barva-tuzka-3: #a9a59c;
-  --barva-linka: #dcd8cf;
-  --barva-linka-2: #c9c4b8;
+  --barva-linka: #e4dfd5;
+  --barva-linka-2: #cfc9bc;
   --barva-tecka: #ddd8cd;
   /* Produkt — přepisuje web/produkt.css. */
   --barva-produktu: #c2410c;
+  /* Derived from the product colour, so produkt.css still sets one value.
+     The tint is a surface (header, main card, active menu item); text on it
+     is ink, or the product colour pulled towards ink — measured ≥ 4.5:1 on
+     the tint for any colour that passes 4.5:1 on paper (CI's rule for
+     produkt.css). The main action is the product colour with white text:
+     the same rule makes that ≥ 4.9:1. */
+  --barva-produktu-svetla: color-mix(in srgb, var(--barva-produktu) 10%, var(--barva-list));
+  --barva-produktu-text: color-mix(in srgb, var(--barva-produktu) 70%, var(--barva-inkoust));
+  --barva-akce: var(--barva-produktu);
+  --barva-akce-hover: color-mix(in srgb, var(--barva-produktu) 86%, #000000);
+  --barva-akce-text: #ffffff;
   /* Stavy. */
   --barva-chyba: #a3301c;
   --barva-chyba-pozadi: #fbeae6;
@@ -79,6 +122,7 @@
   --barva-akcent-text: var(--barva-papir);
 
   --pismo: "Schibsted Grotesk", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --pismo-nadpis: "Bricolage Grotesque", "Schibsted Grotesk", "Helvetica Neue", Arial, system-ui, sans-serif;
   --pismo-mono: "Plex Mono", ui-monospace, Consolas, monospace;
 
   /* v2 had 5.5–11 rem: the number outshouted the screen it was meant to
@@ -98,11 +142,22 @@
   --mezera-6: 2rem;
   --mezera-7: 3rem;
 
-  --radius: 0;
-  --radius-maly: 0;
-  --stin: none;
+  --radius: 18px;
+  --radius-maly: 14px;
+  /* Soft and short: a surface lifts off the paper, it does not float. */
+  --stin: 0 1px 2px rgba(20, 20, 20, 0.04), 0 10px 24px -14px rgba(20, 20, 20, 0.16);
+  --stin-vysoky: 0 2px 6px rgba(20, 20, 20, 0.06), 0 18px 40px -16px rgba(20, 20, 20, 0.28);
   --dotyk: 44px;
-  --prechod: 180ms ease;
+  /* Three speeds, one of them with the small overshoot the logo's piece
+     has when it leaves the block (znacka/simtegen-animace.html). */
+  --prechod: 200ms ease;
+  --prechod-rychly: 120ms ease;
+  --prechod-pomaly: 320ms cubic-bezier(0.2, 0.9, 0.25, 1.06);
+  --odraz: cubic-bezier(0.3, 1.5, 0.5, 1);
+  /* What the floating phone menu takes at the bottom (6 below it + 52):
+     a sticky main action stands on it. 58 px on purpose — v3's menu was
+     58 px tall and Pneusklad offsets its own bar by exactly that. */
+  --vyska-menu: 58px;
   --sirka-obsahu: 75rem;
   --sirka-pruhu: 7rem;
   --sirka-menu: 15rem;
@@ -116,11 +171,19 @@
     --barva-tuzka: #b3afa6;
     --barva-tuzka-2: #8f8b83;
     --barva-tuzka-3: #77736b;
-    --barva-linka: #34322d;
+    --barva-linka: #2f2d28;
     --barva-linka-2: #46433d;
     --barva-tecka: #2a2925;
     --barva-plocha-2: #26241f;
     --barva-akcent-tmava: #ffffff;
+    /* Dark: the product colour is light, so the action's text is the paper,
+       and the text-on-tint mix leans further to ink (worst case 4.4 → 5.6). */
+    --barva-produktu-svetla: color-mix(in srgb, var(--barva-produktu) 16%, var(--barva-list));
+    --barva-produktu-text: color-mix(in srgb, var(--barva-produktu) 60%, var(--barva-inkoust));
+    --barva-akce-hover: color-mix(in srgb, var(--barva-produktu) 86%, #ffffff);
+    --barva-akce-text: #161513;
+    --stin: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 24px -14px rgba(0, 0, 0, 0.6);
+    --stin-vysoky: 0 2px 6px rgba(0, 0, 0, 0.4), 0 18px 40px -16px rgba(0, 0, 0, 0.8);
     --barva-chyba: #f08a73;
     --barva-chyba-pozadi: #3a1d17;
     --barva-uspech: #7fc896;
@@ -131,7 +194,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --prechod: 0ms; }
+  :root { --prechod: 0ms; --prechod-rychly: 0ms; --prechod-pomaly: 0ms; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
@@ -148,25 +211,31 @@ body {
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
 }
 h1, h2, h3, p { margin: 0; }
-h1 { font-size: var(--velikost-1); line-height: 1.15; font-weight: 700; letter-spacing: -0.035em; }
-h2 { font-size: var(--velikost-2); line-height: 1.3; font-weight: 700; letter-spacing: -0.02em; }
+/* Headings in their own face: the one place v4 lets type have character.
+   Everything read as text stays Schibsted, so a long screen is still calm. */
+h1, h2, h3 { font-family: var(--pismo-nadpis); }
+h1 { font-size: var(--velikost-1); line-height: 1.15; font-weight: 700; letter-spacing: -0.025em; }
+h2 { font-size: var(--velikost-2); line-height: 1.3; font-weight: 700; letter-spacing: -0.015em; }
 p, .popisek { color: var(--barva-tuzka); text-wrap: pretty; }
 .popisek { font-size: var(--velikost-4); }
 a { color: var(--barva-inkoust); text-underline-offset: 3px; }
-a:hover { color: var(--barva-produktu); }
-:focus-visible { outline: 2px solid var(--barva-produktu); outline-offset: 2px; }
+a:hover { color: var(--barva-produktu-text); }
+:focus-visible { outline: 2px solid var(--barva-produktu); outline-offset: 2px; border-radius: 4px; }
 code, kbd, .mono { font-family: var(--pismo-mono); }
 
 /* Labels and section titles are plain words. v2 set them in spaced mono
    capitals; a whole screen of those read as one grey texture, and the
    eye found no place to start. Mono stays for what is measured or coded. */
 .stitek { font-size: var(--velikost-4); font-weight: 500; color: var(--barva-tuzka); }
+/* No rule under it any more: the cards below carry the structure, and a
+   line under every title was half of what made v3 look like a form. */
 .sekce-titulek {
   display: flex; justify-content: space-between; align-items: baseline; gap: var(--mezera-3);
-  padding-bottom: var(--mezera-2); border-bottom: 1px solid var(--barva-linka);
-  font-size: var(--velikost-2); font-weight: 700; letter-spacing: -0.02em; color: var(--barva-inkoust);
+  font-family: var(--pismo-nadpis); font-size: var(--velikost-2); font-weight: 700; letter-spacing: -0.015em;
+  color: var(--barva-inkoust);
 }
-.sekce-titulek a { color: var(--barva-inkoust); font-size: var(--velikost-4); font-weight: 500; letter-spacing: 0; }
+.sekce-titulek a { font-family: var(--pismo); color: var(--barva-produktu-text); font-size: var(--velikost-4); font-weight: 600; letter-spacing: 0; text-decoration: none; }
+.sekce-titulek a:hover { text-decoration: underline; }
 .rozmer { font-family: var(--pismo-mono); font-size: var(--velikost-5); color: var(--barva-tuzka); }
 
 /* The AI module's label (SimteGen.ai.stitek, approved text C): a line of its
@@ -179,18 +248,32 @@ code, kbd, .mono { font-family: var(--pismo-mono); }
   display: inline; padding: 0; border: 0; background: none; font: inherit; color: var(--barva-inkoust);
   text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
 }
-.sg-ai-stitek button:hover { color: var(--barva-produktu); }
+.sg-ai-stitek button:hover { color: var(--barva-produktu-text); }
 
 /* ── Kostra aplikace ──────────────────────────────────────────────── */
 .appka { min-height: 100dvh; display: flex; flex-direction: column; }
+/* Phone: the header is a tinted band in the product's colour family, so the
+   first thing on every screen says whose app this is — v3's paper header
+   with a hairline made the three apps indistinguishable. */
 .hlavicka {
+  --pod-znackou: var(--barva-produktu-svetla);
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; gap: var(--mezera-3);
   padding: calc(var(--mezera-3) + env(safe-area-inset-top)) var(--mezera-5) var(--mezera-3);
-  background: var(--barva-papir); border-bottom: 1px solid var(--barva-linka);
+  background: var(--pod-znackou);
 }
-.hlavicka h1 { font-size: var(--velikost-2); flex: 1; display: flex; align-items: center; gap: var(--mezera-2); }
-.hlavicka h1::before { content: ""; width: 11px; height: 11px; background: var(--barva-produktu); flex-shrink: 0; }
+.hlavicka h1 { font-size: 1.25rem; flex: 1; display: flex; align-items: center; gap: 10px; }
+/* The firm's mark „Díl“ in front of the product's name, 20 px, grid unit 4:
+   the piece (product colour), the bite (the colour behind the mark) and the
+   block (ink), as three layers of one pseudo-element — the page's markup
+   stays <h1>Name</h1>, and a live app gets the mark by refresh. */
+.hlavicka h1::before {
+  content: ""; width: 20px; height: 20px; flex-shrink: 0;
+  background:
+    radial-gradient(circle at 16.8px 3.2px, var(--barva-produktu) 2.9px, transparent 3.4px),
+    radial-gradient(circle at 16px 4px, var(--pod-znackou) 3.7px, transparent 4.2px),
+    linear-gradient(var(--barva-inkoust), var(--barva-inkoust)) 0 4px / 16px 16px no-repeat;
+}
 .hlavicka .stitek { display: block; }
 .obsah {
   flex: 1; width: 100%; max-width: var(--sirka-obsahu); margin: 0 auto;
@@ -204,27 +287,32 @@ code, kbd, .mono { font-family: var(--pismo-mono); }
   position: sticky; bottom: 0; z-index: 10;
   display: flex; gap: var(--mezera-2);
   padding: var(--mezera-3) var(--mezera-5) calc(var(--mezera-3) + env(safe-area-inset-bottom));
-  background: var(--barva-papir); border-top: 1px solid var(--barva-linka);
+  background: var(--barva-papir);
 }
 .lista-dole .tlacitko { flex: 1; }
+/* With the menu on screen the bar stands on top of it, not under it.
+   :where() keeps this at the weight of one class: a product that already
+   places its bar itself (Pneusklad does) still wins. */
+:where(.appka:has(> .navigace:not([hidden]))) .lista-dole { bottom: calc(var(--vyska-menu) + env(safe-area-inset-bottom)); padding-bottom: var(--mezera-3); }
 
-/* Navigace: telefon = pás dole s textem, tablet = levý pruh s ikonami,
- * notebook = boční menu s textem. Položky jsou <a> nebo <button>,
- * aktivní nese aria-current="page" a čtvereček v barvě produktu. */
+/* Navigace: telefon = plovoucí pás dole s ikonou a slovem, tablet = levý
+ * pruh s ikonami, notebook = boční menu. Položky jsou <a> nebo <button>,
+ * aktivní nese aria-current="page" a plochu v barvě produktu. */
 .navigace {
-  position: sticky; bottom: 0; z-index: 11; order: 99;
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
-  background: var(--barva-papir); border-top: 1px solid var(--barva-inkoust);
-  padding-bottom: env(safe-area-inset-bottom);
+  position: sticky; bottom: calc(6px + env(safe-area-inset-bottom)); z-index: 11; order: 99;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px;
+  margin: 0 var(--mezera-3) 6px; padding: 3px;
+  background: var(--barva-list); border: 1px solid var(--barva-linka); border-radius: 26px;
+  box-shadow: var(--stin-vysoky);
 }
 .navigace > a, .navigace > button {
-  min-height: 58px; display: flex; align-items: center; justify-content: center; gap: 6px;
-  background: none; border: 0; padding: 0 var(--mezera-2); cursor: pointer;
-  font: inherit; font-size: var(--velikost-4); color: var(--barva-tuzka); text-decoration: none;
+  min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  background: none; border: 0; border-radius: 22px; padding: 2px var(--mezera-1); cursor: pointer;
+  font: inherit; font-size: var(--velikost-5); line-height: 1.2; color: var(--barva-tuzka); text-decoration: none;
+  transition: background var(--prechod), color var(--prechod);
 }
-.navigace > a svg, .navigace > button svg { display: none; width: 22px; height: 22px; }
-.navigace [aria-current="page"] { color: var(--barva-inkoust); font-weight: 700; }
-.navigace [aria-current="page"]::before { content: ""; width: 7px; height: 7px; background: var(--barva-produktu); }
+.navigace > a svg, .navigace > button svg { display: block; width: 20px; height: 20px; flex: none; }
+.navigace [aria-current="page"] { color: var(--barva-produktu-text); background: var(--barva-produktu-svetla); font-weight: 600; }
 .navigace .znacka, .navigace .verze, .navigace .mezera { display: none; }
 /* Na telefonu je Nahlásit chybu v hlavičce; v menu dole by se opakovalo. */
 .navigace .nahlasit-chybu { display: none; }
@@ -247,9 +335,9 @@ code, kbd, .mono { font-family: var(--pismo-mono); }
 .znacka-slovo { font-weight: 700; font-size: 1.375rem; letter-spacing: -0.05em; line-height: 1; color: var(--barva-inkoust); }
 
 /* Obrazovky v jedné stránce (přepíná se třídou .aktivni). */
-.obrazovka { display: none; animation: obrazovka-in var(--prechod) both; }
+.obrazovka { display: none; animation: obrazovka-in var(--prechod-pomaly) both; }
 .obrazovka.aktivni { display: flex; flex-direction: column; gap: var(--mezera-5); }
-@keyframes obrazovka-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes obrazovka-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* ── Mřížka obsahu ────────────────────────────────────────────────── */
 .mrizka { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--mezera-5); align-items: start; }
@@ -257,121 +345,191 @@ code, kbd, .mono { font-family: var(--pismo-mono); }
 .sloupec { display: flex; flex-direction: column; gap: var(--mezera-4); min-width: 0; }
 
 /* ── Tlačítka ─────────────────────────────────────────────────────── */
+/* The main action is the product's colour — one per screen, CI counts it.
+   What makes it ours is the layer under the label: the action's own icon,
+   large, faint and tilted, cut by the right edge. A button without an icon
+   of its own gets the arrow; a button that carries <svg> (from ikony.svg)
+   gets that icon there instead. On press the button gives a little and the
+   icon grows — the same overshoot as the piece leaving the block in the logo.
+   isolation + z-index -1 put the layer above the fill and under the label,
+   which is a bare text node and cannot be raised itself. */
 .tlacitko {
-  min-height: 54px; padding: 0 var(--mezera-5);
-  display: inline-flex; align-items: center; justify-content: space-between; gap: var(--mezera-3);
-  background: var(--barva-inkoust); color: var(--barva-papir);
-  border: 1px solid var(--barva-inkoust); border-radius: 0; cursor: pointer;
-  font: inherit; font-size: 1.0625rem; font-weight: 500; text-decoration: none;
-  transition: transform var(--prechod), background var(--prechod);
+  position: relative; overflow: hidden; isolation: isolate;
+  min-height: 54px; padding: 0 var(--mezera-6);
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--mezera-3);
+  background: var(--barva-akce); color: var(--barva-akce-text);
+  border: 1px solid var(--barva-akce); border-radius: var(--radius-maly); cursor: pointer;
+  font: inherit; font-size: 1.0625rem; font-weight: 600; text-decoration: none; text-align: center;
+  transition: transform var(--prechod-rychly), background var(--prechod), border-color var(--prechod), box-shadow var(--prechod);
+}
+.tlacitko::after, .tlacitko > svg {
+  position: absolute; z-index: -1; right: -18px; top: 50%; width: 86px; height: 86px;
+  transform: translateY(-50%) rotate(-12deg); opacity: 0.17; pointer-events: none;
+  transition: transform 220ms var(--odraz);
 }
 .tlacitko::after {
-  content: ""; width: 18px; height: 18px; flex-shrink: 0;
-  background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+  content: ""; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h16M13 5l7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h16M13 5l7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.tlacitko:hover { background: var(--barva-akcent-tmava); color: var(--barva-papir); }
-.tlacitko:active { transform: translateY(1px); }
+/* The set's icons take their stroke from --sg-tah (ikony.svg): at 86 px the
+   everyday 1.8 would be a 6 px bar. */
+.tlacitko > svg { --sg-tah: 1.1; color: currentColor; max-width: none; }
+.tlacitko:has(> svg)::after { display: none; }
+.tlacitko:hover { background: var(--barva-akce-hover); border-color: var(--barva-akce-hover); color: var(--barva-akce-text); }
+.tlacitko:active { transform: scale(0.98); }
+.tlacitko:active::after, .tlacitko:active > svg { transform: translateY(-50%) rotate(-12deg) scale(1.14); }
+.tlacitko:focus-visible { outline: 2px solid var(--barva-inkoust); outline-offset: 2px; border-radius: var(--radius-maly); }
 .tlacitko:disabled { opacity: 0.45; cursor: default; transform: none; }
-.tlacitko.tiche, .tlacitko.vedlejsi {
-  min-height: var(--dotyk); background: var(--barva-list); color: var(--barva-inkoust); border-color: var(--barva-inkoust);
-  font-size: var(--velikost-3); justify-content: center;
+/* Everything else on the screen is quiet: a white surface with a hairline.
+   No layer under the label, and an icon stays an icon beside the word. */
+.tlacitko.tiche, .tlacitko.vedlejsi, .tlacitko.varovne, .tlacitko.ikona {
+  min-height: var(--dotyk); padding: 0 var(--mezera-4); overflow: visible;
+  background: var(--barva-list); color: var(--barva-inkoust); border-color: var(--barva-linka-2);
+  font-size: var(--velikost-3); font-weight: 500;
 }
 .tlacitko.tiche::after, .tlacitko.vedlejsi::after, .tlacitko.varovne::after, .tlacitko.ikona::after, .tlacitko.bez-sipky::after { display: none; }
-.tlacitko.tiche:hover, .tlacitko.vedlejsi:hover { background: var(--barva-plocha-2); color: var(--barva-inkoust); }
-.tlacitko.varovne { min-height: var(--dotyk); background: var(--barva-list); color: var(--barva-chyba); border-color: var(--barva-chyba); font-size: var(--velikost-3); justify-content: center; }
-.tlacitko.varovne:hover { background: var(--barva-chyba-pozadi); color: var(--barva-chyba); }
-.tlacitko.ikona { width: var(--dotyk); min-height: var(--dotyk); padding: 0; justify-content: center; background: var(--barva-list); color: var(--barva-inkoust); border-color: var(--barva-linka); }
-.tlacitko.ikona:hover { background: var(--barva-plocha-2); color: var(--barva-inkoust); }
+.tlacitko.tiche > svg, .tlacitko.vedlejsi > svg, .tlacitko.varovne > svg, .tlacitko.ikona > svg {
+  position: static; z-index: auto; width: 1.25em; height: 1.25em; flex: none; transform: none; opacity: 1; --sg-tah: 1.8;
+}
+.tlacitko.tiche:hover, .tlacitko.vedlejsi:hover { background: var(--barva-plocha-2); color: var(--barva-inkoust); border-color: var(--barva-linka-2); }
+.tlacitko.varovne { color: var(--barva-chyba); border-color: var(--barva-chyba); }
+.tlacitko.varovne:hover { background: var(--barva-chyba-pozadi); color: var(--barva-chyba); border-color: var(--barva-chyba); }
+.tlacitko.ikona { width: var(--dotyk); padding: 0; border-color: var(--barva-linka); }
+.tlacitko.ikona > svg { width: 22px; height: 22px; }
+.tlacitko.ikona:hover { background: var(--barva-plocha-2); color: var(--barva-inkoust); border-color: var(--barva-linka-2); }
 .tlacitko.plne { width: 100%; }
-.tlacitko kbd { font-size: var(--velikost-5); padding: 2px 6px; border: 1px solid currentColor; opacity: 0.6; }
+.tlacitko kbd { font-size: var(--velikost-5); padding: 2px 6px; border: 1px solid currentColor; border-radius: 6px; opacity: 0.7; }
 
 /* Nahlásit chybu — povinně na každé obrazovce, vždy po ruce. */
 .nahlasit-chybu {
   display: inline-flex; align-items: center; gap: var(--mezera-2);
   min-height: var(--dotyk); min-width: var(--dotyk); justify-content: center;
   background: var(--barva-list); color: var(--barva-inkoust);
-  border: 1px solid var(--barva-linka); cursor: pointer; font: inherit; font-size: var(--velikost-4);
+  border: 1px solid var(--barva-linka); border-radius: var(--radius-maly); cursor: pointer; font: inherit; font-size: var(--velikost-4);
 }
 .nahlasit-chybu svg { width: 20px; height: 20px; }
 /* In the footer the report button reads as a link — present on every screen,
    also before login (that is when people most need it). */
-.paticka .nahlasit-chybu { min-width: 0; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--barva-inkoust); text-decoration: underline; text-underline-offset: 3px; }
+.paticka .nahlasit-chybu { min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--barva-inkoust); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ── Formuláře ────────────────────────────────────────────────────── */
-.pole { display: flex; flex-direction: column; gap: var(--mezera-1); }
-.pole label, label.stitek { font-size: var(--velikost-4); font-weight: 500; color: var(--barva-inkoust); }
+.pole { display: flex; flex-direction: column; gap: 6px; }
+.pole label, label.stitek { font-size: var(--velikost-4); font-weight: 600; color: var(--barva-inkoust); }
+/* The edge is pencil, not the faint card line: a field has to be seen as a
+   field (3:1 against the sheet) before anyone thinks of typing into it. */
 .pole input, .pole select, .pole textarea {
-  min-height: 48px; padding: 0 var(--mezera-4); width: 100%;
+  min-height: 50px; padding: 0 var(--mezera-4); width: 100%;
   font: inherit; font-size: var(--velikost-3); color: var(--barva-inkoust);
-  background: var(--barva-list); border: 1px solid var(--barva-linka); border-bottom: 2px solid var(--barva-inkoust); border-radius: 0;
+  background: var(--barva-list); border: 1px solid var(--barva-tuzka-2); border-radius: var(--radius-maly);
+  transition: border-color var(--prechod), box-shadow var(--prechod);
 }
 .pole textarea { padding: var(--mezera-3) var(--mezera-4); min-height: 6rem; resize: vertical; }
-.pole input:focus, .pole select:focus, .pole textarea:focus { outline: none; border-bottom-color: var(--barva-produktu); }
+.pole input:focus, .pole select:focus, .pole textarea:focus {
+  outline: 2px solid var(--barva-produktu); outline-offset: -1px; border-color: var(--barva-produktu);
+  box-shadow: 0 0 0 4px var(--barva-produktu-svetla);
+}
 .pole .napoveda { font-size: var(--velikost-4); color: var(--barva-tuzka); }
-.pole.chybne input, .pole.chybne select, .pole.chybne textarea { border-bottom-color: var(--barva-chyba); }
+.pole.chybne input, .pole.chybne select, .pole.chybne textarea { border-color: var(--barva-chyba); box-shadow: 0 0 0 1px var(--barva-chyba); }
 .pole .chyba { font-size: var(--velikost-4); color: var(--barva-chyba); }
 .volba { display: flex; align-items: flex-start; gap: var(--mezera-3); min-height: var(--dotyk); padding: var(--mezera-2) 0; font-size: var(--velikost-4); color: var(--barva-inkoust); cursor: pointer; }
-.volba input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--barva-inkoust); flex-shrink: 0; }
+.volba input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--barva-produktu); flex-shrink: 0; }
 
 /* ── Plochy ───────────────────────────────────────────────────────── */
-.karta { background: var(--barva-list); border: 1px solid var(--barva-linka); padding: var(--mezera-5); display: flex; flex-direction: column; gap: var(--mezera-3); }
-/* The one card that matters most: an ink edge instead of v2's crop marks,
-   which sat outside the card and collided with everything next to it. */
-.vykres { border-color: var(--barva-inkoust); }
+.karta {
+  background: var(--barva-list); border: 1px solid var(--barva-linka); border-radius: var(--radius);
+  box-shadow: var(--stin); padding: var(--mezera-5); display: flex; flex-direction: column; gap: var(--mezera-3);
+}
+/* The one card that matters most carries the firm's mark in its shape:
+   the top right corner is bitten out and the round piece in the product's
+   colour sits where the corner was — the logo's block and piece, at the
+   size of a card. One mask does both: opaque under the piece (r < 16),
+   a clear ring around it (the bite, to r 26), opaque beyond. The piece is
+   ::after, so every existing .karta.vykres gets it without new markup.
+   The first row keeps clear of the bite. */
+.vykres {
+  --vykus: 16px;
+  position: relative; background: var(--barva-produktu-svetla); border-color: transparent; box-shadow: none;
+  -webkit-mask: radial-gradient(circle at calc(100% - var(--vykus)) var(--vykus), #000 calc(var(--vykus) - 0.5px), #0000 var(--vykus), #0000 calc(var(--vykus) + 9.5px), #000 calc(var(--vykus) + 10px));
+          mask: radial-gradient(circle at calc(100% - var(--vykus)) var(--vykus), #000 calc(var(--vykus) - 0.5px), #0000 var(--vykus), #0000 calc(var(--vykus) + 9.5px), #000 calc(var(--vykus) + 10px));
+}
+.vykres::after {
+  content: ""; position: absolute; top: 0; right: 0; width: calc(2 * var(--vykus)); height: calc(2 * var(--vykus));
+  border-radius: 50%; background: var(--barva-produktu); pointer-events: none;
+}
+.vykres > :first-child { margin-right: calc(var(--vykus) + 12px); }
+/* The piece comes out of the block when its screen opens — the middle of
+   the logo's animation (0.75–1.15 s there), with its overshoot. */
+.obrazovka.aktivni .vykres::after { animation: dil-ven 520ms var(--odraz) 120ms both; }
+@keyframes dil-ven { from { transform: translate(-9px, 9px) scale(0.55); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* Hlavní číslo — jen tam, kde nese informaci (počet, částka, stav). */
-.cislo-obri { font-weight: 700; font-size: var(--velikost-obri); letter-spacing: -0.05em; line-height: 0.9; font-variant-numeric: tabular-nums; }
+.cislo-obri { font-family: var(--pismo-nadpis); font-weight: 700; font-size: var(--velikost-obri); letter-spacing: -0.04em; line-height: 0.9; font-variant-numeric: tabular-nums; }
 .cislo-radek { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--mezera-4); }
 .cislo-radek p { text-align: right; font-size: var(--velikost-4); line-height: 1.4; }
 
-/* Stupnice: <div class="stupnice" style="--hodnota: 80%"> s rysky, plněním a popisky. */
-.stupnice { display: flex; flex-direction: column; gap: 3px; }
-.stupnice-rysky { position: relative; height: 10px; }
-.stupnice-rysky::before { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 6px; background-image: repeating-linear-gradient(90deg, var(--barva-inkoust) 0 1px, transparent 1px 10%); opacity: 0.3; }
-.stupnice-rysky::after { content: ""; position: absolute; inset: 0; background-image: repeating-linear-gradient(90deg, var(--barva-inkoust) 0 1px, transparent 1px 25%); }
-.stupnice-plneni { height: 2px; width: var(--hodnota, 0%); background: var(--barva-produktu); }
-.stupnice-popisky { display: flex; justify-content: space-between; font-family: var(--pismo-mono); font-size: var(--velikost-5); color: var(--barva-tuzka); }
+/* Stupnice je kóta: <div class="stupnice" style="--hodnota: 80%"> s .stupnice-rysky,
+   .stupnice-plneni a .stupnice-popisky. A dimension line off a drawing — a
+   thin line between two end marks, the measured part in the product's
+   colour with a point where it ends — instead of a progress bar, which
+   every app has. Same three children as in v3, so live apps keep theirs. */
+.stupnice { display: flex; flex-direction: column; gap: 0; padding: 0 5px; }
+.stupnice-rysky {
+  height: 14px;
+  background:
+    linear-gradient(var(--barva-inkoust), var(--barva-inkoust)) left center / 1.5px 100% no-repeat,
+    linear-gradient(var(--barva-inkoust), var(--barva-inkoust)) right center / 1.5px 100% no-repeat,
+    linear-gradient(var(--barva-linka-2), var(--barva-linka-2)) center / 100% 1.5px no-repeat;
+}
+.stupnice-plneni {
+  position: relative; height: 3px; width: var(--hodnota, 0%); margin: -8.5px 0 5.5px;
+  background: var(--barva-produktu); border-radius: 2px; transition: width var(--prechod-pomaly);
+}
+.stupnice-plneni::after {
+  content: ""; position: absolute; right: -5px; top: -3.5px; width: 10px; height: 10px; border-radius: 50%;
+  background: var(--barva-produktu);
+}
+.stupnice-popisky { display: flex; justify-content: space-between; padding-top: 4px; font-family: var(--pismo-mono); font-size: var(--velikost-5); color: var(--barva-tuzka); }
 
 /* Rozpad celku: segmenty ve stupních šedi + legenda (data, ne ozdoba). */
-.segmenty { display: flex; height: 8px; gap: 2px; }
-.segmenty > * { background: var(--barva-linka-2); }
+.segmenty { display: flex; height: 10px; gap: 3px; }
+.segmenty > * { background: var(--barva-linka-2); border-radius: 5px; }
 .segmenty > :nth-child(1) { background: var(--barva-inkoust); }
 .segmenty > :nth-child(2) { background: var(--barva-tuzka-2); }
 .segmenty > :nth-child(3) { background: var(--barva-linka-2); }
 .legenda { display: flex; flex-wrap: wrap; gap: var(--mezera-2) var(--mezera-4); font-size: var(--velikost-4); color: var(--barva-tuzka); margin: 0; padding: 0; list-style: none; }
 .legenda > * { display: flex; align-items: center; gap: 6px; }
-.legenda > *::before { content: ""; width: 8px; height: 8px; background: var(--barva-linka-2); }
+.legenda > *::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--barva-linka-2); }
 .legenda > :nth-child(1)::before { background: var(--barva-inkoust); }
 .legenda > :nth-child(2)::before { background: var(--barva-tuzka-2); }
 
-/* Týden: 7 dní, počet v každém, dnešek orámovaný, volno čárkovaně. */
+/* Týden: 7 dní, počet v každém, dnešek v barvě produktu, volno čárkovaně. */
 .tyden { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
-.tyden > * { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--barva-linka); font-size: var(--velikost-5); color: var(--barva-tuzka); min-width: 0; }
-.tyden > * strong { font-family: var(--pismo); font-size: 1.125rem; font-weight: 700; color: var(--barva-inkoust); }
-.tyden > .dnes { border-color: var(--barva-inkoust); background: var(--barva-list); color: var(--barva-inkoust); }
-.tyden > .dnes strong { color: var(--barva-produktu); }
-.tyden > .volno { border-style: dashed; color: var(--barva-tuzka); }
+.tyden > * { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--barva-linka); border-radius: 12px; background: var(--barva-list); font-size: var(--velikost-5); color: var(--barva-tuzka); min-width: 0; }
+.tyden > * strong { font-family: var(--pismo-nadpis); font-size: 1.125rem; font-weight: 700; color: var(--barva-inkoust); }
+.tyden > .dnes { border-color: var(--barva-produktu); background: var(--barva-produktu-svetla); color: var(--barva-inkoust); }
+.tyden > .dnes strong { color: var(--barva-produktu-text); }
+.tyden > .volno { border-style: dashed; background: none; color: var(--barva-tuzka); }
 .tyden > .volno strong, .tyden > .nula strong { color: var(--barva-linka-2); }
 
 /* Seznam řádků (telefon) a tabulka (širší obrazovky). */
 .seznam { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.radek { display: flex; align-items: center; gap: var(--mezera-3); min-height: 56px; padding: var(--mezera-3) 0; border-bottom: 1px solid var(--barva-linka); color: var(--barva-inkoust); text-decoration: none; }
+.radek { display: flex; align-items: center; gap: var(--mezera-3); min-height: 56px; padding: var(--mezera-3) 0; border-bottom: 1px solid var(--barva-linka); color: var(--barva-inkoust); text-decoration: none; transition: background var(--prechod-rychly); }
+.seznam > .radek:last-child, .seznam > :last-child > .radek { border-bottom-color: transparent; }
 .radek .poradi { font-family: var(--pismo-mono); font-size: var(--velikost-5); color: var(--barva-tuzka); width: 1.5rem; flex-shrink: 0; }
 .radek .hlavni { flex: 1; min-width: 0; }
-.radek .hlavni strong { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.radek .hlavni strong { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .radek .hlavni span { display: block; font-size: var(--velikost-4); color: var(--barva-tuzka); }
 .radek .vpravo { font-size: var(--velikost-4); font-weight: 500; white-space: nowrap; }
-.radek .vpravo.dnes, .dnes-text { color: var(--barva-produktu); font-weight: 700; }
+.radek .vpravo.dnes, .dnes-text { color: var(--barva-produktu-text); font-weight: 700; }
 a.radek:hover { background: var(--barva-list); }
 .tabulka-obal { overflow-x: auto; }
 .tabulka { width: 100%; border-collapse: collapse; font-size: var(--velikost-3); }
 .tabulka th { text-align: left; font-size: var(--velikost-4); font-weight: 500; color: var(--barva-tuzka); padding: 0 var(--mezera-4) var(--mezera-2) 0; border-bottom: 1px solid var(--barva-linka-2); white-space: nowrap; }
 .tabulka td { padding: var(--mezera-4) var(--mezera-4) var(--mezera-4) 0; border-bottom: 1px solid var(--barva-linka); vertical-align: middle; }
 .tabulka .poradi, .tabulka .rozmer-bunka { font-family: var(--pismo-mono); font-size: var(--velikost-5); color: var(--barva-tuzka); }
-.kod { display: inline-block; font-family: var(--pismo-mono); font-size: var(--velikost-5); padding: 3px 7px; background: var(--barva-list); border: 1px solid var(--barva-linka); color: var(--barva-inkoust); }
-.ukazatel { display: inline-block; width: 8px; height: 8px; background: var(--barva-produktu); }
+.kod { display: inline-block; font-family: var(--pismo-mono); font-size: var(--velikost-5); padding: 3px 9px; background: var(--barva-list); border: 1px solid var(--barva-linka); border-radius: 8px; color: var(--barva-inkoust); }
+.ukazatel { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--barva-produktu); }
 
 /* Deník (krátký výpis událostí v mono). */
 .denik { margin: 0; padding: 0; list-style: none; font-size: var(--velikost-4); }
@@ -396,15 +554,15 @@ a.radek:hover { background: var(--barva-list); }
    (non-scaling-stroke). The material colour a customer picks is data:
    JS sets it as --barva-dilu on the .dil (CI forbids colours in HTML). */
 .obrazovka.nastroj.aktivni { gap: 0; }
-.nastroj-lista { display: flex; align-items: center; gap: var(--mezera-3); min-height: 52px; padding-bottom: var(--mezera-2); border-bottom: 1px solid var(--barva-linka); }
+.nastroj-lista { display: flex; align-items: center; gap: var(--mezera-3); min-height: 52px; padding-bottom: var(--mezera-2); }
 .nastroj-lista h2 { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zpet { display: inline-flex; align-items: center; gap: 2px; min-height: var(--dotyk); min-width: var(--dotyk); color: var(--barva-inkoust); text-decoration: none; font-size: var(--velikost-4); }
 .zpet::before { content: ""; width: 18px; height: 18px; background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E") center / contain no-repeat; }
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/svg%3E") center / contain no-repeat; }
 .platno {
   position: relative; min-height: 52dvh; margin: var(--mezera-3) 0; overflow: hidden; touch-action: none;
-  background-color: var(--barva-list); border: 1px solid var(--barva-linka);
+  background-color: var(--barva-list); border: 1px solid var(--barva-linka); border-radius: var(--radius);
   /* Drafting grid, 10 cm at the recommended scale — it measures, so it stays. */
   background-image: linear-gradient(var(--barva-plocha-2) 1px, transparent 1px), linear-gradient(90deg, var(--barva-plocha-2) 1px, transparent 1px);
   background-size: 24px 24px;
@@ -426,17 +584,17 @@ a.radek:hover { background: var(--barva-list); }
 .nastroj-tlacitko {
   flex: 1 0 auto; min-width: 64px; min-height: 56px; padding: 4px 10px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  background: none; border: 1px solid transparent; color: var(--barva-tuzka); cursor: pointer;
-  font: inherit; font-size: var(--velikost-5);
+  background: none; border: 1px solid transparent; border-radius: var(--radius-maly); color: var(--barva-tuzka); cursor: pointer;
+  font: inherit; font-size: var(--velikost-5); transition: background var(--prechod), color var(--prechod);
 }
 .nastroj-tlacitko svg { width: 22px; height: 22px; }
 .nastroj-tlacitko:hover { color: var(--barva-inkoust); }
-.nastroj-tlacitko[aria-pressed="true"] { color: var(--barva-inkoust); background: var(--barva-list); border-color: var(--barva-inkoust); }
+.nastroj-tlacitko[aria-pressed="true"] { color: var(--barva-produktu-text); background: var(--barva-produktu-svetla); border-color: transparent; font-weight: 600; }
 .vlastnosti { display: flex; flex-direction: column; gap: var(--mezera-3); padding: var(--mezera-4) 0; border-top: 1px solid var(--barva-linka); }
 .vlastnosti .radka > .pole { flex: 1 1 7rem; }
 /* Material swatches: a button per colour, aria-label with its name. */
 .barvy { display: flex; flex-wrap: wrap; gap: var(--mezera-2); margin: 0; padding: 0; list-style: none; }
-.barvy button { width: var(--dotyk); height: var(--dotyk); padding: 0; cursor: pointer; background: var(--barva-dilu, var(--barva-list)); border: 1px solid var(--barva-linka-2); }
+.barvy button { width: var(--dotyk); height: var(--dotyk); padding: 0; cursor: pointer; background: var(--barva-dilu, var(--barva-list)); border: 1px solid var(--barva-linka-2); border-radius: 50%; }
 .barvy button[aria-pressed="true"] { outline: 2px solid var(--barva-inkoust); outline-offset: 2px; }
 
 /* Phone: the drawing needs the height more than the menu does — a tool
@@ -445,45 +603,84 @@ a.radek:hover { background: var(--barva-list); }
   .appka:has(.obrazovka.nastroj.aktivni) > .navigace,
   .appka:has(.obrazovka.nastroj.aktivni) > .hlavicka { display: none; }
   .obsah:has(.obrazovka.nastroj.aktivni) { padding-top: calc(var(--mezera-2) + env(safe-area-inset-top)); padding-bottom: 0; }
-  .nastroj .lista-dole { margin: 0 calc(-1 * var(--mezera-5)); }
+  .nastroj .lista-dole { margin: 0 calc(-1 * var(--mezera-5)); bottom: 0; padding-bottom: calc(var(--mezera-3) + env(safe-area-inset-bottom)); }
 }
 
 /* ── Stavy obrazovky (prázdný, načítání, chyba, úspěch) ───────────── */
-.prazdno { display: flex; flex-direction: column; align-items: flex-start; gap: var(--mezera-3); padding: var(--mezera-6) var(--mezera-5); border: 1px dashed var(--barva-linka-2); background: var(--barva-papir); }
-.prazdno .ikona-velka { width: 40px; height: 40px; color: var(--barva-tuzka); }
+.prazdno { display: flex; flex-direction: column; align-items: flex-start; gap: var(--mezera-3); padding: var(--mezera-6) var(--mezera-5); border: 1.5px dashed var(--barva-linka-2); border-radius: var(--radius); background: var(--barva-papir); }
+.prazdno .ikona-velka { width: 40px; height: 40px; color: var(--barva-produktu-text); --sg-tah: 1.4; }
 /* First-run guide (SimteGen.pruvodce): numbered steps, the current one in
-   ink with its button, done ones ticked and quiet. */
+   the product's colour with its button, done ones ticked and quiet. */
 .pruvodce { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--mezera-3);
   counter-reset: krok; width: 100%; max-width: 32rem; }
 .pruvodce li { counter-increment: krok; display: grid; grid-template-columns: 2rem 1fr; gap: var(--mezera-1) var(--mezera-3);
   align-items: start; color: var(--barva-tuzka); }
 .pruvodce li::before { content: counter(krok); grid-row: span 2; width: 2rem; height: 2rem; display: grid; place-items: center;
-  border: 1px solid var(--barva-linka-2); font-family: var(--pismo-mono); font-size: var(--velikost-4); }
+  border: 1px solid var(--barva-linka-2); border-radius: 50%; font-family: var(--pismo-mono); font-size: var(--velikost-4); }
 .pruvodce li[aria-current="step"] { color: var(--barva-inkoust); font-weight: 500; }
-.pruvodce li[aria-current="step"]::before { border-color: var(--barva-inkoust); background: var(--barva-inkoust); color: var(--barva-papir); }
+.pruvodce li[aria-current="step"]::before { border-color: var(--barva-akce); background: var(--barva-akce); color: var(--barva-akce-text); }
 .pruvodce li.hotovo::before { content: "✓"; border-color: var(--barva-uspech); color: var(--barva-uspech); }
 .pruvodce li > .tlacitko, .pruvodce li > button { grid-column: 2; justify-self: start; }
 /* Only the current step acts — in CSS, so the screen has one main action
    before (and without) SimteGen.pruvodce running. */
 .pruvodce li:not([aria-current="step"]) > .tlacitko, .pruvodce li:not([aria-current="step"]) > button { display: none; }
-.kostra { background: linear-gradient(90deg, var(--barva-plocha-2), var(--barva-list), var(--barva-plocha-2)); background-size: 200% 100%; animation: kostra 1.2s linear infinite; min-height: 1rem; }
+.kostra { background: linear-gradient(90deg, var(--barva-plocha-2), var(--barva-list), var(--barva-plocha-2)); background-size: 200% 100%; border-radius: var(--radius-maly); animation: kostra 1.2s linear infinite; min-height: 1rem; }
 @keyframes kostra { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-.hlaska { padding: var(--mezera-3) var(--mezera-4); border: 1px solid currentColor; font-size: var(--velikost-4); }
+/* Loading that is ours (SimteGen.sklada, or <span class="sg-sklada"> with
+   four <i>): the block putting itself together module by module — the first
+   half second of the logo's animation, looped. For a wait with nothing to
+   show a skeleton of; .kostra stays for content that has a shape. */
+.sg-sklada { display: inline-grid; grid-template-columns: repeat(2, 1fr); gap: 2px; width: 28px; height: 28px; flex: none; }
+.sg-sklada > i { background: var(--barva-inkoust); border-radius: 2px; animation: sg-modul 1.5s var(--odraz) infinite both; }
+.sg-sklada > i:nth-child(3) { animation-delay: 0ms; }
+.sg-sklada > i:nth-child(1) { animation-delay: 120ms; }
+.sg-sklada > i:nth-child(4) { animation-delay: 240ms; }
+.sg-sklada > i:nth-child(2) { animation-delay: 360ms; background: var(--barva-produktu); border-radius: 50%; }
+@keyframes sg-modul {
+  0% { opacity: 0; transform: translate(-6px, 6px) scale(0.6); }
+  22%, 78% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+.hlaska { padding: var(--mezera-3) var(--mezera-4); border: 1px solid currentColor; border-radius: var(--radius-maly); font-size: var(--velikost-4); }
 .hlaska.chyba { background: var(--barva-chyba-pozadi); color: var(--barva-chyba); }
 .hlaska.uspech { background: var(--barva-uspech-pozadi); color: var(--barva-uspech); }
 .hlaska.varovani { background: var(--barva-varovani-pozadi); color: var(--barva-varovani); }
 .zprava { min-height: 1.4rem; font-size: var(--velikost-4); color: var(--barva-tuzka); }
 .zprava.chyba { color: var(--barva-chyba); }
-.toast { position: fixed; left: 50%; bottom: calc(5rem + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50; padding: var(--mezera-3) var(--mezera-5); background: var(--barva-inkoust); color: var(--barva-papir); font-size: var(--velikost-4); animation: obrazovka-in var(--prechod) both; }
-.panel-pozadi { position: fixed; inset: 0; background: rgba(20, 20, 20, 0.4); z-index: 40; }
-.panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: 85dvh; overflow: auto; background: var(--barva-papir); border-top: 1px solid var(--barva-inkoust); padding: var(--mezera-5) var(--mezera-5) calc(var(--mezera-5) + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: var(--mezera-4); animation: obrazovka-in var(--prechod) both; }
+/* The toast carries the piece: a round mark in the product's colour and one
+   wave going out from it — what the logo does when the piece has landed
+   (0.85–1.55 s there). It says "done" before the words are read. */
+.toast {
+  position: fixed; left: 50%; bottom: calc(5.25rem + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50;
+  display: flex; align-items: center; gap: var(--mezera-3); max-width: calc(100vw - 2rem);
+  padding: var(--mezera-3) var(--mezera-5) var(--mezera-3) var(--mezera-3);
+  background: var(--barva-inkoust); color: var(--barva-papir); border-radius: 999px; box-shadow: var(--stin-vysoky);
+  font-size: var(--velikost-4); animation: toast-in 280ms var(--odraz) both;
+}
+.toast::before {
+  content: ""; width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--barva-produktu);
+  animation: sg-vlna 900ms ease-out 160ms both;
+}
+@keyframes toast-in { from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(0.96); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes sg-vlna { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--barva-papir) 55%, transparent); } to { box-shadow: 0 0 0 12px transparent; } }
+.panel-pozadi { position: fixed; inset: 0; background: rgba(20, 20, 20, 0.42); z-index: 40; animation: pozadi-in var(--prechod) both; }
+@keyframes pozadi-in { from { opacity: 0; } to { opacity: 1; } }
+.panel {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-height: 85dvh; overflow: auto;
+  background: var(--barva-papir); border-radius: 24px 24px 0 0; box-shadow: var(--stin-vysoky);
+  padding: var(--mezera-5) var(--mezera-5) calc(var(--mezera-5) + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: var(--mezera-4); animation: panel-in 300ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+@keyframes panel-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 /* Potvrzení a dotaz (SimteGen.potvrd / zeptej) and the undo toast
    (SimteGen.vratitelne) — drawn by simtegen.js instead of confirm()/prompt(). */
 .sg-dialog-akce .tlacitko { flex: 1 1 9rem; }
-.sg-vratit { display: flex; align-items: center; gap: var(--mezera-4); max-width: calc(100vw - 2rem); padding-right: var(--mezera-2); }
+.sg-vratit { gap: var(--mezera-3); padding-right: var(--mezera-2); }
 .sg-vratit button { min-height: var(--dotyk); padding: 0 var(--mezera-3); background: none; border: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* ── Úvodní obrazovka s logem (vkládá ji web/simtegen.js) ─────────── */
+/* Unchanged from v3 on purpose: this is the owner's animation of the mark,
+   and every small motion above is a piece of it. */
 .sg-start {
   position: fixed; inset: 0; z-index: 1000;
   display: flex; flex-direction: column; justify-content: space-between;
@@ -495,7 +692,7 @@ a.radek:hover { background: var(--barva-list); }
 }
 .sg-start--pryc { opacity: 0; transform: translateY(-8px); pointer-events: none; }
 .sg-start-horni { display: flex; justify-content: space-between; align-items: center; font-family: var(--pismo-mono); font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--barva-tuzka); }
-.sg-start-horni::after { content: ""; width: 10px; height: 10px; background: var(--barva-produktu); }
+.sg-start-horni::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--barva-produktu); }
 .sg-start-stred { display: flex; flex-direction: column; gap: 1.1rem; width: min(100%, 24rem); }
 .sg-start .znacka-ctverec { width: 6.5rem; height: 6.5rem; }
 .sg-start-znacka { display: block; width: 6.5rem; height: 6.5rem; overflow: visible; }
@@ -522,16 +719,16 @@ html.sg-v-aplikaci .sg-objednavka-mimo { display: none !important; }
 html:not(.sg-ukazka) [data-ukazka] { display: none !important; }
 .sg-play { display: flex; flex-direction: column; gap: var(--mezera-3); }
 .sg-play-nabidka { display: flex; flex-direction: column; gap: var(--mezera-2); padding-top: var(--mezera-3); border-top: 1px solid var(--barva-linka); }
-.sg-recenze { display: flex; flex-direction: column; gap: var(--mezera-3); margin-bottom: var(--mezera-4); padding: var(--mezera-4); background: var(--barva-list); border: 1px solid var(--barva-linka); border-left: 2px solid var(--barva-inkoust); }
+.sg-recenze { display: flex; flex-direction: column; gap: var(--mezera-3); margin-bottom: var(--mezera-4); padding: var(--mezera-4); background: var(--barva-list); border: 1px solid var(--barva-linka); border-radius: var(--radius); box-shadow: var(--stin); }
 .sg-recenze-akce { display: flex; flex-wrap: wrap; gap: var(--mezera-2); }
-.sg-play-cena { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.03em; color: var(--barva-inkoust); }
-.sg-ukazka-pruh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mezera-2) var(--mezera-3); padding: var(--mezera-3) var(--mezera-4); padding-top: calc(var(--mezera-3) + env(safe-area-inset-top)); background: var(--barva-list); border-bottom: 1px solid var(--barva-inkoust); font-size: var(--velikost-4); color: var(--barva-inkoust); }
+.sg-play-cena { font-family: var(--pismo-nadpis); font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; color: var(--barva-inkoust); }
+.sg-ukazka-pruh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mezera-2) var(--mezera-3); padding: var(--mezera-3) var(--mezera-4); padding-top: calc(var(--mezera-3) + env(safe-area-inset-top)); background: var(--barva-list); border-bottom: 1px solid var(--barva-linka); font-size: var(--velikost-4); color: var(--barva-inkoust); }
 
 /* Film produktu pod úvodní větou (vkládá ho simtegen.js z video_webu v
-   manifestu): celá šířka sloupce, 16 : 9 i před načtením (plakát), linka
-   jako u karty — obrázek ve značce, ne vložený přehrávač. */
+   manifestu): celá šířka sloupce, 16 : 9 i před načtením (plakát), zaoblený
+   jako karta — obrázek ve značce, ne vložený přehrávač. */
 .sg-video { margin: var(--mezera-3) 0; }
-.sg-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--barva-list); border: 1px solid var(--barva-linka); }
+.sg-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--barva-list); border: 1px solid var(--barva-linka); border-radius: var(--radius); }
 
 /* ── Zkušební období a ukázková data (vkládá web/simtegen.js) ─────── */
 /* Pruh nad obsahem, ne přes něj: odjede se stránkou a nic nezakrývá.
@@ -542,14 +739,14 @@ html:not(.sg-ukazka) [data-ukazka] { display: none !important; }
 .sg-pruh {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mezera-2) var(--mezera-4);
   padding: var(--mezera-2) var(--mezera-2) var(--mezera-2) var(--mezera-4);
-  background: var(--barva-list); border: 1px solid var(--barva-linka); border-left: 3px solid var(--barva-produktu);
+  background: var(--barva-list); border: 1px solid var(--barva-linka); border-radius: var(--radius-maly);
   color: var(--barva-inkoust); animation: obrazovka-in var(--prechod) both;
 }
 .sg-pruh-text { flex: 1 1 14rem; color: inherit; font-size: var(--velikost-4); }
 .sg-pruh .tlacitko { flex: 0 0 auto; }
 .sg-pruh--brzy { background: var(--barva-varovani-pozadi); color: var(--barva-varovani); border-color: currentColor; }
 .sg-pruh--konec { background: var(--barva-chyba-pozadi); color: var(--barva-chyba); border-color: currentColor; }
-.sg-pruh--ukazka { border-left-color: var(--barva-inkoust); border-style: dashed; border-left-style: solid; }
+.sg-pruh--ukazka { border-style: dashed; border-color: var(--barva-linka-2); }
 /* Změna zásad a podmínek: jeden sloupec, každý dokument samostatný blok
    s vlastními odkazy hned pod svým shrnutím (v řadě vedle sebe se na
    tabletu odkazy jednoho dokumentu octly vedle shrnutí druhého). Text je
@@ -585,13 +782,24 @@ html:not(.sg-ukazkova-nabidka) [data-ukazkova-data] { display: none !important; 
 /* ── Přepínač jazyka a měny (vkládá web/simtegen.js) ──────────────── */
 /* Do data-prepinac-jazyka / data-prepinac-meny, typicky v patičce nebo
    u ceníku. Tichá tlačítka vedle sebe, zvolené podtržené barvou produktu —
-   ne další černá akce na obrazovce. Dotykový cíl drží .tlacitko. */
+   ne další hlavní akce na obrazovce. Dotykový cíl drží .tlacitko. */
 /* Language: one settings row like any other (.radek), the device's language
    preselected; the phone's own picker opens on tap. */
 .sg-jazyk { display: flex; align-items: center; gap: var(--mezera-3); min-height: 56px; padding: var(--mezera-3) 0; border-bottom: 1px solid var(--barva-linka); color: var(--barva-inkoust); }
 .sg-jazyk-popisek { flex: 1; }
 .sg-jazyk-volba { font: inherit; color: var(--barva-tuzka); background: transparent; border: 0; padding: var(--mezera-2) 0; min-height: 44px; text-align: right; cursor: pointer; }
 .sg-jazyk-volba:focus-visible { outline: 2px solid var(--barva-produktu); outline-offset: 2px; }
+
+/* ── Díl s číslem (řádek výrobce) ─────────────────────────────────── */
+/* „Pneusklad je díl 01 od simtegen“ — the maker's line, in Účet and under
+   e-mails: every app is a numbered part of one set. The mark is the small
+   clean one; the number is data (mono). SimteGen.vyrobce() writes it from
+   the manifest, or by hand: <p class="sg-vyrobce"><span class="znacka-ctverec">
+   </span>Text <span class="rozmer">01</span></p>. */
+.sg-vyrobce { display: flex; align-items: center; gap: var(--mezera-2); font-size: var(--velikost-4); color: var(--barva-tuzka); }
+.sg-vyrobce .znacka-ctverec { width: 18px; height: 18px; }
+.sg-vyrobce strong { color: var(--barva-inkoust); font-weight: 700; letter-spacing: -0.03em; }
+.paticka .sg-vyrobce { flex: 1 1 100%; }
 
 /* ── Pomocné ──────────────────────────────────────────────────────── */
 [hidden] { display: none !important; }
@@ -602,9 +810,9 @@ html:not(.sg-ukazkova-nabidka) [data-ukazkova-data] { display: none !important; 
    Klávesnice a čtečka). Not display:none — that would hide it from it too. */
 .jen-ctecka { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
-.titulek-velky { font-size: clamp(2.25rem, 8vw, 3.75rem); font-weight: 700; letter-spacing: -0.05em; line-height: 0.98; }
-.titulek-cena { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.035em; color: var(--barva-inkoust); }
-.paticka { display: flex; flex-wrap: wrap; gap: var(--mezera-2) var(--mezera-4); padding: var(--mezera-5) var(--mezera-5) calc(var(--mezera-5) + env(safe-area-inset-bottom)); border-top: 1px solid var(--barva-linka); font-size: var(--velikost-4); }
+.titulek-velky { font-family: var(--pismo-nadpis); font-size: clamp(2.25rem, 8vw, 3.75rem); font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
+.titulek-cena { font-family: var(--pismo-nadpis); font-size: 1.75rem; font-weight: 700; letter-spacing: -0.025em; color: var(--barva-inkoust); }
+.paticka { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mezera-2) var(--mezera-4); padding: var(--mezera-5) var(--mezera-5) calc(var(--mezera-5) + env(safe-area-inset-bottom)); border-top: 1px solid var(--barva-linka); font-size: var(--velikost-4); }
 .paticka a { color: var(--barva-tuzka); text-decoration: none; }
 .paticka a:hover { color: var(--barva-inkoust); }
 .radka { display: flex; align-items: center; gap: var(--mezera-3); flex-wrap: wrap; }
@@ -621,22 +829,24 @@ html:not(.sg-ukazkova-nabidka) [data-ukazkova-data] { display: none !important; 
     grid-column: 1; grid-row: 1 / span 99; order: 0;
     position: sticky; top: 0; height: 100dvh; bottom: auto;
     display: flex; flex-direction: column; gap: 6px;
-    padding: 1.4rem 0 1rem; border-top: 0; border-right: 1px solid var(--barva-linka);
+    margin: 0; padding: 1.4rem 0.6rem 1rem; border: 0; border-right: 1px solid var(--barva-linka); border-radius: 0;
+    background: var(--barva-papir); box-shadow: none;
   }
-  .navigace > a, .navigace > button { flex-direction: column; min-height: 68px; font-size: 0.8125rem; position: relative; text-align: center; }
-  .navigace > a svg, .navigace > button svg { display: block; }
-  .navigace [aria-current="page"]::before { position: absolute; left: 0; top: 18px; width: 3px; height: 32px; }
+  .navigace > a, .navigace > button { min-height: 64px; gap: 4px; border-radius: var(--radius-maly); font-size: 0.8125rem; text-align: center; }
+  .navigace > a svg, .navigace > button svg { width: 22px; height: 22px; }
   .navigace .znacka { display: flex; justify-content: center; margin-bottom: 1.4rem; min-height: 0; }
   .navigace .znacka .znacka-slovo { display: none; }
   .navigace .znacka .znacka-ctverec { width: 40px; height: 40px; }
   .navigace .mezera { display: block; flex: 1; }
   .navigace .verze { display: block; text-align: center; font-family: var(--pismo-mono); font-size: var(--velikost-5); color: var(--barva-tuzka); }
   .navigace .nahlasit-chybu { display: flex; border: 0; background: none; flex-direction: column; font-size: var(--velikost-5); color: var(--barva-tuzka); min-height: 64px; }
-  .hlavicka { padding: 1.6rem 2.5rem 0.9rem; border-bottom: 1px solid var(--barva-inkoust); }
+  /* Beside the rail the header is part of the page, not a band over it. */
+  .hlavicka { --pod-znackou: var(--barva-papir); padding: 1.6rem 2.5rem 0.9rem; border-bottom: 1px solid var(--barva-linka); }
   .hlavicka h1 { font-size: 1.625rem; }
+  .hlavicka h1::before { display: none; }
   .hlavicka .nahlasit-chybu { display: none; }
   .obsah { padding: 1.75rem 2.5rem 3rem; }
-  .lista-dole { position: static; padding: 0; border: 0; background: none; }
+  .lista-dole, :where(.appka:has(> .navigace:not([hidden]))) .lista-dole { position: static; padding: 0; background: none; }
   .lista-dole .tlacitko { flex: 0 1 auto; min-width: 18rem; }
   .mrizka { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.75rem; }
   .mrizka > * { grid-column: 1 / -1; }
@@ -646,10 +856,11 @@ html:not(.sg-ukazkova-nabidka) [data-ukazkova-data] { display: none !important; 
   .jen-telefon { display: none !important; }
   .toast { bottom: 2rem; }
   .nastroj-tlacitko { flex: 0 0 auto; min-width: 84px; }
-  .panel { left: auto; right: 0; top: 0; width: min(28rem, 100%); max-height: none; border-top: 0; border-left: 1px solid var(--barva-inkoust); }
+  .panel { left: auto; right: 0; top: 0; width: min(28rem, 100%); max-height: none; border-radius: 24px 0 0 24px; animation-name: panel-in-bok; }
   /* A question is not a side sheet: centred, as tall as its content. */
-  .panel.sg-dialog { inset: 0; margin: auto; width: min(28rem, calc(100% - 2rem)); height: fit-content; border: 1px solid var(--barva-inkoust); }
+  .panel.sg-dialog { inset: 0; margin: auto; width: min(28rem, calc(100% - 2rem)); height: fit-content; border-radius: 24px; animation-name: panel-in; }
 }
+@keyframes panel-in-bok { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 
 /* ── Nástroj ≥ 1000 px: výkres vlevo, vlastnosti a akce vpravo ────── */
 /* Not from 768: beside the icon rail a narrow tablet left the drawing a
@@ -668,15 +879,13 @@ html:not(.sg-ukazkova-nabidka) [data-ukazkova-data] { display: none !important; 
 /* ── Notebook ≥ 1200 px: boční menu s textem ──────────────────────── */
 @media (min-width: 1200px) {
   .appka { grid-template-columns: var(--sirka-menu) minmax(0, 1fr); }
-  .appka > .navigace { padding: 1.75rem 1.25rem 1.25rem; gap: 4px; }
-  .navigace > a, .navigace > button { flex-direction: row; justify-content: flex-start; min-height: 46px; padding: 0 0.75rem 0 2rem; font-size: 0.9375rem; text-align: left; }
-  .navigace > a svg, .navigace > button svg { display: none; }
-  .navigace [aria-current="page"] { background: var(--barva-list); border: 1px solid var(--barva-linka); padding-left: 0.75rem; }
-  .navigace [aria-current="page"]::before { position: static; width: 8px; height: 8px; margin-right: 6px; }
-  .navigace .znacka { justify-content: flex-start; align-items: center; gap: 10px; padding: 0 0.75rem 1.5rem; margin-bottom: 0.5rem; border-bottom: 1px solid var(--barva-linka); }
+  .appka > .navigace { padding: 1.75rem 1rem 1.25rem; gap: 4px; }
+  .navigace > a, .navigace > button { flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 46px; padding: 0 0.75rem; font-size: 0.9375rem; text-align: left; }
+  .navigace > a svg, .navigace > button svg { width: 20px; height: 20px; }
+  .navigace .znacka { justify-content: flex-start; align-items: center; gap: 10px; padding: 0 0.75rem 1.5rem; margin-bottom: 0.5rem; border-bottom: 1px solid var(--barva-linka); border-radius: 0; }
   .navigace .znacka .znacka-slovo { display: block; }
   .navigace .znacka .znacka-ctverec { width: 30px; height: 30px; }
-  .navigace .nahlasit-chybu { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 0 0.75rem; border-top: 1px solid var(--barva-linka); min-height: 46px; font-size: 0.875rem; }
+  .navigace .nahlasit-chybu { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 0 0.75rem; border-top: 1px solid var(--barva-linka); border-radius: 0; min-height: 46px; font-size: 0.875rem; }
   .navigace .nahlasit-chybu svg { display: block; width: 18px; height: 18px; }
   .navigace .verze { text-align: left; padding: 0.5rem 0.75rem 0; }
   .hlavicka { padding: 2rem 3.5rem 1rem; }
@@ -689,12 +898,14 @@ html:not(.sg-ukazkova-nabidka) [data-ukazkova-data] { display: none !important; 
    Without these rules a print was the phone layout with the menu, the
    sticky bars and the dark scheme's colours. Last in the file, so it wins
    over the width layouts above. [data-tisk] buttons (simtegen.js) print
-   the screen or, with data-tisk="#id", only that element. */
+   the screen or, with data-tisk="#id", only that element. Paper gets no
+   shadows, tints or bitten corners — ink is the customer's. */
 @media print {
   :root {
     --barva-papir: #ffffff; --barva-list: #ffffff; --barva-inkoust: #000000;
     --barva-tuzka: #3d3b37; --barva-tuzka-2: #6b6862; --barva-tuzka-3: #8a877f;
     --barva-linka: #c9c4b8; --barva-linka-2: #a9a59c; --barva-plocha-2: #f1efe9;
+    --barva-produktu-svetla: #ffffff; --stin: none; --stin-vysoky: none;
   }
   @page { margin: 12mm; }
   body { background: #ffffff; font-size: 11pt; }
@@ -704,13 +915,18 @@ html:not(.sg-ukazkova-nabidka) [data-ukazkova-data] { display: none !important; 
   [data-tisk], [data-netisknout] { display: none !important; }
   /* The product's name heads the page — also on a tool screen, whose
      phone layout hides the header (paper is narrower than 768 px). */
-  .hlavicka, .appka:has(.obrazovka.nastroj.aktivni) > .hlavicka { display: flex !important; position: static; padding: 0 0 4mm; border-bottom: 1px solid #000000; }
+  .hlavicka, .appka:has(.obrazovka.nastroj.aktivni) > .hlavicka { display: flex !important; position: static; padding: 0 0 4mm; background: none; border-bottom: 1px solid #000000; }
+  .hlavicka h1::before { display: none; }
   .obsah { max-width: none; padding: 4mm 0 0; }
   .obrazovka.aktivni { animation: none; }
-  .platno { min-height: 0; margin: 0; border: 0; background: none; break-inside: avoid; }
+  .karta { border-radius: 0; box-shadow: none; }
+  .vykres { -webkit-mask: none; mask: none; border-color: #000000; }
+  .vykres::after { display: none; }
+  .vykres > :first-child { margin-right: 0; }
+  .platno { min-height: 0; margin: 0; border: 0; border-radius: 0; background: none; break-inside: avoid; }
   .platno > svg { position: static; width: 100%; height: auto; max-width: none; max-height: 240mm; }
   .platno .dil.vybrany { stroke: var(--barva-inkoust); stroke-width: 1.5; }  /* a selection is not part of the design */
-  .platno, .barvy button, .stupnice-plneni, .segmenty > *, .ukazatel { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .platno, .barvy button, .stupnice-plneni, .stupnice-plneni::after, .segmenty > *, .ukazatel { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .karta, .radek, .tabulka tr, .cislo-radek, .sekce-titulek { break-inside: avoid; }
   .sekce-titulek { break-after: avoid; }
   .tabulka-obal { overflow: visible; }
