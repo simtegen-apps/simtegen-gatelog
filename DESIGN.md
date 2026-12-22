@@ -1,4 +1,4 @@
-# Design produktu — návrhový systém v3 „Papír a výkres“
+# Design produktu — návrhový systém v4 „Dílna“
 
 Závazné pro stavitele i recenzenta. Tenhle soubor a `web/styl.css`,
 `web/simtegen.js` a písma ve `web/pismo/` jsou **infrastruktura šablony**:
@@ -6,13 +6,13 @@ stavitel je při každé stavbě přepíše aktuální verzí, v produktu se
 neupravují. Produkt mění jen `web/produkt.css` (svou barvu) a vlastní
 obrazovky.
 
-Proč v3: v2 nesla firemní podpis všemi vrstvami naráz — tečková mřížka,
-ořezové značky, mono štítky velkými písmeny, číslované sekce, obří číslo
-na každé obrazovce. Zákazníci appky četli jako nepřehledné. v3 nechává
-podpis tam, kde ho člověk pozná (logo, úvodní obrazovka, papír, černá
-akce, barva produktu), a všechno ostatní ztišuje. A přidává druhý typ
-obrazovky — **nástroj** — protože u produktu, kde zákazník něco skládá,
-je hodnota ve výkresu, ne v čísle.
+Proč v4: v3 („Papír a výkres“) appky ztišila a zpřehlednila, ale majitel
+je popsal jako mrtvé, šedé, hranaté a laciné — a jednu od druhé nešlo
+poznat. v4 nechává, co fungovalo (papír a inkoust, logo „Díl“, málo slov,
+dva typy obrazovek, výkres), a mění povrch: zaoblené plochy s měkkým
+stínem, nadpisy vlastním písmem, **hlavní akce v barvě produktu** a pohyb
+vzatý z animace loga. Názvy tříd se nezměnily — appka postavená ve v3
+dostane v4 obnovou šablony bez zásahu do svých stránek.
 
 **Pravidlo jednoduchosti:** když váháš, jestli prvek přidat, nepřidávej ho.
 Každá obrazovka má jednu věc, kvůli které existuje — ta je největší a
@@ -48,27 +48,67 @@ každé obrazovce:
 
 ## Podpis firmy (co má každá appka)
 
-- **Úvodní obrazovka s logem SimteGen** při každém startu — dělá ji
-  `web/simtegen.js`, stránka ho jen načte (viz Kostra). Logo „Díl“ se při
-  prvním otevření poskládá animací; kulatý díl v něm má barvu produktu.
-  Značku jinde v appce dává jen třída `.znacka-ctverec` — nikdy ji nekresli
-  vlastním obrázkem.
+Podle těchhle věcí zákazník pozná appku od SimteGenu. Všechny dělá
+`styl.css` a `simtegen.js` — ty je jen používáš správnými třídami.
+
+1. **Úvodní obrazovka s logem** při každém startu — dělá ji
+   `web/simtegen.js`, stránka ho jen načte (viz Kostra). Logo „Díl“ se při
+   prvním otevření poskládá animací; kulatý díl v něm má barvu produktu.
+   Značku jinde v appce dává jen třída `.znacka-ctverec` (a hlavička ji na
+   telefonu kreslí sama před názvem) — nikdy ji nekresli vlastním obrázkem.
+2. **Výkus a díl.** Nejdůležitější karta obrazovky (`.karta.vykres`) má
+   vykousnutý pravý horní roh a v něm kulatý díl v barvě produktu — blok
+   a díl z loga ve velikosti karty. Jedna taková karta na obrazovku, nahoře.
+   První řádek karty si místo u výkusu nechá sám.
+3. **Tlačítko s ikonou v podkladu.** Hlavní akce (`.tlacitko`) je v barvě
+   produktu a pod nápisem má velkou, slabou, pootočenou ikonu té akce,
+   oříznutou pravým okrajem. Bez vlastní ikony je to šipka; s ikonou ze sady
+   (`<svg><use href="ikony.svg#pridat"/></svg>` uvnitř tlačítka) je to ona.
+   Při stisku tlačítko povolí a ikona povyroste. **Jedna hlavní akce na
+   obrazovku**; všechno ostatní je `.tlacitko.vedlejsi` (bílá plocha, ikona
+   zůstává malá vedle slova).
+4. **Kóta místo ukazatele.** Kolik z kolika (zkušební dny, zaplněný sklad,
+   hotové kusy) ukazuje `.stupnice`: tenká čára mezi dvěma ryskami, změřená
+   část v barvě produktu s bodem na konci, čísla v mono. Žádný vlastní
+   „progress bar“.
+5. **Výkres.** Co jde nakreslit, appka kreslí jako technický výkres s kótami
+   (`.platno`, viz Nástroj) — i na úvodní stránce.
+6. **Pohyb z loga.** Malé pohyby jsou kousky animace loga, žádné jiné
+   nevymýšlej: díl karty vyjede z výkusu, když se obrazovka otevře; hotovou
+   věc potvrdí `.toast` s dílem, od kterého se rozběhne vlna; čekání bez
+   tvaru ukáže `SimteGen.sklada()` — blok, který se skládá z modulů.
+7. **Díl s číslem.** Každá appka je díl jedné sady: řádek výrobce
+   („Pneusklad je díl 01 od SimteGen“) dá `simtegen.js` do
+   `<div data-vyrobce></div>` — v produktu s účty na obrazovku Účet, jinde
+   do patičky. Číslo přiděluje firma: SimteGen ho zapíše do manifestu
+   (`dil`) a `vykresli_seo.py` z něj udělá `<meta name="simtegen-dil">`.
+   Bez něj řádek číslo vynechá. Nikdy si ho nevymýšlej a `dil` ani tu
+   značku sám nepiš.
+
+K tomu základ, který drží všechno pohromadě:
+
 - **Papír a inkoust.** Teplý papír (bez teček — ty patří jen úvodní
-  obrazovce a grafice v obchodě), černý inkoust, vlasové linky místo
-  stínů, ostré rohy.
-- **Písmo.** Schibsted Grotesk na všechno včetně štítků a nadpisů sekcí —
-  normální věty, malá písmena. **Plex Mono jen na to, co se měří nebo
-  kóduje:** `205/55 R16`, `A-12`, `600 × 720`, čas v deníku. Nikdy na věty,
-  nikdy velkými písmeny.
-- **Černá hlavní akce** (`.tlacitko`) — jedna na obrazovku.
-- **Barva produktu jen jako ukazatel**: čtvereček u názvu, aktivní položka
-  menu, plnění stupnice, „Dnes“, vybraný díl a kóty na výkresu. Nikdy
-  jako plocha pod textem, nikdy na hlavním tlačítku — to je vždy černé.
+  obrazovce a grafice v obchodě), černý inkoust; plochy jsou bílé listy se
+  zaoblenými rohy a měkkým stínem.
+- **Písmo.** Nadpisy (`h1`–`h3`, `.sekce-titulek`, velké číslo) Bricolage
+  Grotesque, všechno ostatní Schibsted Grotesk — normální věty, malá
+  písmena. **Plex Mono jen na to, co se měří nebo kóduje:** `205/55 R16`,
+  `A-12`, `600 × 720`, čas v deníku. Nikdy na věty, nikdy velkými písmeny.
+- **Barva produktu** nese hlavní akci, díl na kartě, aktivní položku menu,
+  kótu, „Dnes“, vybraný díl a kóty na výkresu; její světlý odstín
+  (`--barva-produktu-svetla`) je plocha hlavičky na telefonu a hlavní karty.
+  Text v barvě produktu piš jen proměnnou `--barva-produktu-text` (je
+  ztmavená, aby se dala číst i na světlém odstínu). Jinou plochu barvou
+  produktu nevybarvuj — čím víc jí je, tím míň říká, kde je hlavní akce.
 
 ## Téma produktu (co má každá appka jiné)
 
 - Barva v `web/produkt.css` podle tématu (pneuservis rumělka, truhlář
-  jedle …), kontrast na papíře ≥ 4.5:1 — CI to spočítá.
+  jedle …), světlá a v `@media (prefers-color-scheme: dark)` tmavá, obě
+  s kontrastem na svém papíře ≥ 4.5:1 — CI to spočítá (soubor bez tmavé
+  barvy neprojde: tmavý papír by ukázal tu světlou). Stejný kontrast
+  pak drží bílý text na hlavním tlačítku; světlý odstín a barvu textu si
+  `styl.css` z té jedné hodnoty odvodí sám.
 - Slovník a jednotky oboru (rozměry, kódy míst, čísla zakázek),
   piktogram tématu v ikoně aplikace.
 - Detail, který **nese informaci**: výkres s kótami, stupnice s čísly,
@@ -145,10 +185,10 @@ rychle a ukázat zákazníkovi jinak než na papíře“.
 
 ## Přehlednost
 
-- **Jedna hlavní akce na obrazovku** (černé tlačítko se šipkou,
+- **Jedna hlavní akce na obrazovku** (tlačítko v barvě produktu,
   `.tlacitko`). Další akce jsou vedlejší (`.tlacitko.vedlejsi`) nebo
   odkazy — nejvýš dvě vedlejší vedle hlavní. Víc akcí = rozdělit
-  obrazovku nebo schovat do „Více“. CI počítá černá tlačítka na celé
+  obrazovku nebo schovat do „Více“. CI počítá hlavní tlačítka na celé
   obrazovce, ne jen na tom, co je vidět.
 - Text nejméně 13 px (třídy systému to drží samy; vlastní menší písmo
   CI odmítne).
@@ -186,9 +226,9 @@ rychle a ukázat zákazníkovi jinak než na papíře“.
 
 | Šířka | Navigace | Obsah |
 |---|---|---|
-| telefon < 768 px | pás dole s textem (na nástroji schovaný) | jeden sloupec, `.lista-dole` drží hlavní akci v dosahu palce |
-| tablet 768–1199 px | levý pruh s ikonami, dole Nahlásit chybu a verze | `.mrizka` o 12 sloupcích, třídy `.s4`–`.s8`; nástroj od 1000 px: výkres vlevo, vlastnosti vpravo |
-| notebook ≥ 1200 px | boční menu s textem a značkou | totéž, obsah do 1200 px; `.dva-sloupce` se skládá samo |
+| telefon < 768 px | plovoucí pás dole, ikona a slovo (na nástroji schovaný); hlavička v světlém odstínu produktu se značkou | jeden sloupec, `.lista-dole` drží hlavní akci v dosahu palce, nad menu |
+| tablet 768–1199 px | levý pruh s ikonou a slovem, dole Nahlásit chybu a verze | `.mrizka` o 12 sloupcích, třídy `.s4`–`.s8`; nástroj od 1000 px: výkres vlevo, vlastnosti vpravo |
+| notebook ≥ 1200 px | boční menu s ikonou, textem a značkou | totéž, obsah do 1200 px; `.dva-sloupce` se skládá samo |
 
 Na žádné šířce nic nepřetéká vodorovně; tabulky jsou v `.tabulka-obal`.
 
@@ -198,22 +238,23 @@ Na žádné šířce nic nepřetéká vodorovně; tabulky jsou v `.tabulka-obal`
 |---|---|
 | `.sekce-titulek` | nadpis sekce obyčejnými slovy s odkazem vpravo („Vše →“) |
 | `.stitek` | krátký popisek nad hodnotou („Přihlášeni jako“) |
-| `.karta`, `.karta.vykres` | plocha; `.vykres` ji orámuje inkoustem — jen ta nejdůležitější |
+| `.karta`, `.karta.vykres` | bílý list; `.vykres` je hlavní karta obrazovky — světlý odstín produktu, výkus a díl v rohu (jedna na obrazovku) |
 | `.cislo-obri`, `.cislo-radek` | velké číslo a popis vedle něj — jen když číslo nese informaci |
 | `.nastroj`, `.nastroj-lista`, `.zpet` | obrazovka typu nástroj a její horní lišta |
 | `.platno` + `<svg>` s `.stena`, `.dil`(`.vybrany`), `.detail`, `.otvor`, `.kota`, `.popis-dilu` | výkres přes celou plochu |
 | `.nastroje` / `.nastroj-tlacitko` | lišta nástrojů pod výkresem |
 | `.vlastnosti`, `.barvy` | vlastnosti vybraného dílu, vzorník barev (`--barva-dilu`) |
-| `.stupnice` + `style="--hodnota: 80%"` | rysky, plnění v barvě produktu, `.stupnice-popisky` s čísly |
+| `.stupnice` + `style="--hodnota: 80%"` s `.stupnice-rysky`, `.stupnice-plneni`, `.stupnice-popisky` | kóta: čára mezi ryskami, změřená část v barvě produktu, čísla v mono |
 | `.segmenty` + `.legenda` | rozpad celku do 3 dílů ve stupních šedi s popisky |
 | `.tyden` (`.dnes`, `.volno`, `.nula`) | 7 dní s počtem |
 | `.seznam` / `.radek` (`.hlavni`, `.vpravo`, `.vpravo.dnes`) | seznam na telefonu |
 | `.tabulka-obal` + `.tabulka` | tabulka na širších obrazovkách |
-| `.kod`, `.rozmer`, `.ukazatel` | štítek kódu, mono rozměr, čtvereček barvy produktu |
+| `.kod`, `.rozmer`, `.ukazatel` | štítek kódu, mono rozměr, tečka v barvě produktu |
 | `.denik` | krátký výpis událostí, čas v mono |
-| `.tlacitko`, `.vedlejsi`, `.varovne`, `.ikona`, `.plne` | akce |
-| `.pole`, `.volba` | formulář: popisek nad polem, spodní linka, zaškrtávátko |
-| `.prazdno`, `.kostra`, `.hlaska`, `.toast`, `.panel` | stavy a překryvy |
+| `.tlacitko`, `.vedlejsi`, `.varovne`, `.ikona`, `.plne`, `.bez-sipky` | akce: hlavní v barvě produktu s ikonou v podkladu, ostatní tiché |
+| `.pole`, `.volba` | formulář: popisek nad polem, zaoblené pole, zaškrtávátko |
+| `.prazdno`, `.kostra`, `.sg-sklada`, `.hlaska`, `.toast`, `.panel` | stavy a překryvy |
+| `[data-vyrobce]` → `.sg-vyrobce` | řádek výrobce („… je díl 01 od SimteGen“), píše ho `simtegen.js`; číslo z `dil` v manifestu |
 | `.jen-telefon`, `.jen-siroke` | ukázat jen na telefonu / jen na tabletu a výš |
 
 Ikony: ze sady `web/ikony.svg` (viz Ikony níž).
@@ -221,14 +262,19 @@ Ikony: ze sady `web/ikony.svg` (viz Ikony níž).
 ## Ikony (`web/ikony.svg`)
 
 Jedna sada pro všechny appky, aby stejná věc vypadala všude stejně (Nahlásit
-chybu byla vlajka, bublina i trojúhelník). Mřížka 24, tah 1,6, bez výplně,
-barva textu. Sada je infrastruktura šablony — stavba ji obnoví, v produktu
-se neupravuje.
+chybu byla vlajka, bublina i trojúhelník). Mřížka 24, tah 1,8 s kulatými
+konci a rohy, bez výplně, barva textu. Sada je infrastruktura šablony —
+stavba ji obnoví, v produktu se neupravuje.
 
 ```html
 <a href="#sklad"><svg aria-hidden="true"><use href="ikony.svg#sklad"/></svg>Sklad</a>
 <button class="tlacitko vedlejsi" type="button"><svg class="ikonka" aria-hidden="true"><use href="ikony.svg#tisk"/></svg>Tisk</button>
+<button class="tlacitko" type="button"><svg aria-hidden="true"><use href="ikony.svg#pridat"/></svg>Přidat zakázku</button>
 ```
+
+V hlavním tlačítku (třetí řádek) se ikona sama stane velkou slabou vrstvou
+pod nápisem — dej tam ikonu té akce (přidat, uložit = `hotovo`, tisk,
+poslat = `sdilet`…), ne ozdobu.
 
 `.ikonka` velikost písma vedle textu; navigace, lišta nástrojů a prázdný
 stav (`.ikona-velka`) si ikony velikostí řídí samy. Ikona je vždy
@@ -237,13 +283,14 @@ stav (`.ikona-velka`) si ikony velikostí řídí samy. Ikona je vždy
 | Skupina | Ikony |
 |---|---|
 | Navigace | `prehled` (přehled, domů), `seznam` (seznam), `ucet` (účet), `nastaveni` (nastavení), `nahlasit-chybu` (nahlásit chybu), `napoveda` (nápověda), `odhlasit` (odhlásit), `menu` (menu), `vice` (další volby) |
-| Akce | `pridat` (přidat), `upravit` (upravit), `smazat` (smazat), `hledat` (hledat), `filtr` (filtr), `zavrit` (zavřít), `hotovo` (hotovo, potvrzeno), `zpet` (zpět), `dalsi` (dál, otevřít), `rozbalit` (rozbalit), `obnovit` (obnovit, znovu), `vratit` (vrátit krok), `kopirovat` (kopírovat), `sdilet` (sdílet, doporučit), `stahnout` (stáhnout, export), `nahrat` (nahrát, import), `tisk` (tisk), `foto` (fotka) |
-| Věci | `kalendar` (kalendář, termín), `hodiny` (čas), `sklad` (sklad, krabice), `zakazka` (zakázka), `dokument` (dokument), `penize` (platba, peníze), `graf` (čísla, graf), `telefon` (telefon), `email` (e-mail), `misto` (místo, adresa), `auto` (auto), `naradi` (nářadí, servis), `zamek` (zamčeno, soukromé), `oko` (zobrazit) |
+| Akce | `pridat` (přidat), `upravit` (upravit), `smazat` (smazat), `hledat` (hledat), `filtr` (filtr), `zavrit` (zavřít), `hotovo` (hotovo, potvrzeno), `zpet` (zpět), `dalsi` (dál, otevřít), `sipka` (šipka, pokračovat), `rozbalit` (rozbalit), `obnovit` (obnovit, znovu), `vratit` (vrátit krok), `kopirovat` (kopírovat), `sdilet` (sdílet, doporučit), `stahnout` (stáhnout, export), `nahrat` (nahrát, import), `tisk` (tisk), `foto` (fotka) |
+| Věci | `kalendar` (kalendář, termín), `hodiny` (čas), `sklad` (sklad, krabice), `zakazka` (zakázka), `dokument` (dokument), `penize` (platba, peníze), `graf` (čísla, graf), `telefon` (telefon), `email` (e-mail), `misto` (místo, adresa), `auto` (auto), `naradi` (nářadí, servis), `zamek` (zamčeno, soukromé), `oko` (zobrazit), `zakaznici` (zákazníci, lidé), `qr` (QR kód), `pneu` (kolo, pneumatika), `skrin` (skříň, korpus), `vrata` (vrata, brána) |
 | Stavy | `varovani` (pozor), `info` (informace), `offline` (bez připojení) |
 
-Co v sadě není (předmět z oboru produktu — pneumatika, skříňka), nakresli
-inline SVG stejným stylem: `viewBox="0 0 24 24" fill="none"
-stroke="currentColor" stroke-width="1.6"`, rovné čáry a kruhy. Žádná emoji,
+Co v sadě není (jiný předmět z oboru produktu), nakresli inline SVG stejným
+stylem: `viewBox="0 0 24 24" fill="none" stroke="currentColor"
+stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"`, rovné
+čáry, oblouky a kruhy. Žádná emoji,
 žádné ikonové fonty, žádné externí knihovny. CI odmítne odkaz na ikonu,
 která v sadě není (`ikony.svg#neco`).
 
@@ -252,9 +299,12 @@ která v sadě není (`ikony.svg#neco`).
 1. **Prázdný** (`.prazdno`) — co tu bude a jak začít; má tlačítko. Na
    nástroji: prázdná stěna s kótou celé délky a výzva „Přidejte první
    skříňku“.
-2. **Načítání** (`.kostra`) — tvar budoucího obsahu, ne kolečko.
+2. **Načítání** (`.kostra`) — tvar budoucího obsahu, ne kolečko. Čekání,
+   které tvar nemá (odesílá se, počítá se), ukáže `SimteGen.sklada()` —
+   vrátí prvek, vlož ho vedle textu a po skončení odeber.
 3. **Chyba** (`.hlaska.chyba`) — česky, co se stalo a co s tím.
-4. **Úspěch** (`.toast` / `.hlaska.uspech`) — krátce potvrdí.
+4. **Úspěch** (`.toast` / `.hlaska.uspech`) — krátce potvrdí; toast nese
+   díl v barvě produktu a vlnu od něj.
 
 **První přihlášení** (produkt s účty): nový účet neotevře prázdnou obrazovku.
 Prázdný stav hlavní obrazovky je **průvodce prvním spuštěním** — dva až čtyři
@@ -531,8 +581,9 @@ zákazník, který hůř vidí.
 
 První obrazovka se na pomalém mobilu (4G na horším konci, 4× pomalejší
 procesor než počítač, prázdná mezipaměť, první návštěva) načte do **2,5 s**.
-Dnešní appky to zvládnou kolem 1,1 s a přenesou 110–150 kB; víc než
-polovinu z toho tvoří písma šablony, takže na vlastní obsah zbývá dost.
+Šablona sama přenese kolem 155 kB, z toho 90 kB jsou písma (text 42 kB,
+nadpisy 22 kB, mono 12,5 kB na řez). Při tomhle měření je 20 kB asi 0,1 s —
+vlastní obsah hlídej stejně.
 
 - Obrázky v rozměru, ve kterém se ukazují, a komprimované (WebP, SVG).
   Fotka z telefonu (3–5 MB) na úvodní obrazovce limit sama přetáhne.
@@ -571,8 +622,9 @@ Text je půlka rozhraní. Zákazník čte tlačítka a hlášky, ne kód.
 
 - Dotykové cíle ≥ 44 px, řádky seznamu ≥ 56 px, mezi cíli ≥ 8 px.
 - Text česky podle sekce Texty, bez lorem ipsum.
-- Pohyb jen krátký, na `transform`/`opacity`; `prefers-reduced-motion`
-  ho vypne automaticky.
+- Pohyb jen krátký, na `transform`/`opacity`, a jen ten z podpisu firmy
+  (bod 6) — vlastní animace nepiš; `prefers-reduced-motion` ho vypne
+  automaticky.
 
 ## Aplikace v obchodě (modul aplikace)
 
@@ -621,8 +673,8 @@ věta, pod ní telefon s obrazovkou aplikace, který jde přes spodní okraj.
 - Barva zapsaná přímo v HTML (`#hex`, `rgb()`, `hsl()` ve stylu nebo
   v `<style>`) — barvy jsou jen v `styl.css` a `produkt.css` (a barva
   materiálu jako `--barva-dilu` z JS).
-- `produkt.css` s čímkoli jiným než `--barva-produktu`, nebo s kontrastem
-  pod 4.5:1. Externí styly, písma a skripty.
+- `produkt.css` s čímkoli jiným než `--barva-produktu`, s kontrastem
+  pod 4.5:1, nebo bez barvy pro tmavý režim. Externí styly, písma a skripty.
 - `confirm()`, `prompt()` a `alert()` v HTML nebo JS produktu (viz Potvrzení
   a vrácení).
 
@@ -639,8 +691,9 @@ Stránku navíc vykreslí v prohlížeči (`vizualni_kontrola.py`) na šířkác
 - Dotykový cíl menší než 44 px na telefonu.
 - Text s kontrastem pod 4.5:1 (velký pod 3:1). Na text jen
   `--barva-inkoust` a `--barva-tuzka`; `--barva-tuzka-2/-3` jsou na linky.
-- **Víc než jedno černé (hlavní) tlačítko na obrazovce** — počítá se celá
-  obrazovka; pruhy a formuláře, které kreslí `simtegen.js`, se nepočítají.
+- **Víc než jedno hlavní tlačítko (v barvě produktu) na obrazovce** — počítá
+  se celá obrazovka; pruhy a formuláře, které kreslí `simtegen.js`, se
+  nepočítají.
 - **Text menší než 13 px** (mimo text uvnitř výkresu).
 - **Částku nebo datum v nečeském tvaru**: „1249 Kč“, „1249.50 Kč“, „2026-10-25“
   (piš přes `SimteGen.kc` a `SimteGen.datum`).
@@ -681,4 +734,8 @@ co uvidí zákazník, ne jen kód.
 - Produkt, kde zákazník něco skládá, a výkres je malý obrázek v kartě
   místo obrazovky typu nástroj — nebo výkres bez kót.
 - Rozvržení, které na tabletu nebo notebooku jen roztáhne telefon.
-- Barva produktu jako plocha pod textem nebo na hlavním tlačítku.
+- Barva produktu jinde, než kam patří (viz Podpis firmy): vybarvená další
+  plocha, druhá „hlavní“ karta s výkusem na téže obrazovce, text v barvě
+  produktu mimo `--barva-produktu-text`.
+- Vlastní ukazatel průběhu, vlastní animace nebo vlastní podoba tlačítka
+  místo těch z `styl.css` — appka pak nevypadá jako od SimteGenu.

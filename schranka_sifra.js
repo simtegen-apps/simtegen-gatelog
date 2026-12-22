@@ -101,10 +101,23 @@ async function ucetHlaseni(env, id) {
   }
 }
 
+// The GitHub token this mirror opens issues with. In a product with a
+// database the template's root middleware moves it off its plain name
+// before any handler runs (d1_hranice.js presunTokenSchranky), so that an
+// older order handler a product still runs can no longer put orders into a
+// public issue; the old name is still read where nothing moved it (the
+// static template, the firm's mail worker, a test's stand-in env).
+export function tokenSchranky(env) {
+  const presunuty = env ? env.SCHRANKA_TOKEN_SABLONY : undefined;
+  if (typeof presunuty === "string" && presunuty) return presunuty;
+  return env && env.GITHUB_ISSUES_TOKEN ? env.GITHUB_ISSUES_TOKEN : null;
+}
+
 export async function zrcadliHlaseni(env, nadpis, obsah) {
   // Both come from the deploy workflow (org secret + repository name). A
   // preview deployment has neither, so test reports never reach the firm.
-  if (!env.GITHUB_ISSUES_TOKEN || !env.GITHUB_REPO) return null;
+  const token = tokenSchranky(env);
+  if (!token || !env.GITHUB_REPO) return null;
   try {
     const ucet = obsah && obsah.id ? await ucetHlaseni(env, obsah.id) : null;
     const sifra = await zasifruj(ucet ? { ...obsah, ucet } : obsah);
@@ -114,7 +127,7 @@ export async function zrcadliHlaseni(env, nadpis, obsah) {
     const odpoved = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/issues`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${env.GITHUB_ISSUES_TOKEN}`,
+        Authorization: `Bearer ${token}`,
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "simtegen-schranka",

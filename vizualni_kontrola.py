@@ -529,22 +529,24 @@ _MERENI = r"""
     if (pomer < limit - 0.05) pridej(out.kontrast, popis(el) + ' ' + pomer.toFixed(2) + ':1');
   }
 
-  // 7. One main action per screen (DESIGN.md). Main = filled with ink,
-  // whatever class made it so; the whole screen counts, not just the
-  // viewport — the first product's landing had one black button in a card
-  // and another stuck to the bottom, and neither looked like the way in.
+  // 7. One main action per screen (DESIGN.md). Main = filled with the
+  // action colour (design v4: the product's colour; --barva-akce falls back
+  // to ink for a product still on the v3 stylesheet), whatever class made
+  // it so; the whole screen counts, not just the viewport — the first
+  // product's landing had one filled button in a card and another stuck to
+  // the bottom, and neither looked like the way in.
   // Bars and panels simtegen.js draws over the screen are its own; a
   // selected chip or tab is a state, not an action (Pneusklad's filters).
   if (telefon) {
     const sonda = document.createElement('span');
-    sonda.style.color = 'var(--barva-inkoust)';
+    sonda.style.color = 'var(--barva-akce, var(--barva-inkoust))';
     document.body.appendChild(sonda);
-    const inkoust = getComputedStyle(sonda).color;
+    const akce = getComputedStyle(sonda).color;
     sonda.remove();
     const hlavni = [...koren.querySelectorAll('button, a[href], [role=button], input[type=submit]')].filter((el) =>
       vid(el) && !el.closest('.sg-start, .sg-pruhy, .sg-ukazka-pruh, .sg-hlaseni, .panel, .toast')
       && !el.matches('[aria-pressed="true"], [aria-selected="true"], [aria-current], [role=tab], [role=radio]')
-      && getComputedStyle(el).backgroundColor === inkoust);
+      && getComputedStyle(el).backgroundColor === akce);
     if (hlavni.length > 1) out.akce.push(hlavni.slice(0, 4).map(popis).join(', '));
   }
   // 9. Few words (DESIGN.md, Text): the owner called the v3 apps
@@ -575,7 +577,7 @@ _DRUHY = {
     "obrazky": "obrázek bez alt",
     "male": "dotykový cíl menší než 44 px",
     "kontrast": "text s nedostatečným kontrastem",
-    "akce": "víc než jedna hlavní (černá) akce na obrazovce — ostatní patří do .tlacitko.vedlejsi",
+    "akce": "víc než jedna hlavní akce (tlačítko v barvě produktu) na obrazovce — ostatní patří do .tlacitko.vedlejsi",
     "drobne": "text menší než 13 px",
     "kricici": "věta velkými písmeny nebo v mono písmu (mono jen na rozměry a kódy)",
     "format": "částka nebo datum v nečeském tvaru — piš přes SimteGen.kc / SimteGen.datum",
