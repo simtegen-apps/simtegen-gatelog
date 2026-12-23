@@ -1,9 +1,9 @@
-# Gatelog — servisní kniha vrat a bran (v1.0, build 32)
+# Gatelog — servisní kniha vrat a bran (v1.0, build 37)
 
 Webová aplikace pro drobné servisní firmy vrat, bran a pohonů: evidence vrat
 podle klientů (Vrata → Přidat klienta / Přidat vrata), zápis servisu s kontrolními body a tiskem protokolu, termíny
 příštích prohlídek, připomínky klientům e-mailem jedním klepnutím (Termíny →
-Odeslat připomínky) a veřejný QR štítek na vrata (`/stitek?k=KOD`), který ukazuje
+Odeslat připomínky, jednomu klientovi detail vrat → Odeslat připomínku) a veřejný QR štítek na vrata (`/stitek?k=KOD`), který ukazuje
 servis vrat a kontakt na firmu, nikdy údaje klienta. Česky i anglicky (jazyk
 zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
 
@@ -21,10 +21,14 @@ zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
   příkazu a pak předá šablonovému `smazat.js` (jedna dávka přes všechny tabulky přetekla
   v lokální D1 limit podžurnálu: `SQLITE_CANTOPEN`). Účet s nákupem v Google Play bez
   potvrzení `{"play":"vim"}` nechá celý na šabloně (ta ho odmítne s 409). Odhlášené adresy
-  příjemců zůstávají. `functions/api/ucet/_middleware.js` patří modulu Google Play.
+  příjemců zůstávají: sloupec `odhlasene_adresy.uzivatel_id` je vždy NULL (drží jen jednotný
+  tvar tabulek, jediný zápis v `odhlaseni-pripominek.js` ho nevyplňuje), takže řádek nepatří
+  žádnému účtu, jak říkají zásady. `functions/api/ucet/_middleware.js` patří modulu Google Play.
 - Aplikace pro Android (Google Play, TWA): sekce `aplikace` v manifestu, `play/piktogram.svg`
   (vrata s QR štítkem), na přihlášení „Vyzkoušet ukázku“ (`data-ukazka`), v Účtu nákup přes
-  Google Play (`data-predplatne-play`); objednávka fakturou (`data-objednavka`) jen na webu.
+  Google Play (`data-predplatne-play`); objednávka fakturou (`data-objednavka`) jen na webu:
+  posledních 7 dní zkušební doby, 14 dní předplatného a po vypršení, jindy je v Účtu jen znění
+  souhlasu spotřebitele k přečtení. V prohlížeči je v Účtu i Přidat na plochu.
   Kontakt a náhled štítku (`?z=aplikace`) mají „Zpět do aplikace“.
 - Připomínky jdou lidem, kteří nejsou naši zákazníci, proto mají pojistky: 20 volání
   za hodinu a 10 e-mailů denně na zkušební účet, 100 na skutečně zaplacený (ochranná
@@ -74,7 +78,7 @@ s primární instancí v EU a hotová GDPR API. Pravidla:
 - **Objednávka předplatného je v aplikaci** (`POST /api/objednavka`):
   rozsah, délka a cena před tlačítkem, tlačítko „Objednávka zavazující
   k platbě“, u spotřebitele zvláštní souhlas se zahájením před 14denní
-  lhůtou (§ 1837 l) s potvrzením e-mailem. Fakturační údaje zůstávají
+  lhůtou (§ 1837 písm. a) s potvrzením e-mailem. Fakturační údaje zůstávají
   v databázi produktu (kopie e-mailem na `KONTAKT_EMAIL` z manifestu), do
   issue jen číslo a délka. Ceník do aplikace dodá stavitel ze schválené
   ceny (`window.CENIK`). **Fakturu vystaví firma sama:** SimteGen na issue

@@ -1,1 +1,1 @@
-Gatelog je nově aplikace pro Android v Google Play. Umí totéž co dosud: evidenci vrat, zápis servisu s protokolem, termíny prohlídek, připomínky klientům jedním klepnutím a QR štítek. Přihlásíte se stejným e-mailem a uvidíte svá data. Předplatné zaplatíte přímo v aplikaci přes Google Play. Bez přihlášení si můžete vyzkoušet ukázku.
+Připomínku servisu teď pošlete i jedinému klientovi: otevřete jeho vrata a klepněte na Odeslat připomínku. Když už na daný termín odešla, aplikace vám řekne kdy a podruhé ji nepošle. Nápověda je kratší, po krocích.

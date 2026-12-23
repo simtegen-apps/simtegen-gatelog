@@ -144,6 +144,57 @@
       ]
     },
     {
+      "nazev": "Servisák A pošle připomínku z detailu vrat jen jednomu klientovi — detail pak ví, že odešla, a druhý klient nedostane nic",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "PUT /api/firma",
+          "telo": {"nazev": "UAT-firma-A", "telefon": "+420 600 999 000"},
+          "ocekavam": 200
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-J1", "email": "uat-jeden@example.cz"}, "oznaceni": "UAT-vrata-J1", "posledni_servis": "-400d"},
+          "ocekavam": 200,
+          "uloz": {"prvni": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-J2", "email": "uat-druhy@example.cz"}, "oznaceni": "UAT-vrata-J2", "posledni_servis": "-400d"},
+          "ocekavam": 200,
+          "uloz": {"druha": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{prvni}",
+          "ocekavam": 200,
+          "obsahuje": ["\"pripomenuto\":null", "\"lze_poslat\":true"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/pripominky",
+          "telo": {"vrata_ids": ["{prvni}"]},
+          "ocekavam": 200,
+          "obsahuje": ["\"odeslano\":1,\"vrat\":1"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{prvni}",
+          "ocekavam": 200,
+          "obsahuje": ["\"lze_poslat\":false"],
+          "neobsahuje": ["\"pripomenuto\":null"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{druha}",
+          "ocekavam": 200,
+          "obsahuje": ["\"pripomenuto\":null", "\"lze_poslat\":true"]
+        }
+      ]
+    },
+    {
       "nazev": "Návštěvník bez přihlášení otevře QR štítek a vidí servis vrat a kontakt na firmu, ne klienta",
       "kroky": [
         {
@@ -468,6 +519,34 @@
           "pozadavek": "GET /cenik.json",
           "ocekavam": 200,
           "obsahuje": ["\"doporuceni\"", "\"199\"", "za firmu a měsíc", "per company per month"]
+        }
+      ]
+    },
+    {
+      "nazev": "Nepřihlášený návštěvník najde souhlas spotřebitele ve schváleném znění česky i anglicky (§ 1837 písm. a), nikde písm. l) a aplikace se jmenuje Gatelog: servisní kniha vrat",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /",
+          "ocekavam": 200,
+          "obsahuje": ["Výslovně žádám, aby placená služba začala před uplynutím 14denní lhůty pro odstoupení. Beru na vědomí, že při odstoupení v této lhůtě uhradím poměrnou část ceny a že poskytnutím služby v plném rozsahu právo na odstoupení zaniká (§ 1837 písm. a) občanského zákoníku)."],
+          "neobsahuje": ["1837 písm. l)"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /texty.js",
+          "ocekavam": 200,
+          "obsahuje": [
+            "Výslovně žádám, aby placená služba začala před uplynutím 14denní lhůty pro odstoupení. Beru na vědomí, že při odstoupení v této lhůtě uhradím poměrnou část ceny a že poskytnutím služby v plném rozsahu právo na odstoupení zaniká (§ 1837 písm. a) občanského zákoníku).",
+            "I expressly request that the paid service start before the 14-day withdrawal period ends. I understand that if I withdraw within this period I will pay a proportionate part of the price, and that the right to withdraw ends once the service has been fully provided (Section 1837(a) of the Czech Civil Code)."
+          ],
+          "neobsahuje": ["1837 písm. l)", "1837(l)"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /manifest.webmanifest",
+          "ocekavam": 200,
+          "obsahuje": ["\"Gatelog: servisní kniha vrat\"", "\"short_name\": \"Gatelog\""]
         }
       ]
     },

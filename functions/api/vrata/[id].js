@@ -1,21 +1,26 @@
 import "../../../zamek.js";
 // /api/vrata/:id — one gate with its client and service history.
 //
-// GET    → {vrata: {..., klient: {...}}, servisy: [{id, datum, druh, vysledek, technik}]}
+// GET    → {vrata: {..., klient: {...}, pripomenuto, lze_poslat}, servisy: [{id, datum, druh, vysledek, technik}]}
+//          (pripomenuto = when the reminder for THIS term went; lze_poslat = it can go now)
 // PUT    {klient_id?, oznaceni, druh, adresa, vyrobce_pohonu, model_pohonu,
 //         vyrobni_cislo, rok_montaze, interval_mesicu, posledni_servis?} → {vrata}
 // DELETE → soft delete; /api/vrata/:id/obnovit takes it back with its history.
 
 import { json, ted } from "../../../spolecne.js";
 import { vyzadujPredplatne } from "../../../predplatne.js";
-import { chyba, cisloId, ctiTelo, nenalezeno, prepocitejTermin, vrataZTela } from "../../../gatelog.js";
+import {
+  chyba, cisloId, ctiTelo, hraniceTerminu, lzePoslat, nenalezeno, prepocitejTermin, vrataZTela,
+} from "../../../gatelog.js";
 
 async function nactiVrata(env, uzivatelId, id) {
   return env.DB.prepare(
     "SELECT v.id, v.oznaceni, v.druh, v.adresa, v.vyrobce_pohonu, v.model_pohonu, v.vyrobni_cislo, " +
     "v.rok_montaze, v.interval_mesicu, v.posledni_servis_pred, v.pristi_servis, v.stitek_kod, v.klient_id, " +
     "k.nazev AS klient_nazev, k.telefon AS klient_telefon, k.email AS klient_email, " +
-    "k.posilat_pripominky AS klient_posilat, k.jazyk AS klient_jazyk " +
+    "k.posilat_pripominky AS klient_posilat, k.jazyk AS klient_jazyk, " +
+    "(SELECT MAX(p.odeslano) FROM pripominky_servisu p WHERE p.uzivatel_id = v.uzivatel_id " +
+    "AND p.vrata_id = v.id AND p.termin = v.pristi_servis) AS pripomenuto " +
     "FROM vrata v JOIN klienti k ON k.id = v.klient_id AND k.uzivatel_id = v.uzivatel_id " +
     "WHERE v.id = ? AND v.uzivatel_id = ? AND v.smazano IS NULL AND k.smazano IS NULL"
   ).bind(id, uzivatelId).first();
@@ -38,7 +43,9 @@ export async function onRequestGet(context) {
     id: v.id, oznaceni: v.oznaceni, druh: v.druh, adresa: v.adresa, vyrobce_pohonu: v.vyrobce_pohonu,
     model_pohonu: v.model_pohonu, vyrobni_cislo: v.vyrobni_cislo, rok_montaze: v.rok_montaze,
     interval_mesicu: v.interval_mesicu, posledni_servis_pred: v.posledni_servis_pred,
-    pristi_servis: v.pristi_servis, stitek_kod: v.stitek_kod,
+    pristi_servis: v.pristi_servis, stitek_kod: v.stitek_kod, pripomenuto: v.pripomenuto || null,
+    lze_poslat: Boolean(v.pristi_servis) && v.pristi_servis < hraniceTerminu()
+      && lzePoslat({ email: v.klient_email, posilat_pripominky: v.klient_posilat, pripomenuto: v.pripomenuto }),
     klient: { id: v.klient_id, nazev: v.klient_nazev, telefon: v.klient_telefon, email: v.klient_email,
       posilat_pripominky: v.klient_posilat, jazyk: v.klient_jazyk },
   };
