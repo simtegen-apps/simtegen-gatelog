@@ -21,7 +21,9 @@ zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
   příkazu a pak předá šablonovému `smazat.js` (jedna dávka přes všechny tabulky přetekla
   v lokální D1 limit podžurnálu: `SQLITE_CANTOPEN`). Účet s nákupem v Google Play bez
   potvrzení `{"play":"vim"}` nechá celý na šabloně (ta ho odmítne s 409). Odhlášené adresy
-  příjemců zůstávají. `functions/api/ucet/_middleware.js` patří modulu Google Play.
+  příjemců zůstávají: sloupec `odhlasene_adresy.uzivatel_id` je vždy NULL (drží jen jednotný
+  tvar tabulek, jediný zápis v `odhlaseni-pripominek.js` ho nevyplňuje), takže řádek nepatří
+  žádnému účtu, jak říkají zásady. `functions/api/ucet/_middleware.js` patří modulu Google Play.
 - Aplikace pro Android (Google Play, TWA): sekce `aplikace` v manifestu, `play/piktogram.svg`
   (vrata s QR štítkem), na přihlášení „Vyzkoušet ukázku“ (`data-ukazka`), v Účtu nákup přes
   Google Play (`data-predplatne-play`); objednávka fakturou (`data-objednavka`) jen na webu:
