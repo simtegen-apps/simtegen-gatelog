@@ -15,7 +15,7 @@
     },
     {
       "nadpis": "Jak poslat připomínky klientům",
-      "text": "- Všem najednou: v Termínech klepněte na Odeslat připomínky.\n- Jednomu klientovi: otevřete jeho vrata a klepněte na Odeslat připomínku.\n- Na jeden termín odejde připomínka jen jednou. Kdy odešla, ukáže stejné tlačítko.\n- Poslat ji jde od začátku měsíce před termínem.\n- Podepíše ji název a telefon vaší firmy. Odpovědi přijdou na váš přihlašovací e-mail.\n- Ve zkušebním období odejde nejvýš 10 e-mailů denně, s předplatným 100.\n- Klient se může odkazem v e-mailu odhlásit.\n- Klienty bez e-mailu najdete v Termínech s odkazem Zavolat."
+      "text": "- Všem najednou: v Termínech klepněte na Odeslat připomínky. Velké číslo říká, kolika vrat se to týká.\n- Jednomu klientovi: otevřete jeho vrata a klepněte na Odeslat připomínku.\n- Na jeden termín odejde připomínka jen jednou. Kdy odešla, ukáže stejné tlačítko.\n- Poslat ji jde od začátku měsíce před termínem.\n- Podepíše ji název a telefon vaší firmy. Odpovědi přijdou na váš přihlašovací e-mail.\n- Ve zkušebním období odejde nejvýš 10 e-mailů denně, s předplatným 100.\n- Klient se může odkazem v e-mailu odhlásit.\n- Klienty bez e-mailu najdete v Termínech s odkazem Zavolat."
     },
     {
       "nadpis": "QR štítek na vratech",
@@ -69,7 +69,7 @@
       },
       {
         "nadpis": "Sending reminders to clients",
-        "text": "- Everyone at once: in Due dates, tap Send reminders.\n- Just one client: open their gate and tap Send a reminder.\n- Each due date gets one reminder only. The same button shows when it went out.\n- You can send it from the start of the month before the due date.\n- It is signed with your company name and phone. Replies come to the e-mail you sign in with.\n- At most 10 e-mails a day go out during the trial, 100 with a subscription.\n- A client can unsubscribe with the link in the e-mail.\n- Clients without an e-mail show in Due dates with a Call link."
+        "text": "- Everyone at once: in Due dates, tap Send reminders. The big number is how many gates that covers.\n- Just one client: open their gate and tap Send a reminder.\n- Each due date gets one reminder only. The same button shows when it went out.\n- You can send it from the start of the month before the due date.\n- It is signed with your company name and phone. Replies come to the e-mail you sign in with.\n- At most 10 e-mails a day go out during the trial, 100 with a subscription.\n- A client can unsubscribe with the link in the e-mail.\n- Clients without an e-mail show in Due dates with a Call link."
       },
       {
         "nadpis": "The QR label on the gate",

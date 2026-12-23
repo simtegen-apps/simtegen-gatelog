@@ -106,6 +106,7 @@ DATOVÝ MODEL: beze změny. Žádná nová tabulka, pole, migrace ani retence, �
 - play/co_je_noveho.txt (co se změnilo pro zákazníka)
 - SPEC.md (popis této stavby)
 - README.md (číslo buildu a odstavec o Účtu)
+- napoveda.json (doplněno při stavbě: jedna věta o velkém čísle v Termínech, česky i anglicky; web/napoveda.html z ní vykreslí vykresli_napovedu.py)
 
 ## Rizika
 K ROZHODNUTÍ MAJITELE (tato stavba to nemění)

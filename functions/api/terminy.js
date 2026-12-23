@@ -4,6 +4,8 @@ import "../../zamek.js";
 // → {po_terminu, tento_mesic, pristi_mesic: [radek], k_pripomenuti,
 //    k_odeslani: {emailu, vrat, klienti: [{nazev, vrat}]}, bez_emailu,
 //    pruvodce: {firma, vrata, servis}, posledni_pripominky: [...]}
+// k_pripomenuti = the big number = k_odeslani.vrat: exactly the gates that
+// "Odeslat připomínky" covers, next month's included.
 // radek = {vrata_id, oznaceni, adresa, pristi_servis, klient_id, klient,
 //          telefon, ma_email, pripomenuto, lze_poslat}
 
@@ -58,7 +60,7 @@ export async function onRequestGet(context) {
     po_terminu: po,
     tento_mesic: tento,
     pristi_mesic: pristi,
-    k_pripomenuti: po.length + tento.length,
+    k_pripomenuti: vrat,
     k_odeslani: { emailu: klienti.size, vrat, klienti: [...klienti.values()].slice(0, 50) },
     bez_emailu: bezEmailu,
     pruvodce: {

@@ -100,6 +100,28 @@
     if (v.status === 0 || v.status >= 500) SimteGen.offline(prejdi);
   }
 
+  function odesila(tlacitko) {
+    return tlacitko.hasAttribute("aria-busy");
+  }
+  // One tap = one record: on a slow network a second tap would create it
+  // again. Locks the button until the answer; returns the unlock, or null
+  // when the button is already sending.
+  function zamkni(tlacitko) {
+    if (odesila(tlacitko)) return null;
+    var melFokus = document.activeElement === tlacitko;
+    tlacitko.disabled = true;
+    tlacitko.setAttribute("aria-busy", "true");
+    return function () {
+      tlacitko.disabled = false;
+      tlacitko.removeAttribute("aria-busy");
+      // A disabled button loses the focus; give it back unless it moved on.
+      if (melFokus && document.activeElement === document.body) tlacitko.focus();
+    };
+  }
+  function zamkniFormular(form) {
+    return zamkni(form.querySelector('[type="submit"]'));
+  }
+
   function zavriPanel(el) {
     var panel = el && el.closest ? el.closest(".panel") : null;
     if (panel && panel.sgPanel) panel.sgPanel.zavri();
@@ -378,8 +400,19 @@
   var panelPripominek = null;
   var pripominkaVrat = null; // one gate's reminder (its detail), null = everyone who is due
 
-  // radky = [[client, what is on the right]], emailu = how many e-mails would go.
-  function ukazPanelPripominek(vrataId, radky, info, emailu, chybiFirma) {
+  // The company details before the panel may ask for them: an empty form
+  // saved over details that only failed to load would erase them.
+  function overFirmu() {
+    return stav.firma ? Promise.resolve({ ok: true }) : nactiFirmu();
+  }
+
+  function textNenacteneFirmy(v) {
+    return v.ok ? "" : textChyby(v, t("pripominky.firma_nenactena"));
+  }
+
+  // radky = [[client, what is on the right]], emailu = how many e-mails would
+  // go, chyba = why the company could not be loaded ("" = it is known).
+  function ukazPanelPripominek(vrataId, radky, info, emailu, chybiFirma, chyba) {
     pripominkaVrat = vrataId;
     $("pp-nadpis").textContent = t(vrataId ? "pripominky.jedna" : "pripominky.titulek");
     $("pp-jednomu").hidden = Boolean(vrataId) || emailu < 2;
@@ -393,11 +426,12 @@
       return li;
     }));
     $("pp-info").textContent = info;
-    $("pp-chyba").hidden = true;
-    ukazFirmuVPanelu(chybiFirma);
+    $("pp-chyba").hidden = !chyba;
+    $("pp-chyba").textContent = chyba;
+    ukazFirmuVPanelu(chybiFirma && !chyba);
     var odeslat = $("pp-odeslat");
-    odeslat.hidden = !emailu;
-    odeslat.disabled = false;
+    odeslat.hidden = !emailu || Boolean(chyba);
+    odeslat.disabled = odesila(odeslat);
     odeslat.textContent = t("pripominky.odeslat_n", { n: emailu });
     panelPripominek = SimteGen.panel($("panel-pripominky"));
   }
@@ -409,9 +443,13 @@
     var info = [];
     if (!k.emailu) info.push(t("pripominky.nic"));
     if (d.bez_emailu) info.push(t("pripominky.bez_emailu", { pocet: SimteGen.pocet(d.bez_emailu, "vrata_pocet") }));
-    ukazPanelPripominek(null, k.klienti.map(function (c) {
-      return [c.nazev, SimteGen.pocet(c.vrat, "vrata_pocet")];
-    }), info.join(" "), k.emailu, !d.pruvodce.firma);
+    var chybiFirma = !d.pruvodce.firma;
+    (chybiFirma ? overFirmu() : Promise.resolve({ ok: true })).then(function (v) {
+      if (!stav.prihlasen) return;
+      ukazPanelPripominek(null, k.klienti.map(function (c) {
+        return [c.nazev, SimteGen.pocet(c.vrat, "vrata_pocet")];
+      }), info.join(" "), k.emailu, chybiFirma, textNenacteneFirmy(v));
+    });
   }
 
   // Why this gate's reminder cannot go now; "" = it can.
@@ -435,13 +473,12 @@
     if (!stav.detail) return;
     var v = stav.detail.vrata;
     var proc = procNejdePripomenout(v);
-    // The firm may still be on its way (a gate opened straight from a link):
-    // ask again first, or the empty form would overwrite saved details.
-    (stav.firma || proc ? Promise.resolve() : nactiFirmu()).then(function () {
-      if (!stav.detail || stav.detail.vrata.id !== v.id) return;
+    // The firm may still be on its way (a gate opened straight from a link).
+    (proc ? Promise.resolve({ ok: true }) : overFirmu()).then(function (r) {
+      if (!stav.prihlasen || !stav.detail || stav.detail.vrata.id !== v.id) return;
       var f = stav.firma || {};
       ukazPanelPripominek(v.id, [[v.klient.nazev, v.oznaceni]], proc, proc ? 0 : 1,
-        !proc && !(f.nazev && f.telefon));
+        !proc && !(f.nazev && f.telefon), textNenacteneFirmy(r));
     });
   });
 
@@ -495,23 +532,29 @@
   $("pp-odeslat").addEventListener("click", function () {
     var tlacitko = $("pp-odeslat");
     var vrataId = pripominkaVrat;
+    var odemkni = zamkni(tlacitko);
+    if (!odemkni) return;
     $("pp-chyba").hidden = true;
-    tlacitko.disabled = true;
     ulozFirmuZPanelu().then(function (ulozeno) {
       if (!ulozeno) {
-        tlacitko.disabled = false;
+        odemkni();
         return null;
       }
       tlacitko.textContent = t("pripominky.odesilam");
       return api("/api/pripominky", "POST", vrataId ? { vrata_ids: [vrataId] } : {});
     }).then(function (v) {
       if (!v) return;
+      odemkni();
       if (!v.ok) {
-        tlacitko.disabled = false;
-        tlacitko.textContent = t(vrataId ? "pripominky.jedna" : "pripominky.odeslat");
+        tlacitko.textContent = t(pripominkaVrat ? "pripominky.jedna" : "pripominky.odeslat");
         $("pp-chyba").hidden = false;
         $("pp-chyba").textContent = textChyby(v, t("pripominky.chyba"));
-        ukazFirmuVPanelu(v.data.kod === "firma_chybi");
+        if (v.data.kod === "firma_chybi") {
+          overFirmu().then(function (r) {
+            if (r.ok) ukazFirmuVPanelu(true);
+            else $("pp-chyba").textContent = textNenacteneFirmy(r);
+          });
+        }
         return;
       }
       if (panelPripominek) panelPripominek.zavri();
@@ -657,10 +700,13 @@
     e.preventDefault();
     var el = formKlient.elements;
     var novy = !klientId;
+    var odemkni = zamkniFormular(formKlient);
+    if (!odemkni) return;
     api(novy ? "/api/klienti" : "/api/klienti/" + klientId, novy ? "POST" : "PUT", {
       nazev: el.nazev.value, email: el.email.value, telefon: el.telefon.value,
       posilat_pripominky: el.posilat_pripominky.checked, jazyk: el.jazyk.value,
     }).then(function (v) {
+      odemkni();
       if (!v.ok) {
         var pole = POLE_KLIENTA[v.data.kod];
         if (pole) { fKlient.chyba(pole, SimteGen.chyba(v.data, t("klient.chyba"))); return; }
@@ -792,7 +838,10 @@
       telo.klient_id = Number(el.klient_id.value);
     }
     var id = upravovana;
+    var odemkni = zamkniFormular(formVrata);
+    if (!odemkni) return;
     api(id ? "/api/vrata/" + id : "/api/vrata", id ? "PUT" : "POST", telo).then(function (v) {
+      odemkni();
       if (!v.ok) {
         var pole = POLE_VRAT[v.data.kod];
         if (pole && el[pole] && !el[pole].disabled) { fVrata.chyba(pole, SimteGen.chyba(v.data, t("vrata.chyba_ulozeni"))); return; }
@@ -1006,7 +1055,7 @@
     stav.servisVrata = vrataId;
     $("servis-zpet").href = "#vrata/" + vrataId;
     $("servis-chyba").hidden = true;
-    $("servis-ulozit").disabled = false;
+    $("servis-ulozit").disabled = odesila($("servis-ulozit"));
     formServis.elements.datum.max = dnesIso();
     var znama = stav.detail && stav.detail.vrata.id === vrataId ? Promise.resolve({ ok: true, data: stav.detail })
       : api("/api/vrata/" + vrataId);
@@ -1016,7 +1065,7 @@
         nespojeno(v);
         $("servis-chyba").hidden = false;
         $("servis-chyba").textContent = v.status === 404 ? t("chyba.vrata_nejsou") : textChyby(v, t("detail.chyba"));
-        $("servis-ulozit").disabled = v.status === 404;
+        $("servis-ulozit").disabled = v.status === 404 || odesila($("servis-ulozit"));
         return;
       }
       stav.detail = v.data;
@@ -1041,14 +1090,14 @@
     var body = {};
     BODY.forEach(function (b) { body[b] = hodnotaBodu(b); });
     var el = formServis.elements;
-    var tlacitko = $("servis-ulozit");
-    tlacitko.disabled = true;
+    var odemkni = zamkniFormular(formServis);
+    if (!odemkni) return;
     $("servis-chyba").hidden = true;
     api("/api/servisy", "POST", {
       vrata_id: vrataId, datum: el.datum.value, druh: el.druh.value, technik: el.technik.value,
       body: body, zavady: el.zavady.value, vysledek: el.vysledek.value,
     }).then(function (v) {
-      tlacitko.disabled = false;
+      odemkni();
       if (!v.ok) {
         var pole = POLE_SERVISU[v.data.kod];
         if (pole) { fServis.chyba(pole, SimteGen.chyba(v.data, t("servis.chyba"))); return; }
@@ -1161,17 +1210,18 @@
   var formFirma = $("form-firma");
   var fFirma = SimteGen.formular(formFirma);
 
+  // stav.firma: null = not loaded (yet), {} = the server has no details yet.
   function nactiFirmu() {
     return api("/api/firma").then(function (v) {
-      if (!v.ok) return;
-      stav.firma = v.data.firma;
+      if (!v.ok) return v;
+      var f = stav.firma = v.data.firma || {};
       if (!formFirma.contains(document.activeElement)) {
-        var f = stav.firma || {};
         formFirma.elements.nazev.value = f.nazev || "";
         formFirma.elements.telefon.value = f.telefon || "";
         formFirma.elements.email_odpovedi.value = f.email_odpovedi || "";
       }
       if (stav.detail) vykresliFirmuNaStitku();
+      return v;
     });
   }
 
@@ -1188,9 +1238,12 @@
   formFirma.addEventListener("submit", function (e) {
     e.preventDefault();
     var el = formFirma.elements;
+    var odemkni = zamkniFormular(formFirma);
+    if (!odemkni) return;
     api("/api/firma", "PUT", {
       nazev: el.nazev.value, telefon: el.telefon.value, email_odpovedi: el.email_odpovedi.value,
     }).then(function (v) {
+      odemkni();
       if (!v.ok) {
         var pole = POLE_FIRMY[v.data.kod];
         if (pole) fFirma.chyba(pole, SimteGen.chyba(v.data, t("ucet.firma_chyba")));
@@ -1203,24 +1256,47 @@
     });
   });
 
+  // Ordering makes sense once the trial is running out or over: a payment
+  // counts from the day it is marked, so an early one would cost the rest
+  // of the free trial. It opens with this calendar day — the one the card names.
+  var OBJEDNAT_DNI_PREDEM = 7;
+  function denObjednavky(platiDo) {
+    var d = new Date(platiDo * 1000);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() - OBJEDNAT_DNI_PREDEM);
+  }
+
   function ukazPredplatne(p) {
-    var karta = $("predplatne-karta");
     var text = $("predplatne-text");
-    $("objednavka-obal").hidden = !p;
-    if (!p) { karta.hidden = true; return; }
-    karta.hidden = false;
-    // Ordering makes sense once the trial is running out or over: a payment
-    // counts from the day it is marked, so an early one would cost the rest
-    // of the free trial. Until then the consumer can read what they will confirm.
-    var lzeObjednat = p.stav === "vyprselo" || (p.stav === "zkusebni" && p.dni_zbyva <= 7)
+    $("predplatne-karta").hidden = !p;
+    if (!p) {
+      $("objednavka-obal").hidden = $("objednavka-nahled").hidden = true;
+      return;
+    }
+    var zkusebni = p.stav === "zkusebni";
+    var lzeObjednat = p.stav === "vyprselo" || (zkusebni && Date.now() >= denObjednavky(p.plati_do).getTime())
       || (p.stav === "aktivni" && p.dni_zbyva <= 14);
-    $("objednavka-karta").hidden = !lzeObjednat;
-    $("objednavka-nahled").hidden = lzeObjednat;
+    // The price and the order day only where play.js has proved a browser: in
+    // the app from Google Play nothing may point to paying elsewhere. Abroad
+    // there is no invoice order, so no day either (simtegen.js says so there).
+    var trida = document.documentElement.classList;
+    var web = trida.contains("sg-web") && !trida.contains("sg-v-aplikaci");
+    var predObjednavkou = web && !lzeObjednat && !trida.contains("sg-mimo-cesko");
+    $("objednavka-obal").hidden = !lzeObjednat;
+    // Until the order opens the consumer can read what they will confirm.
+    $("objednavka-nahled").hidden = !predObjednavkou;
+    $("predplatne-cena").hidden = !(web && zkusebni);
+    $("predplatne-objednat").hidden = !(predObjednavkou && zkusebni);
+    if (zkusebni) {
+      $("predplatne-objednat").textContent = t("predplatne.objednat_od", {
+        datum: SimteGen.datum(denObjednavky(p.plati_do), { rok: true }),
+        pocet: SimteGen.pocet(OBJEDNAT_DNI_PREDEM, "sg.dny"),
+      });
+    }
     prepocitejObjednavku();
     text.className = "zprava";
     if (p.stav === "aktivni") {
       text.textContent = t("predplatne.aktivni", { datum: SimteGen.datum(p.plati_do, { rok: true }) });
-    } else if (p.stav === "zkusebni") {
+    } else if (zkusebni) {
       text.textContent = t("predplatne.zkusebni", { pocet: SimteGen.pocet(p.dni_zbyva, "sg.dny"),
         datum: SimteGen.datum(p.plati_do, { rok: true }) });
     } else {
@@ -1228,6 +1304,11 @@
       text.textContent = t("predplatne.vyprselo");
     }
   }
+  // Browser or Google Play, Czechia or not: classes on <html> that the
+  // template's scripts add only after their own requests.
+  new MutationObserver(function () {
+    if (stav.prihlasen) ukazPredplatne(stav.ja.predplatne);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
   // The approved monthly price from cenik.json (SimteGen writes it); without
   // it the total stays "podle ceníku".
@@ -1254,6 +1335,8 @@
   });
   $("objednavka-poslat").addEventListener("click", function () {
     var zprava = $("objednavka-zprava");
+    var odemkni = zamkni($("objednavka-poslat"));
+    if (!odemkni) return;
     zprava.className = "zprava";
     zprava.textContent = t("odesilam");
     var mesice = Number($("objednavka-mesice").value);
@@ -1264,6 +1347,7 @@
       spotrebitel: $("objednavka-spotrebitel").checked,
       souhlas_zahajeni: $("objednavka-spotrebitel").checked && $("objednavka-souhlas").checked,
     }).then(function (v) {
+      odemkni();
       if (!v.ok) {
         zprava.className = "zprava chyba";
         zprava.textContent = textChyby(v, t("objednavka.chyba"));
@@ -1294,9 +1378,12 @@
 
   $("hlaseni-poslat").addEventListener("click", function () {
     var zprava = $("hlaseni-zprava");
+    var odemkni = zamkni($("hlaseni-poslat"));
+    if (!odemkni) return;
     zprava.className = "zprava";
     zprava.textContent = t("odesilam");
     api("/api/hlaseni", "POST", { text: $("hlaseni-text").value }).then(function (v) {
+      odemkni();
       if (!v.ok) {
         zprava.className = "zprava chyba";
         zprava.textContent = textChyby(v, t("hlaseni.chyba"));
@@ -1405,6 +1492,11 @@
       vykresliTerminy();
       return;
     }
+    // The trial bar opens Account without changing the address; the menu link
+    // to the address still there would then do nothing (no hashchange). Not for
+    // the section on screen: a reload would drop what is typed in Account.
+    var menu = cil.closest("#navigace [data-sekce]:not([aria-current])");
+    if (menu && menu.getAttribute("href") === location.hash) { prejdi(); return; }
     var zavrit = cil.closest("[data-zavrit]");
     if (zavrit) zavriPanel(zavrit);
   });
