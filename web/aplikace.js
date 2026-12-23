@@ -1311,14 +1311,23 @@
   // Home screen: the steps are always there, the button only where the browser
   // can install by itself. In the installed app there is nothing to add.
   $("plocha").hidden = window.matchMedia("(display-mode: standalone)").matches;
+  var nabidkaInstalace = null;
+  // Shown only while the section is open: inside a closed <details> the button
+  // keeps its box but has no rendered text.
+  function ukazInstalaci() {
+    $("plocha-pridat").hidden = !nabidkaInstalace || !$("plocha").open;
+  }
+  $("plocha").addEventListener("toggle", ukazInstalaci);
   window.addEventListener("beforeinstallprompt", function (e) {
     e.preventDefault();
-    var tlacitko = $("plocha-pridat");
-    tlacitko.hidden = false;
-    tlacitko.onclick = function () {
-      tlacitko.hidden = true; // the browser lets one offer be used once
-      e.prompt();
-    };
+    nabidkaInstalace = e;
+    ukazInstalaci();
+  });
+  $("plocha-pridat").addEventListener("click", function () {
+    var nabidka = nabidkaInstalace;
+    nabidkaInstalace = null; // the browser lets one offer be used once
+    ukazInstalaci();
+    if (nabidka) nabidka.prompt();
   });
 
   $("stahnout-data").addEventListener("click", function () {
