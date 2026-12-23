@@ -6,7 +6,9 @@
     "target": {
       "namespace": "android_app",
       "package_name": "cz.simtegen.gatelog",
-      "sha256_cert_fingerprints": []
+      "sha256_cert_fingerprints": [
+        "B8:B0:9E:39:C1:07:D3:92:87:C7:9C:3C:96:9B:C0:32:47:8F:02:22:EF:7B:D3:0F:3F:C7:B0:FB:54:19:71:27"
+      ]
     }
   }
 ]
