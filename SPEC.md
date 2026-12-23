@@ -1,6 +1,6 @@
 # Specifikace — build 37
 
-Dvě textové úpravy hotového Gatelogu, bez nových funkcí. Český název v obchodě bude „Gatelog: servisní kniha vrat“ a propíše se do souborů, které se z manifestu vykreslují. Souhlas spotřebitele u objednávky předplatného dostane doslovné znění od advokáta česky i anglicky, takže odkaz na § 1837 písm. l) z textů pro zákazníka zmizí. Obrazovky, data, API, ceny ani právní dokumenty se nemění.
+Dvě textové úpravy hotového Gatelogu, po recenzi doplněné o tři snáz dostupné úkony a kratší nápovědu (oddíl „Doplněno po nezávislé recenzi“ má před zbytkem textu přednost). Český název v obchodě bude „Gatelog: servisní kniha vrat“ a propíše se do souborů, které se z manifestu vykreslují. Souhlas spotřebitele u objednávky předplatného dostane doslovné znění od advokáta česky i anglicky, takže odkaz na § 1837 písm. l) z textů pro zákazníka zmizí. Uložená data, ceny ani právní dokumenty se nemění.
 
 ## Placená hodnota (proč přijde druhý nákup)
 Platí se dál za evidenci vrat, historii servisů a hlídání ročních prohlídek s připomínkami klientům (199 Kč za firmu a měsíc, nebo 1 990 Kč za firmu a rok); historie i termíny přibývají s každým klientem, a proto firma předplatné obnovuje. Tato úprava hodnotu nemění, jen dává objednávce správný právní text.
@@ -39,6 +39,16 @@ NÁZEV V OBCHODĚ: „Gatelog: servisní kniha vrat“ má 28 znaků, limit je 3
 9. Spustit kontroly: kontrola_manifestu.py (porovná i vykreslené soubory), kontrola_jazyku.py, uat_kontrola.py a vizualni_kontrola.py.
 
 DATOVÝ MODEL: beze změny, žádná nová tabulka, pole, migrace ani retence. Souhlas se dál ukládá do objednavky (souhlas_zahajeni, souhlas_cas) a drží se do smazání účtu zákazníkem. Nevzniká nové zpracování údajů ani nový příjemce, takže se nevydává nová verze zásad ani podmínek.
+
+## Doplněno po nezávislé recenzi
+Recenzent našel tři úkony, které zákazník v aplikaci nenašel nebo nedokončil, a dlouhé texty nápovědy. Oprava jde nad zadání „nic jiného neměň“; znění souhlasu, ceny, data ani právní dokumenty se nemění.
+- SOUHLAS K PŘEČTENÍ KDYKOLI: Účet → Předplatné → rozbalovací „Co při objednávce potvrdíte jako spotřebitel“ (#objednavka-nahled), se stejným zněním. Ukazuje se, když karta objednávky vidět není. Dřívější objednávka se neotevírá: zaplacená doba běží od potvrzení platby a zákazník by přišel o zbytek zkušební doby. V aplikaci z Google Play se neukáže (data-objednavka je teď na společném obalu #objednavka-obal).
+- PŘIDAT NA PLOCHU: Účet → Nastavení → „Přidat na plochu“ (#plocha) s celým názvem „Gatelog: servisní kniha vrat“ a postupem. Kde to prohlížeč umí, je tam i tlačítko. V nainstalované aplikaci se blok neukáže.
+- PŘIPOMÍNKA JEDNOMU KLIENTOVI: detail vrat → „Odeslat připomínku“ (#detail-pripomenout). Panel ukáže klienta a vrata, a když připomínku poslat nejde, řekne proč (už odešla a kdy, od kdy půjde, chybí e-mail, připomínky vypnuté, bez termínu). Hromadný panel na tuto cestu odkazuje. GET /api/vrata/:id proto vrací navíc pripomenuto a lze_poslat; žádná nová tabulka ani migrace.
+- NÁPOVĚDA: napoveda.json přepsaný do krátkých kroků, česky i anglicky. web/napoveda.html vykreslí vykresli_napovedu.py.
+- OBCHODNÍ PODMÍNKY: beze změny. Vykresluje je šablona ze znění od advokáta.
+
+Navíc dotčené soubory: functions/api/vrata/[id].js, web/aplikace.js, napoveda.json, web/napoveda.html (vykreslí se), play/co_je_noveho.txt, uat/scenare.json (druhý nový scénář).
 
 ## Soubory
 - data-manifest.json (jen aplikace.nazev)

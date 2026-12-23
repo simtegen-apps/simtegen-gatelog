@@ -3,7 +3,7 @@
 Webová aplikace pro drobné servisní firmy vrat, bran a pohonů: evidence vrat
 podle klientů (Vrata → Přidat klienta / Přidat vrata), zápis servisu s kontrolními body a tiskem protokolu, termíny
 příštích prohlídek, připomínky klientům e-mailem jedním klepnutím (Termíny →
-Odeslat připomínky) a veřejný QR štítek na vrata (`/stitek?k=KOD`), který ukazuje
+Odeslat připomínky, jednomu klientovi detail vrat → Odeslat připomínku) a veřejný QR štítek na vrata (`/stitek?k=KOD`), který ukazuje
 servis vrat a kontakt na firmu, nikdy údaje klienta. Česky i anglicky (jazyk
 zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
 
@@ -24,7 +24,9 @@ zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
   příjemců zůstávají. `functions/api/ucet/_middleware.js` patří modulu Google Play.
 - Aplikace pro Android (Google Play, TWA): sekce `aplikace` v manifestu, `play/piktogram.svg`
   (vrata s QR štítkem), na přihlášení „Vyzkoušet ukázku“ (`data-ukazka`), v Účtu nákup přes
-  Google Play (`data-predplatne-play`); objednávka fakturou (`data-objednavka`) jen na webu.
+  Google Play (`data-predplatne-play`); objednávka fakturou (`data-objednavka`) jen na webu:
+  posledních 7 dní zkušební doby, 14 dní předplatného a po vypršení, jindy je v Účtu jen znění
+  souhlasu spotřebitele k přečtení. V prohlížeči je v Účtu i Přidat na plochu.
   Kontakt a náhled štítku (`?z=aplikace`) mají „Zpět do aplikace“.
 - Připomínky jdou lidem, kteří nejsou naši zákazníci, proto mají pojistky: 20 volání
   za hodinu a 10 e-mailů denně na zkušební účet, 100 na skutečně zaplacený (ochranná

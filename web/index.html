@@ -267,6 +267,8 @@
                 <span class="hlavni"><strong id="detail-pristi"></strong><span id="detail-interval"></span></span>
                 <span class="vpravo" id="detail-vysledek"></span>
               </div>
+              <button type="button" class="tlacitko vedlejsi" id="detail-pripomenout" data-t="pripominky.jedna">
+                <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#email"/></svg>Odeslat připomínku</button>
 
               <div class="sekce-titulek"><span data-t="detail.historie">Historie servisů</span></div>
               <ul class="seznam" id="detail-historie"></ul>
@@ -396,7 +398,13 @@
               <div class="zprava" id="predplatne-text"></div>
               <div data-predplatne-play></div>
             </div>
-            <div class="karta vykres" id="objednavka-karta" data-objednavka hidden>
+            <!-- Vše o objednávce na fakturu: v aplikaci z Google Play se neukáže. -->
+            <div class="sloupec" id="objednavka-obal" data-objednavka hidden>
+            <details class="karta" id="objednavka-nahled" hidden>
+              <summary style="padding: var(--mezera-3) 0" data-t="objednavka.souhlas_nahled">Co při objednávce potvrdíte jako spotřebitel</summary>
+              <div data-t="objednavka.souhlas">Výslovně žádám, aby placená služba začala před uplynutím 14denní lhůty pro odstoupení. Beru na vědomí, že při odstoupení v této lhůtě uhradím poměrnou část ceny a že poskytnutím služby v plném rozsahu právo na odstoupení zaniká (§ 1837 písm. a) občanského zákoníku).</div>
+            </details>
+            <div class="karta vykres" id="objednavka-karta" hidden>
               <strong data-t="objednavka.titulek">Objednat předplatné</strong>
               <div class="zprava" id="objednavka-cenik" data-t="objednavka.cenik_neni">Ceník sdělí provozovatel před objednáním.</div>
               <div class="pole">
@@ -419,6 +427,7 @@
               <button type="button" id="objednavka-poslat" class="tlacitko plne" data-t="objednavka.poslat">Objednávka zavazující k platbě</button>
               <div id="objednavka-zprava" class="zprava" aria-live="polite"></div>
             </div>
+            </div>
           </div>
 
           <div class="sloupec">
@@ -427,6 +436,15 @@
               <span class="hlavni"><span data-t="ucet.prihlasen">Přihlášeni jako</span><strong id="ucet-email"></strong></span>
             </div>
             <div data-prepinac-jazyka></div>
+            <details class="karta" id="plocha" hidden>
+              <summary style="padding: var(--mezera-3) 0" data-t="plocha.titulek">Přidat na plochu</summary>
+              <div class="sloupec">
+                <div><span data-t="plocha.nazev">Název aplikace:</span> <strong lang="cs">Gatelog: servisní kniha vrat</strong></div>
+                <div data-t="plocha.chrome">Android a počítač: v nabídce prohlížeče zvolte Přidat na plochu nebo Nainstalovat.</div>
+                <div data-t="plocha.iphone">iPhone a iPad: v Safari klepněte na Sdílet a Přidat na plochu.</div>
+                <button type="button" class="tlacitko vedlejsi" id="plocha-pridat" hidden data-t="plocha.titulek">Přidat na plochu</button>
+              </div>
+            </details>
             <a class="radek" href="kontakt.html">
               <span class="hlavni"><strong data-t="ucet.kontakt">Kontakt a nahlášení obsahu</strong></span>
               <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#dalsi"/></svg></a>
@@ -459,7 +477,8 @@
 
       <!-- Panely přes stránku (otevírá je SimteGen.panel). -->
       <div class="panel" id="panel-pripominky" hidden>
-        <h2 data-t="pripominky.titulek">Odeslat připomínky</h2>
+        <h2 id="pp-nadpis" data-t="pripominky.titulek">Odeslat připomínky</h2>
+        <div class="zprava" id="pp-jednomu" hidden data-t="pripominky.jednomu">Jen jednomu klientovi? Pošlete ji z detailu jeho vrat.</div>
         <ul class="seznam" id="pp-seznam"></ul>
         <div class="zprava" id="pp-info"></div>
         <!-- Chybí-li firma, vyplní se tady a připomínky odejdou rovnou —

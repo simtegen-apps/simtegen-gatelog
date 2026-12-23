@@ -376,32 +376,74 @@
   }
 
   var panelPripominek = null;
+  var pripominkaVrat = null; // one gate's reminder (its detail), null = everyone who is due
+
+  // radky = [[client, what is on the right]], emailu = how many e-mails would go.
+  function ukazPanelPripominek(vrataId, radky, info, emailu, chybiFirma) {
+    pripominkaVrat = vrataId;
+    $("pp-nadpis").textContent = t(vrataId ? "pripominky.jedna" : "pripominky.titulek");
+    $("pp-jednomu").hidden = Boolean(vrataId) || emailu < 2;
+    var seznam = $("pp-seznam");
+    seznam.replaceChildren.apply(seznam, radky.map(function (r) {
+      var li = prvek("li", "radek");
+      var hlavni = prvek("span", "hlavni");
+      hlavni.appendChild(prvek("strong", "", r[0]));
+      li.appendChild(hlavni);
+      li.appendChild(prvek("span", "vpravo", r[1]));
+      return li;
+    }));
+    $("pp-info").textContent = info;
+    $("pp-chyba").hidden = true;
+    ukazFirmuVPanelu(chybiFirma);
+    var odeslat = $("pp-odeslat");
+    odeslat.hidden = !emailu;
+    odeslat.disabled = false;
+    odeslat.textContent = t("pripominky.odeslat_n", { n: emailu });
+    panelPripominek = SimteGen.panel($("panel-pripominky"));
+  }
+
   function otevriPripominky() {
     var d = stav.terminy;
     if (!d) return;
     var k = d.k_odeslani;
-    var seznam = $("pp-seznam");
-    seznam.replaceChildren();
-    k.klienti.forEach(function (c) {
-      var li = prvek("li", "radek");
-      var hlavni = prvek("span", "hlavni");
-      hlavni.appendChild(prvek("strong", "", c.nazev));
-      li.appendChild(hlavni);
-      li.appendChild(prvek("span", "vpravo", SimteGen.pocet(c.vrat, "vrata_pocet")));
-      seznam.appendChild(li);
-    });
     var info = [];
     if (!k.emailu) info.push(t("pripominky.nic"));
     if (d.bez_emailu) info.push(t("pripominky.bez_emailu", { pocet: SimteGen.pocet(d.bez_emailu, "vrata_pocet") }));
-    $("pp-info").textContent = info.join(" ");
-    $("pp-chyba").hidden = true;
-    ukazFirmuVPanelu(!d.pruvodce.firma);
-    var odeslat = $("pp-odeslat");
-    odeslat.hidden = !k.emailu;
-    odeslat.disabled = false;
-    odeslat.textContent = t("pripominky.odeslat_n", { n: k.emailu });
-    panelPripominek = SimteGen.panel($("panel-pripominky"));
+    ukazPanelPripominek(null, k.klienti.map(function (c) {
+      return [c.nazev, SimteGen.pocet(c.vrat, "vrata_pocet")];
+    }), info.join(" "), k.emailu, !d.pruvodce.firma);
   }
+
+  // Why this gate's reminder cannot go now; "" = it can.
+  function procNejdePripomenout(v) {
+    if (v.lze_poslat) return "";
+    if (!v.pristi_servis) return t("vrata.bez_terminu");
+    var termin = SimteGen.datum(v.pristi_servis, { rok: true });
+    if (v.pripomenuto) {
+      return t("pripominky.uz_odesla", { termin: termin, kdy: SimteGen.datum(v.pripomenuto, { rok: true }) });
+    }
+    if (!v.klient.email) return t("pripominky.klient_bez_emailu");
+    if (Number(v.klient.posilat_pripominky) !== 1) return t("stav.vypnuto");
+    // Too early: the server sends from the first day of the month before (hraniceTerminu).
+    var d = new Date(v.pristi_servis * 1000);
+    return t("pripominky.brzy", {
+      datum: SimteGen.datum(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1, 12) / 1000, { rok: true }),
+    });
+  }
+
+  $("detail-pripomenout").addEventListener("click", function () {
+    if (!stav.detail) return;
+    var v = stav.detail.vrata;
+    var proc = procNejdePripomenout(v);
+    // The firm may still be on its way (a gate opened straight from a link):
+    // ask again first, or the empty form would overwrite saved details.
+    (stav.firma || proc ? Promise.resolve() : nactiFirmu()).then(function () {
+      if (!stav.detail || stav.detail.vrata.id !== v.id) return;
+      var f = stav.firma || {};
+      ukazPanelPripominek(v.id, [[v.klient.nazev, v.oznaceni]], proc, proc ? 0 : 1,
+        !proc && !(f.nazev && f.telefon));
+    });
+  });
 
   // Missing company details are filled in right here and the reminders go
   // in the same tap — no detour to Account (personas got stuck there).
@@ -452,6 +494,7 @@
   });
   $("pp-odeslat").addEventListener("click", function () {
     var tlacitko = $("pp-odeslat");
+    var vrataId = pripominkaVrat;
     $("pp-chyba").hidden = true;
     tlacitko.disabled = true;
     ulozFirmuZPanelu().then(function (ulozeno) {
@@ -460,12 +503,12 @@
         return null;
       }
       tlacitko.textContent = t("pripominky.odesilam");
-      return api("/api/pripominky", "POST", {});
+      return api("/api/pripominky", "POST", vrataId ? { vrata_ids: [vrataId] } : {});
     }).then(function (v) {
       if (!v) return;
       if (!v.ok) {
         tlacitko.disabled = false;
-        tlacitko.textContent = t("pripominky.odeslat");
+        tlacitko.textContent = t(vrataId ? "pripominky.jedna" : "pripominky.odeslat");
         $("pp-chyba").hidden = false;
         $("pp-chyba").textContent = textChyby(v, t("pripominky.chyba"));
         ukazFirmuVPanelu(v.data.kod === "firma_chybi");
@@ -479,7 +522,8 @@
       // Stopped part-way by a daily limit: say which, the rest goes tomorrow.
       if (v.data.omezeno) zprava += " " + SimteGen.chyba({ kod: v.data.omezeno }, "");
       toast(zprava);
-      nactiTerminy();
+      if (vrataId) nactiDetail(vrataId);
+      else nactiTerminy();
     });
   });
 
@@ -1162,11 +1206,16 @@
   function ukazPredplatne(p) {
     var karta = $("predplatne-karta");
     var text = $("predplatne-text");
-    if (!p) { karta.hidden = true; $("objednavka-karta").hidden = true; return; }
+    $("objednavka-obal").hidden = !p;
+    if (!p) { karta.hidden = true; return; }
     karta.hidden = false;
-    // Ordering makes sense once the trial is running out or over.
-    $("objednavka-karta").hidden = !(p.stav === "vyprselo" || (p.stav === "zkusebni" && p.dni_zbyva <= 7)
-      || p.stav === "aktivni" && p.dni_zbyva <= 14);
+    // Ordering makes sense once the trial is running out or over: a payment
+    // counts from the day it is marked, so an early one would cost the rest
+    // of the free trial. Until then the consumer can read what they will confirm.
+    var lzeObjednat = p.stav === "vyprselo" || (p.stav === "zkusebni" && p.dni_zbyva <= 7)
+      || (p.stav === "aktivni" && p.dni_zbyva <= 14);
+    $("objednavka-karta").hidden = !lzeObjednat;
+    $("objednavka-nahled").hidden = lzeObjednat;
     prepocitejObjednavku();
     text.className = "zprava";
     if (p.stav === "aktivni") {
@@ -1257,6 +1306,19 @@
       zprava.textContent = t("hlaseni.diky");
       nactiHlaseni();
     });
+  });
+
+  // Home screen: the steps are always there, the button only where the browser
+  // can install by itself. In the installed app there is nothing to add.
+  $("plocha").hidden = window.matchMedia("(display-mode: standalone)").matches;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    var tlacitko = $("plocha-pridat");
+    tlacitko.hidden = false;
+    tlacitko.onclick = function () {
+      tlacitko.hidden = true; // the browser lets one offer be used once
+      e.prompt();
+    };
   });
 
   $("stahnout-data").addEventListener("click", function () {

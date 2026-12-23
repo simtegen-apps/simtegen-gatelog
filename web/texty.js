@@ -72,6 +72,11 @@ SimteGen.slovnik({
     "pripominky.bez_emailu": "Bez e-mailu: {pocet} — zavolejte.",
     "pripominky.vyplnit_firmu": "Vyplnit údaje firmy",
     "pripominky.chyba": "Připomínky se nepodařilo odeslat. Zkuste to prosím znovu.",
+    "pripominky.jedna": "Odeslat připomínku",
+    "pripominky.jednomu": "Jen jednomu klientovi? Pošlete ji z detailu jeho vrat.",
+    "pripominky.uz_odesla": "Připomínka na termín {termin} už odešla jednou, {kdy}. Podruhé ji neposíláme.",
+    "pripominky.klient_bez_emailu": "Klient nemá e-mail — zavolejte mu.",
+    "pripominky.brzy": "Připomínku půjde odeslat od {datum}.",
     "vrata_pocet": {"one": "vrata", "few": "vrata", "many": "vrat", "other": "vrat"},
 
     "vrata.titulek": "Vrata",
@@ -277,6 +282,11 @@ SimteGen.slovnik({
     "ucet.smazat_ano": "Smazat účet",
     "ucet.smazat_chyba": "Účet se nepodařilo smazat. Zkuste to prosím znovu.",
 
+    "plocha.titulek": "Přidat na plochu",
+    "plocha.nazev": "Název aplikace:",
+    "plocha.chrome": "Android a počítač: v nabídce prohlížeče zvolte Přidat na plochu nebo Nainstalovat.",
+    "plocha.iphone": "iPhone a iPad: v Safari klepněte na Sdílet a Přidat na plochu.",
+
     "predplatne.aktivni": "Předplatné je aktivní do {datum}.",
     "predplatne.zkusebni": "Zkušební období: zbývá {pocet} (do {datum}).",
     "predplatne.vyprselo": "Předplatné vypršelo. Data máte dál uložená; po zaplacení je zase uvidíte.",
@@ -292,6 +302,7 @@ SimteGen.slovnik({
     "objednavka.fakturace_priklad": "Název / jméno, adresa, IČO (máte-li)",
     "objednavka.spotrebitel": "Objednávám jako spotřebitel (mimo podnikání)",
     "objednavka.souhlas": "Výslovně žádám, aby placená služba začala před uplynutím 14denní lhůty pro odstoupení. Beru na vědomí, že při odstoupení v této lhůtě uhradím poměrnou část ceny a že poskytnutím služby v plném rozsahu právo na odstoupení zaniká (§ 1837 písm. a) občanského zákoníku).",
+    "objednavka.souhlas_nahled": "Co při objednávce potvrdíte jako spotřebitel",
     "objednavka.celkem": "Celková cena:",
     "objednavka.celkem_cena": "{cena} za {mesice}",
     "objednavka.podle_ceniku": "podle ceníku",
@@ -419,6 +430,11 @@ SimteGen.slovnik({
     "pripominky.bez_emailu": "No e-mail: {pocet} — give them a call.",
     "pripominky.vyplnit_firmu": "Fill in company details",
     "pripominky.chyba": "The reminders could not be sent. Please try again.",
+    "pripominky.jedna": "Send a reminder",
+    "pripominky.jednomu": "Just one client? Send it from their gate's detail.",
+    "pripominky.uz_odesla": "The reminder for {termin} has already gone out once, on {kdy}. We don't send it twice.",
+    "pripominky.klient_bez_emailu": "This client has no e-mail — give them a call.",
+    "pripominky.brzy": "You can send this reminder from {datum}.",
     "vrata_pocet": {"one": "gate", "other": "gates"},
 
     "vrata.titulek": "Gates",
@@ -624,6 +640,11 @@ SimteGen.slovnik({
     "ucet.smazat_ano": "Delete the account",
     "ucet.smazat_chyba": "The account could not be deleted. Please try again.",
 
+    "plocha.titulek": "Add to home screen",
+    "plocha.nazev": "App name:",
+    "plocha.chrome": "Android and computer: in the browser menu, choose Add to home screen or Install.",
+    "plocha.iphone": "iPhone and iPad: in Safari, tap Share, then Add to Home Screen.",
+
     "predplatne.aktivni": "Your subscription runs until {datum}.",
     "predplatne.zkusebni": "Free trial: {pocet} left (until {datum}).",
     "predplatne.vyprselo": "Your subscription has ended. Your data is kept; pay to see it again.",
@@ -639,6 +660,7 @@ SimteGen.slovnik({
     "objednavka.fakturace_priklad": "Name, address, company ID (if any)",
     "objednavka.spotrebitel": "I am ordering as a consumer (not for business)",
     "objednavka.souhlas": "I expressly request that the paid service start before the 14-day withdrawal period ends. I understand that if I withdraw within this period I will pay a proportionate part of the price, and that the right to withdraw ends once the service has been fully provided (Section 1837(a) of the Czech Civil Code).",
+    "objednavka.souhlas_nahled": "What you confirm when ordering as a consumer",
     "objednavka.celkem": "Total:",
     "objednavka.celkem_cena": "{cena} for {mesice}",
     "objednavka.podle_ceniku": "as per the price list",

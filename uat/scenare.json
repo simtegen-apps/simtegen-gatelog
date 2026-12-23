@@ -144,6 +144,57 @@
       ]
     },
     {
+      "nazev": "Servisák A pošle připomínku z detailu vrat jen jednomu klientovi — detail pak ví, že odešla, a druhý klient nedostane nic",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "PUT /api/firma",
+          "telo": {"nazev": "UAT-firma-A", "telefon": "+420 600 999 000"},
+          "ocekavam": 200
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-J1", "email": "uat-jeden@example.cz"}, "oznaceni": "UAT-vrata-J1", "posledni_servis": "-400d"},
+          "ocekavam": 200,
+          "uloz": {"prvni": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-J2", "email": "uat-druhy@example.cz"}, "oznaceni": "UAT-vrata-J2", "posledni_servis": "-400d"},
+          "ocekavam": 200,
+          "uloz": {"druha": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{prvni}",
+          "ocekavam": 200,
+          "obsahuje": ["\"pripomenuto\":null", "\"lze_poslat\":true"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/pripominky",
+          "telo": {"vrata_ids": ["{prvni}"]},
+          "ocekavam": 200,
+          "obsahuje": ["\"odeslano\":1,\"vrat\":1"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{prvni}",
+          "ocekavam": 200,
+          "obsahuje": ["\"lze_poslat\":false"],
+          "neobsahuje": ["\"pripomenuto\":null"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{druha}",
+          "ocekavam": 200,
+          "obsahuje": ["\"pripomenuto\":null", "\"lze_poslat\":true"]
+        }
+      ]
+    },
+    {
       "nazev": "Návštěvník bez přihlášení otevře QR štítek a vidí servis vrat a kontakt na firmu, ne klienta",
       "kroky": [
         {
