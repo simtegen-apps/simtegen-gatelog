@@ -97,6 +97,13 @@ STAVY: prázdný, načítací a úspěšný stav se nemění. Nový je jen chybo
 
 DATOVÝ MODEL: beze změny. Žádná nová tabulka, pole, migrace ani retence, žádné nové zpracování údajů ani příjemce, proto ani nová verze zásad či podmínek.
 
+## Doplněno po nezávislé recenzi
+- Vrata (#obrazovka-vrata): pod polem „Hledat“ je řádek s počtem klientů a vrat v seznamu, např. „1 klient · 1 vrata“. Po hledání jména je hned vidět, že se nic neuložilo dvakrát. Hledání najde podle jména i klienta, který zatím nemá vrata.
+- Panel „Odeslat připomínku“ i „Odeslat připomínky“ v ukázkovém účtu: název a telefon firmy jsou předvyplněné vymyšlenými údaji („Ukázkový servis vrat“, +420 600 000 001) a jdou přepsat. Účtu zákazníka se nepředvyplní nikdy, odesláním se totiž uloží jako jeho firma.
+- Druhé odeslání pro stejný termín: v detailu vrat znovu „Odeslat připomínku“. Panel řekne, kdy připomínka odešla, a tlačítko k odeslání v něm není.
+- Nápověda: anglický úvod zkrácen pod 20 slov.
+- Délka odstavců v podmínkách užívání se nemění: je to právní text a zadání ho měnit zakazuje.
+
 ## Soubory
 - web/aplikace.js (zámek odesílání, karta předplatného, panel připomínky, návrat přes menu)
 - web/index.html (cena a věta v kartě předplatného, přesun souhlasu k přečtení beze změny znění)
@@ -130,7 +137,7 @@ PRAVIDLA GOOGLE PLAY: cena a věta o objednání se v aplikaci nesmí ukázat. P
 BEZ VLASTNÍHO ÚČTU (telefon, náhled stavby v prohlížeči)
 1. Na úvodu klepněte na „Vyzkoušet ukázku“.
 2. V Termínech musí být číslo 6. Klepněte na „Odeslat připomínky“: SVJ Lipová 12 má 3 vrata, Autoservis Novotný 1 a Pekárna U Mlýna 2, dohromady 6. Tlačítko říká „Odeslat 3 připomínky“, protože každý klient dostane jeden e-mail.
-3. Vyplňte název a telefon firmy a odešlete. Číslo se změní na 0. Dvořákovi bez e-mailu zůstanou v seznamu s odkazem „Zavolat“.
+3. Název a telefon firmy jsou v ukázce předvyplněné. Odešlete. Číslo se změní na 0. Dvořákovi bez e-mailu zůstanou v seznamu s odkazem „Zavolat“.
 4. V Účtu musí karta předplatného ukázat „199 Kč za firmu a měsíc“ a větu s datem 7 dní před koncem zkušební doby. Karta „Objednat předplatné“ vidět není.
 5. V Účtu přepněte na angličtinu. Cena i věta musí být anglicky.
 
@@ -138,7 +145,7 @@ S NOVÝM VLASTNÍM ÚČTEM (v ukázce se pruh zkušební doby nekreslí)
 6. V Termínech klepněte v pruhu na „Předplatné“. Musí se otevřít Účet přímo na kartě předplatného s cenou. Pak klepněte na „Termíny“ a musíte se vrátit.
 
 NA NOTEBOOKU (nástroje prohlížeče, F12)
-7. V záložce Síť zvolte pomalé připojení. Vyplňte „Přidat vrata“ s novým klientem a dvakrát rychle klepněte na „Uložit vrata“. Tlačítko zešedne a v seznamu bude jeden klient a jedny vrata.
+7. V záložce Síť zvolte pomalé připojení. Vyplňte „Přidat vrata“ s novým klientem a dvakrát rychle klepněte na „Uložit vrata“. Tlačítko zešedne. Ve Vratech vyhledejte jméno klienta: pod hledáním musí být „1 klient · 1 vrata“.
 8. Přepněte síť na offline a uložte další vrata. Objeví se hláška, tlačítko jde znovu použít a vyplněné údaje zůstaly.
 9. Zablokujte adresu /api/firma, obnovte stránku s detailem vrat, kterým jde připomínka poslat, a klepněte na „Odeslat připomínku“. Musí se ukázat hláška, žádný formulář firmy. Po odblokování klepněte znovu a panel funguje; údaje firmy v Účtu jsou beze změny.
 

@@ -490,8 +490,13 @@
     formPanelFirma.hidden = !ukazat;
     if (!ukazat) return;
     var f = stav.firma || {};
-    if (!formPanelFirma.elements.nazev.value) formPanelFirma.elements.nazev.value = f.nazev || "";
-    if (!formPanelFirma.elements.telefon.value) formPanelFirma.elements.telefon.value = f.telefon || "";
+    // The demo account (functions/api/ukazka.js; ukazka@example.cz in the
+    // local checks) has no company of its own, so it gets an invented one.
+    // Never a customer's account: sending saves these fields as the company.
+    var ukazka = /^ukazka[^@]*@(ukazka\.invalid|example\.cz)$/.test(stav.ja.email || "");
+    var el = formPanelFirma.elements;
+    if (!el.nazev.value) el.nazev.value = f.nazev || (ukazka ? t("pripominky.ukazka_firma") : "");
+    if (!el.telefon.value) el.telefon.value = f.telefon || (ukazka ? "+420 600 000 001" : "");
   }
 
   function ulozFirmuZPanelu() {
@@ -596,7 +601,7 @@
     $("vrata-prazdne").hidden = co !== "prazdne";
     $("vrata-seznam").hidden = co !== "obsah";
     $("vrata-lista").hidden = co !== "obsah";
-    if (co !== "obsah") $("vrata-nic").hidden = true;
+    if (co !== "obsah") $("vrata-nic").hidden = $("vrata-pocet").hidden = true;
   }
 
   function vykresliVrata() {
@@ -606,15 +611,22 @@
     } else {
       prepniVrata("obsah");
       var pocet = vykresliSeznam($("vrata-seznam"), $("hledat").value, null);
-      $("vrata-nic").hidden = pocet > 0 || !$("hledat").value.trim();
+      $("vrata-nic").hidden = pocet.klientu > 0 || !$("hledat").value.trim();
+      // How many are listed: after a search it shows at once that a client
+      // or a gate is there only once.
+      $("vrata-pocet").hidden = !pocet.klientu;
+      $("vrata-pocet").textContent = SimteGen.pocet(pocet.klientu, "klient_pocet") + " · " +
+        SimteGen.pocet(pocet.vrat, "vrata_pocet");
     }
     vykresliSeznam($("detail-seznam"), "", stav.vybrana);
   }
 
-  // The gates grouped by client into `kontejner`; returns how many gates.
+  // The gates grouped by client into `kontejner`; returns how many clients
+  // and gates are listed.
   function vykresliSeznam(kontejner, filtr, vybrana) {
+    var pocet = { klientu: 0, vrat: 0 };
     kontejner.replaceChildren();
-    if (!stav.vrata) return 0;
+    if (!stav.vrata) return pocet;
     var f = bezDiakritiky(filtr).trim();
     var skupiny = [];
     var podle = {};
@@ -623,14 +635,15 @@
       skupiny.push(podle[k.id]);
     });
     stav.vrata.forEach(function (v) { if (podle[v.klient_id]) podle[v.klient_id].vrata.push(v); });
-    var pocet = 0;
     skupiny.forEach(function (s) {
       var vrata = s.vrata.filter(function (v) {
         return !f || bezDiakritiky([s.klient.nazev, v.oznaceni, v.adresa, v.vyrobce_pohonu, v.model_pohonu]
           .join(" ")).indexOf(f) >= 0;
       });
-      if (f && !vrata.length) return;
-      pocet += vrata.length;
+      // A client without gates is found by name.
+      if (f && !vrata.length && bezDiakritiky(s.klient.nazev).indexOf(f) < 0) return;
+      pocet.klientu += 1;
+      pocet.vrat += vrata.length;
       var sekce = prvek("section", "sloupec");
       var titulek = prvek("div", "sekce-titulek");
       titulek.appendChild(prvek("span", "", s.klient.nazev));

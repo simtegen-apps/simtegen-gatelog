@@ -40,7 +40,9 @@ zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
   e-mail účtu a odkaz na odhlášení s náhodným tokenem pro každý e-mail (v databázi jen
   jeho otisk; seznam odhlášených adres platí pro všechny účty).
 - Ukázková data `play/ukazka.json`, akceptační scénáře `uat/scenare.json`,
-  nápověda `napoveda.json`.
+  nápověda `napoveda.json`. Ukázkový účet (`ukazka-…@ukazka.invalid`, v kontrolách
+  `ukazka@example.cz`) má v panelu připomínky předvyplněnou vymyšlenou firmu,
+  účet zákazníka nikdy (`ukazFirmuVPanelu` v `web/aplikace.js`).
 
 # Šablona s pamětí (pravidla)
 

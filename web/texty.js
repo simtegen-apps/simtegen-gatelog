@@ -78,7 +78,9 @@ SimteGen.slovnik({
     "pripominky.klient_bez_emailu": "Klient nemá e-mail — zavolejte mu.",
     "pripominky.brzy": "Připomínku půjde odeslat od {datum}.",
     "pripominky.firma_nenactena": "Údaje vaší firmy se nepodařilo načíst. Zkuste to prosím za chvíli znovu.",
+    "pripominky.ukazka_firma": "Ukázkový servis vrat",
     "vrata_pocet": {"one": "vrata", "few": "vrata", "many": "vrat", "other": "vrat"},
+    "klient_pocet": {"one": "klient", "few": "klienti", "many": "klienta", "other": "klientů"},
 
     "vrata.titulek": "Vrata",
     "vrata.hledat": "Hledat",
@@ -438,7 +440,9 @@ SimteGen.slovnik({
     "pripominky.klient_bez_emailu": "This client has no e-mail — give them a call.",
     "pripominky.brzy": "You can send this reminder from {datum}.",
     "pripominky.firma_nenactena": "Your company details could not be loaded. Please try again in a moment.",
+    "pripominky.ukazka_firma": "Sample Gate Service",
     "vrata_pocet": {"one": "gate", "other": "gates"},
+    "klient_pocet": {"one": "client", "other": "clients"},
 
     "vrata.titulek": "Gates",
     "vrata.hledat": "Search",

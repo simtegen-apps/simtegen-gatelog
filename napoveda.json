@@ -7,7 +7,7 @@
     },
     {
       "nadpis": "Jak přidat klienta a vrata",
-      "text": "- Otevřete Vrata a klepněte na Přidat klienta.\n- Vyplňte jméno, e-mail a telefon a uložte. Hned se otevře formulář jeho prvních vrat.\n- Zadejte označení vrat (např. Garáž 1) a interval prohlídek.\n- Znáte datum posledního servisu? Vyplňte ho a aplikace spočítá příští termín.\n- Nového klienta vyplníte i přímo v Přidat vrata."
+      "text": "- Otevřete Vrata a klepněte na Přidat klienta.\n- Vyplňte jméno, e-mail a telefon a uložte. Hned se otevře formulář jeho prvních vrat.\n- Zadejte označení vrat (např. Garáž 1) a interval prohlídek.\n- Znáte datum posledního servisu? Vyplňte ho a aplikace spočítá příští termín.\n- Nového klienta vyplníte i přímo v Přidat vrata.\n- Pod hledáním ve Vratech vidíte počet klientů a vrat v seznamu."
     },
     {
       "nadpis": "Jak zapsat servis",
@@ -53,7 +53,7 @@
     }
   ],
   "en": {
-    "uvod": "A service log for gates and doors: it tracks inspection dates, reminds your clients and gives every gate a QR label.",
+    "uvod": "A service log for gates: it tracks inspections, reminds your clients and gives every gate a QR label.",
     "temata": [
       {
         "nadpis": "Getting started",
@@ -61,7 +61,7 @@
       },
       {
         "nadpis": "Adding a client and a gate",
-        "text": "- Open Gates and tap Add a client.\n- Fill in the name, e-mail and phone and save. The form for their first gate opens right away.\n- Enter a gate label (e.g. Garage 1) and the inspection interval.\n- Know the date of the last service? Enter it and the app works out the next due date.\n- You can also fill in a new client right in Add a gate."
+        "text": "- Open Gates and tap Add a client.\n- Fill in the name, e-mail and phone and save. The form for their first gate opens right away.\n- Enter a gate label (e.g. Garage 1) and the inspection interval.\n- Know the date of the last service? Enter it and the app works out the next due date.\n- You can also fill in a new client right in Add a gate.\n- Below the search in Gates you see how many clients and gates are listed."
       },
       {
         "nadpis": "Logging a service",
