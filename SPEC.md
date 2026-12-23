@@ -1,58 +1,84 @@
-# Specifikace — build 34
+# Specifikace — build 37
 
-Jen textová úprava hotového Gatelogu, bez nových funkcí. Mění se titulek stránky pro vyhledávače, meta description (pole „popis“ v manifestu) a texty na úvodní obrazovce pro nepřihlášené: hlavní nadpis „Termíny servisu vrat hlídá za vás“, věta pod ním a dvě přednosti, česky i anglicky se slovy „gate service log“ a „inspection reminders“. Obrazovky, data, API, měření, přihlášení i ukázka zůstávají beze změny.
+Dvě textové úpravy hotového Gatelogu, bez nových funkcí. Český název v obchodě bude „Gatelog: servisní kniha vrat“ a propíše se do souborů, které se z manifestu vykreslují. Souhlas spotřebitele u objednávky předplatného dostane doslovné znění od advokáta česky i anglicky, takže odkaz na § 1837 písm. l) z textů pro zákazníka zmizí. Obrazovky, data, API, ceny ani právní dokumenty se nemění.
 
 ## Placená hodnota (proč přijde druhý nákup)
-Platí se dál za to samé co dnes: firma ukládá vrata podle klientů a historii servisů, Gatelog hlídá roční prohlídky a posílá klientům připomínky. Data a roční cyklus připomínek s každým klientem rostou, a proto firma předplatné obnovuje (199 Kč za měsíc, 1 990 Kč za rok). Úprava jen pomáhá, aby tuhle hodnotu našli ve vyhledávači servisáci vrat.
+Platí se dál za evidenci vrat, historii servisů a hlídání ročních prohlídek s připomínkami klientům (199 Kč za firmu a měsíc, nebo 1 990 Kč za firmu a rok); historie i termíny přibývají s každým klientem, a proto firma předplatné obnovuje. Tato úprava hodnotu nemění, jen dává objednávce správný právní text.
 
 ## Design (obrazovky, navigace, stavy)
-Návrhový systém v4 se nemění, žádný prvek se nepřidává ani nepřesouvá. Barva produktu zůstává podle stávajícího web/produkt.css, protože podnět ji nepotřebuje.
+Návrhový systém v4 se nemění a žádný prvek nepřibývá ani se nepřesouvá.
 
-Změna se týká jen obrazovky Úvod (#obrazovka-prihlaseni, typ přehled, pro nepřihlášené). Hlavní akce zůstává „Poslat přihlašovací odkaz“, vedlejší „Vyzkoušet ukázku“. Pořadí obsahu: velký nadpis, jedna věta, výkres vrat s QR štítkem, tři přednosti, karta s cenou z web/cenik.json („199 Kč za firmu a měsíc“) a se zkušební dobou, vpravo formulář přihlášení. Rozložení na telefonu (jeden sloupec), tabletu a notebooku (.mrizka s7 + s5: vlevo nabídka, vpravo přihlášení) je beze změny. Stavy (načítání .kostra, chyba a potvrzení odeslání odkazu v #prihlaseni-zprava) zůstávají.
+BARVA: zůstává signální oranžová #a84300 podle výstražného majáku a pruhů na vratech. Podle web/produkt.css má na papíře #f6f4ef kontrast 5,5:1, v tmavém režimu se používá #f08a4b.
 
-Nové texty (česky = anglicky, obsah stejný):
-- <title>: „Gatelog – servisní kniha vrat a bran s připomínkami“. Návrh markeťáka se nemění; 51 znaků.
-- uvod.titulek (viditelný hlavní nadpis úvodu): „Termíny servisu vrat hlídá za vás“ / „Gate service dates, tracked for you“.
-- uvod.veta: „Servisní kniha vrat a bran: evidence podle klientů, roční prohlídky a připomínky klientům.“ / „A gate service log: gates by client, annual inspections and client reminders.“ (14 slov, limit je 20.)
-- uvod.prednost1: nově „Evidence vrat podle klientů“ / „Every gate filed by client“. Dnešní znění by opakovalo nový nadpis.
-- uvod.prednost2: „Připomínka prohlídky klientům jedním klepnutím“ / „Inspection reminders to clients in one tap“.
-- uvod.prednost3 zůstává („QR štítek vede klienta zpět k vám“).
-- Pole „popis“ v data-manifest.json (z něj vzniká meta description, og:description a JSON-LD): „Servisní kniha vrat a bran: evidence vrat podle klientů, hlídání ročních prohlídek, připomínky klientům a QR štítek na každých vratech. 30 dní zdarma.“ Asi 150 znaků. Návrh markeťáka je zesílený o úvodní klíčová slova „Servisní kniha vrat a bran“. Údaj 30 dní odpovídá web/cenik.json (zkusebni_dni: 30) i textu uvod.zkusebni.
+JEDINÁ DOTČENÁ OBRAZOVKA: Účet (#obrazovka-ucet, typ přehled), karta „Objednat předplatné“ (#objednavka-karta).
+- Mění se jen text u zaškrtávátka #objednavka-souhlas. Zobrazí se až po zaškrtnutí „Objednávám jako spotřebitel (mimo podnikání)“ a není předem zaškrtnutý.
+- Hlavní akce zůstává „Objednávka zavazující k platbě“ a celková cena je dál nad tlačítkem.
+- V aplikaci z Google Play se karta dál neukazuje.
 
-Hlavička <h1>Gatelog</h1> se nemění. Je to záhlaví všech obrazovek včetně přihlášených (Termíny, Vrata, Účet), takže věta „Termíny servisu vrat hlídá za vás“ by tam působila jako nesmysl. Markeťákův „H1“ proto jde do viditelného hlavního nadpisu úvodní stránky (uvod.titulek). Ostatní obrazovky (Termíny, Vrata, detail vrat, Zápis servisu, Protokol, Účet) se nemění.
+PŘESNÉ ZNĚNÍ ČESKY: „Výslovně žádám, aby placená služba začala před uplynutím 14denní lhůty pro odstoupení. Beru na vědomí, že při odstoupení v této lhůtě uhradím poměrnou část ceny a že poskytnutím služby v plném rozsahu právo na odstoupení zaniká (§ 1837 písm. a) občanského zákoníku).“
+
+PŘESNÉ ZNĚNÍ ANGLICKY: „I expressly request that the paid service start before the 14-day withdrawal period ends. I understand that if I withdraw within this period I will pay a proportionate part of the price, and that the right to withdraw ends once the service has been fully provided (Section 1837(a) of the Czech Civil Code).“
+
+ROZLOŽENÍ: text je asi o třetinu delší než dnes a zalomí se do více řádků v téže kartě. Na telefonu je karta v jednom sloupci, na tabletu a notebooku v levém sloupci .dva-sloupce. Text je popisek zaškrtávátka (<span> v .volba), takže do limitu 20 slov na větu ve vizualni_kontrola.py nespadá.
+
+OSTATNÍ OBRAZOVKY BEZE ZMĚNY: Úvod s cenou a tlačítkem „Poslat přihlašovací odkaz“ (#obrazovka-prihlaseni), Termíny, Vrata, detail vrat, Zápis servisu a Protokol. Navigace má dál tři položky: Termíny, Vrata, Účet.
+
+STAVY: prázdný, načítací, chybový i úspěšný stav zůstávají, včetně hlášek objednávky v #objednavka-zprava.
+
+NÁZEV V OBCHODĚ: „Gatelog: servisní kniha vrat“ má 28 znaků, limit je 30. Anglický název „Gatelog: Gate Service Log“ už dvojtečku má a nemění se. Pod ikonou zůstává „Gatelog“.
 
 ## Plán
-1. web/index.html: v <title> přepsat jen text na „Gatelog – servisní kniha vrat a bran s připomínkami“. V #obrazovka-prihlaseni přepsat jen český text uvnitř prvků s data-t="uvod.titulek", "uvod.veta", "uvod.prednost1" a "uvod.prednost2" na nové české hodnoty. Atributy, třídy, skripty, formulář, data-navsteva a SVG zůstávají beze změny.
-2. web/texty.js: v obou slovnících změnit jen HODNOTY klíčů uvod.titulek, uvod.veta, uvod.prednost1 a uvod.prednost2 (znění podle pole design). Klíče se nemění a žádný se nepřidává ani neodebírá, takže kontrola úplnosti slovníku zůstane čistá.
-3. data-manifest.json: přepsat jen pole „popis“ (řádek 3) na nové znění. Jiná pole (aplikace.popis, aplikace.en, ukladame, pravni_vydani) se nemění. Meta description, og:description a JSON-LD v index.html přegeneruje stavba z manifestu (vykresli_seo.py), ručně se v bloku SEO needitují.
-4. Před commitem porovnat „30 dní“ v popisu manifestu a v uvod.zkusebni (cs i en) s web/cenik.json → zkusebni_dni = 30.
-5. SPEC.md a README: v nadpisu uvést číslo aktuální stavby, ne předchozí, a projít zbytek textu, jestli nemluví o jiném buildu. Do SPEC.md doplnit: cena (karta .vykres, data-cena="doporuceni") a formulář „Poslat přihlašovací odkaz“ jsou na obrazovce Úvod (#obrazovka-prihlaseni); nové zpracování osobních údajů ani nový příjemce nevzniká, takže se pravni_vydani nemění.
-6. Ověřit text na úvodu: věta pod nadpisem do 20 slov, celá obrazovka do 50 slov vysvětlování. Na ?jazyk=en nesmí zůstat čeština.
+1. data-manifest.json: v sekci aplikace změnit jen hodnotu nazev z „Gatelog – servisní kniha vrat“ na „Gatelog: servisní kniha vrat“. Nic jiného v manifestu neměnit, ani aplikace.en, balicek a pravni_vydani.
+2. Spustit python vykresli_aplikaci.py. Název se propíše do web/manifest.webmanifest, web/offline.html, play/zaznam.json a play/BEZPECNOST_DAT.md. Tyto soubory needitovat ručně. Zásady, podmínky, nápověda a blok SEO berou název z pole „produkt“ (Gatelog), takže se nezmění.
+3. web/index.html: v prvku data-t="objednavka.souhlas" nahradit český text schváleným zněním z pole design, znak po znaku. Značky, id, třídy a atributy zůstávají.
+4. web/texty.js: v obou slovnících změnit jen hodnotu klíče objednavka.souhlas na schválené české a anglické znění. Český text musí být shodný s index.html.
+5. Ověřit hledáním ve web/, functions/ a napoveda.json, že „1837 písm. l“, „1837 l)“ ani „1837(l)“ není v žádném textu pro zákazníka. Dnes je jen ve třech řádcích, které mění kroky 3 a 4. Potvrzovací e-mail v functions/api/objednavka.js i podmínky už uvádějí písm. a), proto se na ně nesahá.
+6. Ověřit, že „Gatelog – servisní kniha vrat“ jako název aplikace zmizel z manifestu i ze čtyř vykreslených souborů. Titulek stránky „Gatelog – servisní kniha vrat a bran s připomínkami“ zůstává. Je to text pro vyhledávače z buildu 34, ne název v obchodě.
+7. uat/scenare.json: přidat jeden scénář pro nepřihlášeného. GET / a GET /texty.js musí obsahovat nové znění a nesmí obsahovat „§ 1837 písm. l)“ ani „1837(l)“. GET /manifest.webmanifest musí obsahovat „Gatelog: servisní kniha vrat“. Stávající scénáře neměnit.
+8. SPEC.md přepsat na tuto stavbu. V README.md opravit číslo buildu v nadpisu (dnes tam je 32, i když poslední stavba byla 34) a v popisu objednávky „§ 1837 l“ na „§ 1837 písm. a)“. Číslo vzít z aktuální stavby.
+9. Spustit kontroly: kontrola_manifestu.py (porovná i vykreslené soubory), kontrola_jazyku.py, uat_kontrola.py a vizualni_kontrola.py.
+
+DATOVÝ MODEL: beze změny, žádná nová tabulka, pole, migrace ani retence. Souhlas se dál ukládá do objednavky (souhlas_zahajeni, souhlas_cas) a drží se do smazání účtu zákazníkem. Nevzniká nové zpracování údajů ani nový příjemce, takže se nevydává nová verze zásad ani podmínek.
 
 ## Soubory
-- web/index.html (jen <title> a české texty prvků uvod.titulek, uvod.veta, uvod.prednost1, uvod.prednost2)
-- web/texty.js (jen hodnoty stejných čtyř klíčů, cs i en)
-- data-manifest.json (jen pole „popis“ → meta description přes vykresli_seo.py)
-- SPEC.md (popis stavby, číslo aktuální stavby)
+- data-manifest.json (jen aplikace.nazev)
+- web/index.html (jen text prvku objednavka.souhlas)
+- web/texty.js (jen hodnota objednavka.souhlas, česky a anglicky)
+- web/manifest.webmanifest (vykreslí vykresli_aplikaci.py)
+- web/offline.html (vykreslí vykresli_aplikaci.py)
+- play/zaznam.json (vykreslí vykresli_aplikaci.py)
+- play/BEZPECNOST_DAT.md (vykreslí vykresli_aplikaci.py)
+- uat/scenare.json (jeden nový scénář, spouští ho uat_kontrola.py v CI)
+- SPEC.md (popis této stavby)
+- README.md (číslo buildu a odkaz na písm. a) v popisu objednávky)
 
 ## Rizika
-- Anglický <title> ani anglickou meta description udělat nejde. Stránka má jeden <title> a jednu description z českého pole „popis“. Přidat atribut data-t k <title>, data-t-content k meta nebo nové pole v manifestu je změna kódu nebo struktury, a ta je mimo povolený rozsah (kód ji zahodí). Anglická klíčová slova proto dostane jen viditelný úvod (?jazyk=en) a stávající anglický záznam aplikace.en.
-- Počet dní zkušební doby je teď ve třech textech (popis v manifestu, uvod.zkusebni cs/en) a v cenik.json. Když SimteGen zkušební dobu změní, popis v manifestu začne lhát, proto je v kroku 4 porovnání.
-- Odchylka od zadání: markeťák chtěl „H1 Termíny servisu vrat hlídá za vás“, ale technické <h1> na stránce je „Gatelog“ a zůstává. Pro vyhledávač je to slabší, změna ale nesmí rozbít hlavičku přihlášených obrazovek. Tuhle odchylku musí majitel vidět.
-- Delší anglický nadpis se může na šířce 360 px zalomit do dvou řádků. To je v pořádku, vodorovně nic nepřeteče.
+- Název v Google Play se nezmění hned po nasazení webu. Nahraje ho až vydání aplikace a změnu záznamu kontroluje Google.
+- Předplatné, které už v Google Play založené je, si ve svém názvu nechá starý tvar s pomlčkou. Vydání u něj mění jen cenu a chybějící jazyk. Přejmenovat ho lze ručně v Play Console.
+- Starší objednávky spotřebitelů vznikly se starým textem souhlasu. Databáze ukládá jen to, že souhlas padl a kdy, ne jeho znění. Které znění platilo, se pozná podle času souhlasu a data nasazení této stavby. Platné podmínky i dnešní potvrzovací e-mail už uvádějí písm. a).
+- Schválené znění se nesmí nijak vylepšovat. Odchylka mezi index.html a texty.js by ukázala jiný text, než schválil advokát, proto se obě místa porovnávají.
+- „1837 l“ zůstane v komentáři migrace 0005_objednavky.sql a v nástrojích v .github/. Zákazník je nevidí, nasazená migrace se měnit nesmí a .github/ patří člověku.
 
 ## Jak ověřit
-Na telefonu otevřít gatelog.simtegen.com bez přihlášení. Úvod musí mít velký nadpis „Termíny servisu vrat hlídá za vás“, pod ním větu se „Servisní kniha vrat a bran…“, přednosti „Evidence vrat podle klientů“, „Připomínka prohlídky klientům jedním klepnutím“ a „QR štítek vede klienta zpět k vám“, kartu „199 Kč za firmu a měsíc“ s „Prvních 30 dní zdarma…“, pole pro e-mail s tlačítkem „Poslat přihlašovací odkaz“ a „Vyzkoušet ukázku“. Panel karty prohlížeče musí ukázat titulek „Gatelog – servisní kniha vrat a bran s připomínkami“. Ve zdrojovém kódu stránky musí meta description začínat „Servisní kniha vrat a bran: evidence vrat podle klientů…“.
+BEZ PŘIHLÁŠENÍ (stačí náhled stavby):
+1. Na počítači otevřít úvodní stránku, zobrazit zdrojový kód a hledat „1837“. Musí se najít jen „§ 1837 písm. a)“ v novém souhlasu.
+2. Otevřít /texty.js a hledat „1837“. Musí tam být jen „písm. a)“ a „1837(a)“.
+3. Otevřít /manifest.webmanifest. Pole name musí být „Gatelog: servisní kniha vrat“ a short_name „Gatelog“.
 
-Otevřít /?jazyk=en: nadpis „Gate service dates, tracked for you“, věta „A gate service log…“, přednost „Inspection reminders to clients in one tap“ a žádné české znaky. V nástrojích prohlížeče (Síť) ověřit, že při načtení úvodu odešel jeden POST /api/navsteva.
+NA TELEFONU V PROHLÍŽEČI (ne v aplikaci z Google Play):
+1. Přihlásit se účtem, kterému zbývá nejvýš 7 dní zkušební doby, nejvýš 14 dní předplatného, nebo už vypršel. Jindy se karta objednávky neukazuje.
+2. Otevřít Účet, kartu „Objednat předplatné“, a zaškrtnout „Objednávám jako spotřebitel (mimo podnikání)“.
+3. Musí se objevit nezaškrtnuté políčko s textem „Výslovně žádám, aby placená služba začala…“, který končí „(§ 1837 písm. a) občanského zákoníku).“ Text nesmí přetékat do strany.
+4. V Účtu přepnout jazyk na angličtinu. Text musí začínat „I expressly request…“ a odkazovat na „Section 1837(a)“.
+5. Objednávku není nutné odeslat.
 
-Pak se přihlásit odkazem a projít Termíny, Vrata, detail vrat a Účet: musí vypadat a fungovat stejně jako před změnou, hlavička dál ukazuje „Gatelog“.
+PO VYDÁNÍ APLIKACE: český záznam v Google Play musí mít název „Gatelog: servisní kniha vrat“, anglický zůstává „Gatelog: Gate Service Log“.
 
 ## Akceptační scénáře (CI je spustí proti API)
-- Nepřihlášený návštěvník otevře úvodní stránku a vidí nadpis „Termíny servisu vrat hlídá za vás“, cenu z ceníku, „Prvních 30 dní zdarma“ a formulář „Poslat přihlašovací odkaz“; stránka přitom jednou zavolá POST /api/navsteva.
-- Nepřihlášený návštěvník otevře úvod s ?jazyk=en a vidí „Gate service dates, tracked for you“, větu „A gate service log…“ a „Inspection reminders to clients in one tap“, bez jediného českého znaku.
-- Vyhledávač stáhne úvodní stránku a najde titulek „Gatelog – servisní kniha vrat a bran s připomínkami“ a meta description začínající „Servisní kniha vrat a bran: evidence vrat podle klientů“.
-- Přihlášený účet A přidá vrata a zapíše servis jako dosud a na obrazovce Termíny vidí jejich příští prohlídku.
-- Přihlášený účet B otevře obrazovku Vrata a neuvidí žádná vrata ani servisy účtu A.
+- Nepřihlášený návštěvník — načte úvodní stránku a soubor textů — najde v nich nový souhlas česky i anglicky s odkazem na § 1837 písm. a) a nikde odkaz na písm. l).
+- Zákazník, který si aplikaci instaluje — načte její manifest — vidí název „Gatelog: servisní kniha vrat“ a pod ikonou „Gatelog“.
+- Servisák A — přidá vrata a zapíše servis — v Termínech vidí jejich příští prohlídku s vypočteným termínem jako dosud.
+- Servisák A — pošle klientovi připomínku a zkusí ji pro týž termín poslat znovu — vidí, že odešla jen jednou.
+- Servisák B — otevře svá vrata, klienty a servisy — neuvidí nic z účtu A a cizí vrata nezmění.
 
 _Schvaluje se přes ARGA (simtegen_approve_spec) nebo na mini PC._
