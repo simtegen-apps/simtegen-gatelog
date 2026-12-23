@@ -195,6 +195,55 @@
       ]
     },
     {
+      "nazev": "Číslo v Termínech servisáka A je počet vrat, za která připomínky opravdu odejdou — bez vrat klienta bez e-mailu, i s vraty na příští měsíc; po odeslání je nula",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "PUT /api/firma",
+          "telo": {"nazev": "UAT-firma-A", "telefon": "+420 600 999 000"},
+          "ocekavam": 200
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-N1", "telefon": "+420 600 111 333"}, "oznaceni": "UAT-vrata-N1", "posledni_servis": "-400d"},
+          "ocekavam": 200
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-N2", "email": "uat-cislo@example.cz"}, "oznaceni": "UAT-vrata-N2", "posledni_servis": "-340d"},
+          "ocekavam": 200
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/terminy",
+          "ocekavam": 200,
+          "uloz": {"vrat": "k_odeslani.vrat"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/terminy",
+          "ocekavam": 200,
+          "obsahuje": ["\"k_pripomenuti\":{vrat},", "UAT-vrata-N1", "UAT-vrata-N2"],
+          "neobsahuje": ["\"k_pripomenuti\":0,"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/pripominky",
+          "telo": {},
+          "ocekavam": 200,
+          "obsahuje": ["\"vrat\":{vrat},"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/terminy",
+          "ocekavam": 200,
+          "obsahuje": ["\"k_pripomenuti\":0,", "UAT-vrata-N1"]
+        }
+      ]
+    },
+    {
       "nazev": "Návštěvník bez přihlášení otevře QR štítek a vidí servis vrat a kontakt na firmu, ne klienta",
       "kroky": [
         {
@@ -547,6 +596,26 @@
           "pozadavek": "GET /manifest.webmanifest",
           "ocekavam": 200,
           "obsahuje": ["\"Gatelog: servisní kniha vrat\"", "\"short_name\": \"Gatelog\""]
+        }
+      ]
+    },
+    {
+      "nazev": "Karta předplatného v Účtu má cenu ze schválené položky ceníku a větu, od kterého dne půjde objednat, česky i anglicky",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /",
+          "ocekavam": 200,
+          "obsahuje": ["id=\"predplatne-cena\" hidden><span data-cena=\"doporuceni\"", "id=\"predplatne-objednat\" hidden"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /texty.js",
+          "ocekavam": 200,
+          "obsahuje": [
+            "Předplatné půjde objednat od {datum}, {pocet} před koncem zkušební doby.",
+            "You can order the subscription from {datum}, {pocet} before your trial ends."
+          ]
         }
       ]
     },

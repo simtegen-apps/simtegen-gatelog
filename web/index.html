@@ -200,6 +200,7 @@
               <input id="hledat" type="search" autocomplete="off" placeholder="Klient, adresa, označení, pohon"
                      data-t-placeholder="vrata.hledat_priklad">
             </div>
+            <div id="vrata-pocet" class="popisek" role="status" hidden></div>
             <div id="vrata-nacitani">
               <div class="kostra" style="height: 3.5rem"></div>
               <div class="kostra" style="height: 3.5rem"></div>
@@ -396,15 +397,20 @@
             <div class="sekce-titulek"><span data-t="ucet.predplatne">Předplatné</span></div>
             <div class="karta" id="predplatne-karta" hidden>
               <div class="zprava" id="predplatne-text"></div>
+              <!-- Cena, den objednání a souhlas k přečtení: jen v prohlížeči (ukazPredplatne
+                   v aplikace.js), v aplikaci z Google Play zůstanou skryté. -->
+              <strong id="predplatne-cena" hidden><span data-cena="doporuceni" data-t="uvod.cena_neni">Ceník sdělí provozovatel.</span> <span data-cena-jednotka="doporuceni"></span></strong>
+              <div class="zprava" id="predplatne-objednat" hidden></div>
               <div data-predplatne-play></div>
             </div>
-            <!-- Vše o objednávce na fakturu: v aplikaci z Google Play se neukáže. -->
-            <div class="sloupec" id="objednavka-obal" data-objednavka hidden>
             <details class="karta" id="objednavka-nahled" hidden>
               <summary style="padding: var(--mezera-3) 0" data-t="objednavka.souhlas_nahled">Co při objednávce potvrdíte jako spotřebitel</summary>
               <div data-t="objednavka.souhlas">Výslovně žádám, aby placená služba začala před uplynutím 14denní lhůty pro odstoupení. Beru na vědomí, že při odstoupení v této lhůtě uhradím poměrnou část ceny a že poskytnutím služby v plném rozsahu právo na odstoupení zaniká (§ 1837 písm. a) občanského zákoníku).</div>
             </details>
-            <div class="karta vykres" id="objednavka-karta" hidden>
+            <!-- Objednávka na fakturu: v aplikaci z Google Play se neukáže. Skrytá je celá
+                 (obal), ať pruh zkušební doby vede na kartu předplatného s cenou. -->
+            <div class="sloupec" id="objednavka-obal" data-objednavka hidden>
+            <div class="karta vykres">
               <strong data-t="objednavka.titulek">Objednat předplatné</strong>
               <div class="zprava" id="objednavka-cenik" data-t="objednavka.cenik_neni">Ceník sdělí provozovatel před objednáním.</div>
               <div class="pole">

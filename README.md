@@ -1,4 +1,4 @@
-# Gatelog — servisní kniha vrat a bran (v1.0, build 37)
+# Gatelog — servisní kniha vrat a bran (v1.0, build 39)
 
 Webová aplikace pro drobné servisní firmy vrat, bran a pohonů: evidence vrat
 podle klientů (Vrata → Přidat klienta / Přidat vrata), zápis servisu s kontrolními body a tiskem protokolu, termíny
@@ -28,7 +28,9 @@ zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
   (vrata s QR štítkem), na přihlášení „Vyzkoušet ukázku“ (`data-ukazka`), v Účtu nákup přes
   Google Play (`data-predplatne-play`); objednávka fakturou (`data-objednavka`) jen na webu:
   posledních 7 dní zkušební doby, 14 dní předplatného a po vypršení, jindy je v Účtu jen znění
-  souhlasu spotřebitele k přečtení. V prohlížeči je v Účtu i Přidat na plochu.
+  souhlasu spotřebitele k přečtení. Ve zkušební době karta předplatného v prohlížeči ukazuje
+  cenu z `web/cenik.json` a den, od kterého půjde objednat (den jen v Česku).
+  V prohlížeči je v Účtu i Přidat na plochu.
   Kontakt a náhled štítku (`?z=aplikace`) mají „Zpět do aplikace“.
 - Připomínky jdou lidem, kteří nejsou naši zákazníci, proto mají pojistky: 20 volání
   za hodinu a 10 e-mailů denně na zkušební účet, 100 na skutečně zaplacený (ochranná
@@ -38,7 +40,9 @@ zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
   e-mail účtu a odkaz na odhlášení s náhodným tokenem pro každý e-mail (v databázi jen
   jeho otisk; seznam odhlášených adres platí pro všechny účty).
 - Ukázková data `play/ukazka.json`, akceptační scénáře `uat/scenare.json`,
-  nápověda `napoveda.json`.
+  nápověda `napoveda.json`. Ukázkový účet (`ukazka-…@ukazka.invalid`, v kontrolách
+  `ukazka@example.cz`) má v panelu připomínky předvyplněnou vymyšlenou firmu,
+  účet zákazníka nikdy (`ukazFirmuVPanelu` v `web/aplikace.js`).
 
 # Šablona s pamětí (pravidla)
 

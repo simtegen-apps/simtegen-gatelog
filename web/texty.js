@@ -77,7 +77,10 @@ SimteGen.slovnik({
     "pripominky.uz_odesla": "Připomínka na termín {termin} už odešla jednou, {kdy}. Podruhé ji neposíláme.",
     "pripominky.klient_bez_emailu": "Klient nemá e-mail — zavolejte mu.",
     "pripominky.brzy": "Připomínku půjde odeslat od {datum}.",
+    "pripominky.firma_nenactena": "Údaje vaší firmy se nepodařilo načíst. Zkuste to prosím za chvíli znovu.",
+    "pripominky.ukazka_firma": "Ukázkový servis vrat",
     "vrata_pocet": {"one": "vrata", "few": "vrata", "many": "vrat", "other": "vrat"},
+    "klient_pocet": {"one": "klient", "few": "klienti", "many": "klienta", "other": "klientů"},
 
     "vrata.titulek": "Vrata",
     "vrata.hledat": "Hledat",
@@ -289,6 +292,7 @@ SimteGen.slovnik({
 
     "predplatne.aktivni": "Předplatné je aktivní do {datum}.",
     "predplatne.zkusebni": "Zkušební období: zbývá {pocet} (do {datum}).",
+    "predplatne.objednat_od": "Předplatné půjde objednat od {datum}, {pocet} před koncem zkušební doby.",
     "predplatne.vyprselo": "Předplatné vypršelo. Data máte dál uložená; po zaplacení je zase uvidíte.",
 
     "objednavka.titulek": "Objednat předplatné",
@@ -435,7 +439,10 @@ SimteGen.slovnik({
     "pripominky.uz_odesla": "The reminder for {termin} has already gone out once, on {kdy}. We don't send it twice.",
     "pripominky.klient_bez_emailu": "This client has no e-mail — give them a call.",
     "pripominky.brzy": "You can send this reminder from {datum}.",
+    "pripominky.firma_nenactena": "Your company details could not be loaded. Please try again in a moment.",
+    "pripominky.ukazka_firma": "Sample Gate Service",
     "vrata_pocet": {"one": "gate", "other": "gates"},
+    "klient_pocet": {"one": "client", "other": "clients"},
 
     "vrata.titulek": "Gates",
     "vrata.hledat": "Search",
@@ -647,6 +654,7 @@ SimteGen.slovnik({
 
     "predplatne.aktivni": "Your subscription runs until {datum}.",
     "predplatne.zkusebni": "Free trial: {pocet} left (until {datum}).",
+    "predplatne.objednat_od": "You can order the subscription from {datum}, {pocet} before your trial ends.",
     "predplatne.vyprselo": "Your subscription has ended. Your data is kept; pay to see it again.",
 
     "objednavka.titulek": "Order a subscription",

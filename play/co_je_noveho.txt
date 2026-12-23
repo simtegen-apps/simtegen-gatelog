@@ -1,1 +1,1 @@
-Připomínku servisu teď pošlete i jedinému klientovi: otevřete jeho vrata a klepněte na Odeslat připomínku. Když už na daný termín odešla, aplikace vám řekne kdy a podruhé ji nepošle. Nápověda je kratší, po krocích.
+Na pomalém připojení se vrata ani klient neuloží dvakrát. Číslo v Termínech teď přesně říká, kolika vrat se připomínky k odeslání týkají. Když se údaje firmy nepodaří načíst, aplikace to napíše a uložené údaje zůstanou.
