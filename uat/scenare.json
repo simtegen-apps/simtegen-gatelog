@@ -472,6 +472,34 @@
       ]
     },
     {
+      "nazev": "Nepřihlášený návštěvník najde souhlas spotřebitele ve schváleném znění česky i anglicky (§ 1837 písm. a), nikde písm. l) a aplikace se jmenuje Gatelog: servisní kniha vrat",
+      "kroky": [
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /",
+          "ocekavam": 200,
+          "obsahuje": ["Výslovně žádám, aby placená služba začala před uplynutím 14denní lhůty pro odstoupení. Beru na vědomí, že při odstoupení v této lhůtě uhradím poměrnou část ceny a že poskytnutím služby v plném rozsahu právo na odstoupení zaniká (§ 1837 písm. a) občanského zákoníku)."],
+          "neobsahuje": ["1837 písm. l)"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /texty.js",
+          "ocekavam": 200,
+          "obsahuje": [
+            "Výslovně žádám, aby placená služba začala před uplynutím 14denní lhůty pro odstoupení. Beru na vědomí, že při odstoupení v této lhůtě uhradím poměrnou část ceny a že poskytnutím služby v plném rozsahu právo na odstoupení zaniká (§ 1837 písm. a) občanského zákoníku).",
+            "I expressly request that the paid service start before the 14-day withdrawal period ends. I understand that if I withdraw within this period I will pay a proportionate part of the price, and that the right to withdraw ends once the service has been fully provided (Section 1837(a) of the Czech Civil Code)."
+          ],
+          "neobsahuje": ["1837 písm. l)", "1837(l)"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /manifest.webmanifest",
+          "ocekavam": 200,
+          "obsahuje": ["\"Gatelog: servisní kniha vrat\"", "\"short_name\": \"Gatelog\""]
+        }
+      ]
+    },
+    {
       "nazev": "Servisák B má firmu, klienta s e-mailem, vrata, servis, odeslanou připomínku a hlášení — účet s daty ve všech tabulkách produktu (smaže ho další scénář)",
       "kroky": [
         {

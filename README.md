@@ -1,4 +1,4 @@
-# Gatelog — servisní kniha vrat a bran (v1.0, build 32)
+# Gatelog — servisní kniha vrat a bran (v1.0, build 37)
 
 Webová aplikace pro drobné servisní firmy vrat, bran a pohonů: evidence vrat
 podle klientů (Vrata → Přidat klienta / Přidat vrata), zápis servisu s kontrolními body a tiskem protokolu, termíny
@@ -74,7 +74,7 @@ s primární instancí v EU a hotová GDPR API. Pravidla:
 - **Objednávka předplatného je v aplikaci** (`POST /api/objednavka`):
   rozsah, délka a cena před tlačítkem, tlačítko „Objednávka zavazující
   k platbě“, u spotřebitele zvláštní souhlas se zahájením před 14denní
-  lhůtou (§ 1837 l) s potvrzením e-mailem. Fakturační údaje zůstávají
+  lhůtou (§ 1837 písm. a) s potvrzením e-mailem. Fakturační údaje zůstávají
   v databázi produktu (kopie e-mailem na `KONTAKT_EMAIL` z manifestu), do
   issue jen číslo a délka. Ceník do aplikace dodá stavitel ze schválené
   ceny (`window.CENIK`). **Fakturu vystaví firma sama:** SimteGen na issue
