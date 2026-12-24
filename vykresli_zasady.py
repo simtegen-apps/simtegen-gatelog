@@ -416,7 +416,7 @@ SOUHLAS_TEXTU = (("2026-12-06", "b18eb1eadc0e642934f0c36546d6930f37c0a0e5651bb9d
 # old revision is computed the same way), and the page's CSS and script,
 # which carry no words a reader agrees to. _verze and _hned_verze give only
 # a version's number and day, never a word.
-_MIMO_OTISK = {"VERZE_DOKUMENTU", "SOUHLAS_TEXTU", "_verze", "_hned_verze", "VERZE_TEXTU", "VERZE", "UCINNOST",
+_MIMO_OTISK = {"VERZE_DOKUMENTU", "SOUHLAS_TEXTU", "_verze", "_hned_verze", "_sedi_verze", "VERZE_TEXTU", "VERZE", "UCINNOST",
                "_STYL", "_APLIKACE_STYL", "_APLIKACE_BEZ_JS"}
 _VYDANI = "pravni_vydani"
 _OZNAMENI_DNI = 30  # the notice the terms (§ 10) and the policy promise
@@ -506,19 +506,20 @@ def _datum_cs(iso: str) -> str:
 def _verze(manifest: dict, dokument: str) -> tuple[str, str]:
     """(version, effective date "D. M. RRRR") the page of `dokument` shows:
     the template's current version, dated by the product's own stamp when
-    it matches that version, else by the template's row (nothing stamped
-    yet). A stamp for another version is stale — kontrola_manifestu
+    it matches that version — the product's own change under it (2.9.1) has
+    its number there — else by the template's row (nothing stamped yet). A stamp for another version is stale — kontrola_manifestu
     (vydani_nesedi) fails CI on it, the page still renders."""
     verze, den = VERZE_DOKUMENTU[dokument][-1][:2]
     zaznam = manifest.get(_VYDANI) if isinstance(manifest.get(_VYDANI), dict) else {}
     zaznam = zaznam.get(dokument) if isinstance(zaznam.get(dokument), dict) else {}
-    if zaznam.get("verze") == verze and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(zaznam.get("od") or "")):
-        den = _datum_cs(zaznam["od"])
+    if _sedi_verze(zaznam.get("verze"), dokument) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(zaznam.get("od") or "")):
+        verze, den = zaznam["verze"], _datum_cs(zaznam["od"])
     return verze, den
 
 
 def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | None = None,
-           porovnej=None, drzet=(), mimo_casti: list | None = None, play_novy: bool = False) -> dict:
+           porovnej=None, drzet=(), mimo_casti: list | None = None, play_novy: bool = False,
+           vlastni: dict | None = None) -> dict:
     """The product's pravni_vydani after publishing today, from what MAIN
     shows (`manifest` = main's manifest, `predchozi` = the versions main's
     pages show — z_main/verze_ze_stranek): a document whose stamp on main
@@ -577,8 +578,26 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
     `play_novy` (play_pridan): the branch adds the Google Play purchase
     main's manifest does not have — the product's own change, which the
     comparison above never sees. The policy and the terms then tell it,
-    in force from their publication (_PLAY_BEZ_LHUTY, _s_play)."""
+    in force from their publication (_PLAY_BEZ_LHUTY, _s_play).
+
+    `vlastni` (vlastni_proti_main): what the product's own manifest changes
+    on this branch — each document it touches gets its own number, and a
+    substantive change its own notice (_s_vlastni)."""
     from datetime import date, timedelta
+
+    def nerecene(dokument: str, zaznam: dict, drive: str) -> tuple | None:
+        """porovnej since `drive`, without the parts a waiting notice of
+        main's told without naming them: the product's own change of its
+        browser items or of a legitimate interest changes a passage too, but
+        is told in `vlastni` (or was editorial), so "casti" does not have it.
+        Read as untold, the next editorial version of the template sent the
+        same summary again under a new day (the review of #524, 1). Untold is
+        what the template changes against the page main shows now."""
+        casti, rekli = porovnej(dokument, drive), zaznam.get("casti")
+        if not casti or drive == zaznam.get("verze") or not isinstance(rekli, list):
+            return casti
+        ted = porovnej(dokument, str(zaznam["verze"])) or ()
+        return tuple(c for c in casti if c in rekli or c in ted)
 
     stare = manifest.get(_VYDANI) if isinstance(manifest.get(_VYDANI), dict) else {}
     nove = {}
@@ -588,7 +607,7 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
         platne_od = str(zaznam.get("od") or "")
         if not _DEN.fullmatch(platne_od):
             zaznam, platne_od = {}, ""
-        if zaznam.get("verze") == verze:
+        if _sedi_verze(zaznam.get("verze"), dokument):
             nove[dokument] = dict(zaznam)
             if _OZNAMIT_DO in zaznam:
                 # In force already (_BEZ_LHUTY): the notice is told until
@@ -600,7 +619,7 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
                 # stands (the review of #447, round 2).
                 konec = str(zaznam.get(_OZNAMIT_DO) or "")
                 if not _DEN.fullmatch(konec) or date.fromisoformat(konec) <= dnes:
-                    for klic in ("drive", "casti", _OZNAMIT_DO, _OZNAMENO):
+                    for klic in ("drive", "casti", _OZNAMIT_DO, _OZNAMENO, _VLASTNI):
                         nove[dokument].pop(klic, None)
                 continue
             if zaznam.get("drive") and _DEN.fullmatch(str((posun or {}).get(dokument) or "")) \
@@ -609,8 +628,8 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
                 nove[dokument].update(od=str(posun[dokument]), vydano=dnes.isoformat())
             elif zaznam.get("drive") and date.fromisoformat(platne_od) <= dnes and dokument not in drzet:
                 del nove[dokument]["drive"]
-                nove[dokument].pop("casti", None)
-                nove[dokument].pop(_OZNAMENO, None)
+                for klic in ("casti", _OZNAMENO, _VLASTNI):
+                    nove[dokument].pop(klic, None)
             continue
         drive = zaznam.get("verze") or (predchozi or {}).get(dokument)
         if drive == verze:  # the template's sample at the current version
@@ -637,10 +656,10 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
         # notice. Else podminky 2.8 (čl. 9 of a product with Google Play)
         # ended the withdrawal notice of a product without Play.
         if (ceka or bezi) and vecna and porovnej is not None \
-                and not _receno_od(dokument, drive, porovnej(dokument, ceka or drive)):
+                and not _receno_od(dokument, drive, nerecene(dokument, zaznam, ceka or drive)):
             vecna = False
         if (ceka or bezi) and not vecna and porovnej is not None \
-                and not _jak_bylo_oznameno(zaznam, porovnej(dokument, ceka or drive)):
+                and not _jak_bylo_oznameno(zaznam, nerecene(dokument, zaznam, ceka or drive)):
             vecna = True
         if bezi and not vecna:
             # The notice goes on exactly as it was told: its day, its end,
@@ -653,7 +672,7 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
             continue
         casti = None
         if (ceka or vecna) and porovnej is not None:
-            casti = porovnej(dokument, ceka or drive)
+            casti = nerecene(dokument, zaznam, ceka or drive)
             # Changed outside every part while a substantive row since
             # `drive` speaks of the whole document (_o_celem): that row is
             # the change the customer reads, so it is told like any other —
@@ -698,6 +717,10 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
             if hned and od == dnes:
                 nove[dokument][_OZNAMIT_DO] = (dnes + timedelta(days=_lhuta())).isoformat()
                 nove[dokument][_OD_ZVEREJNENI] = True
+            if ceka and isinstance(zaznam.get(_VLASTNI), list):
+                # The product's own change waits in it too: the customers
+                # still have the wording before it.
+                nove[dokument][_VLASTNI] = zaznam[_VLASTNI]
             if ceka and not vecna:
                 nove[dokument][_OZNAMENO] = str(zaznam.get(_OZNAMENO) or zaznam["verze"])
             # Main's own waiting notice told the Play part (_PLAY): it is
@@ -707,11 +730,21 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
             # since its publication that still runs (`bezi`, GateLog until
             # 27. 1. 2027): this record replaces it, so it takes the Play
             # words along and they are told on, not cut short — as what the
-            # previous wording has already (_PLAY_UZ), not as new.
+            # previous wording has already (_uz_plati), not as new. So does
+            # the right to object (Pneusklad until 24. 1. 2027), unless this
+            # version changes that passage again and tells it itself.
             if (ceka or bezi) and isinstance(nove[dokument].get("casti"), list):
-                play = {_PLAY, _PLAY_UZ} & set(zaznam["casti"] if isinstance(zaznam.get("casti"), list) else ())
-                if play:
-                    nove[dokument]["casti"] = sorted(set(nove[dokument]["casti"]) | ({_PLAY_UZ} if bezi else play))
+                rekli = set(zaznam["casti"] if isinstance(zaznam.get("casti"), list) else ())
+                dal = _uz_plati(dokument, rekli) if bezi else rekli & {_PLAY, *_UZ_ZMENA}
+                if "namitka" in nove[dokument]["casti"]:
+                    dal = dal - {_NAMITKA_UZ}
+                if dal:
+                    nove[dokument]["casti"] = sorted(set(nove[dokument]["casti"]) | dal)
+    for dokument, zmena in (vlastni or {}).items():
+        ukazano = _uz_ukazano(dokument, stare, predchozi)
+        if dokument in nove and ukazano:
+            zaznam = stare.get(dokument) if isinstance(stare.get(dokument), dict) else {}
+            nove[dokument] = _s_vlastni(dokument, nove[dokument], zaznam, ukazano, dnes, zmena)
     if play_novy:
         for dokument in _PLAY_DOKUMENTY:
             zaznam = stare.get(dokument) if isinstance(stare.get(dokument), dict) else {}
@@ -719,6 +752,7 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
             # Only where customers saw the document: a new product's main
             # is the template's sample at the current version, with no stamp.
             if dokument in nove and ukazano and (zaznam or ukazano != VERZE_DOKUMENTU[dokument][-1][0]):
+                # After the product's own change: its number is the page's.
                 nove[dokument] = _s_play(nove[dokument], zaznam, str(ukazano), dnes)
     return nove
 
@@ -839,6 +873,30 @@ _PLAY_UZ_ZMENA = {
                        "through Google Play (Google Play handles payment, renewal and cancellation, deleting the "
                        "account does not cancel it; a withdrawal is refunded through Google Play)."},
 }
+# The same for the right to object (zasady 2.6, in force from its publication
+# — _BEZ_LHUTY): Pneusklad tells it until 24. 1. 2027, and a change that waits
+# for its day must not end that notice without a word (the review of #524, 5).
+_NAMITKA_UZ = "namitka_uz_drive"
+# mark in "casti" → {document: words}: what a replaced running notice told and
+# the previous wording has already.
+_UZ_ZMENA = {
+    _PLAY_UZ: _PLAY_UZ_ZMENA,
+    _NAMITKA_UZ: {
+        "zasady": {"cs": "Právo vznést námitku proti každému zpracování založenému na našem oprávněném zájmu popisuje "
+                         "už předchozí verze {drive} a platí už teď.",
+                   "en": "The right to object to any processing based on our legitimate interest is already described "
+                         "in the previous version {drive} and already applies."}},
+}
+_UZ_ZNACKA = {_PLAY: _PLAY_UZ, "namitka": _NAMITKA_UZ, **{znacka: znacka for znacka in _UZ_ZMENA}}
+
+
+def _uz_plati(dokument: str, casti) -> set:
+    """The marks under which a new notice tells on what the running notice
+    it replaces told (its `casti`)."""
+    znacky = {_UZ_ZNACKA[c] for c in casti if c in _UZ_ZNACKA}
+    return {znacka for znacka in znacky if dokument in _UZ_ZMENA[znacka]}
+
+
 # The stamp's key for such a change: the last day its notice is told (the
 # bar, the e-mail). Its presence is what marks the change as in force
 # already for every reader of the stamp (Upominky, simtegen.js, posun_tick).
@@ -950,7 +1008,7 @@ def zastaveno(razitko_main: dict, stranky_main: dict, porovnej=None) -> list[str
             continue
         verze = VERZE_DOKUMENTU[dokument][-1][0]
         zaznam = razitko_main.get(dokument) if isinstance(razitko_main.get(dokument), dict) else {}
-        if zaznam.get("verze") == verze:
+        if _sedi_verze(zaznam.get("verze"), dokument):
             continue
         drive = zaznam.get("verze") or stranky_main.get(dokument)
         if drive == verze or not _vecna_od(dokument, drive):
@@ -1060,8 +1118,10 @@ _CASTI = {
 
 def _radky_od(dokument: str, drive: str | None) -> list[tuple]:
     """The rows of `dokument` newer than `drive`; a version older than the
-    table (2.1 before 9. 12. 2026) gets them all."""
+    table (2.1 before 9. 12. 2026) gets them all. A product's own number
+    (2.9.1) carries the template's wording of its version (2.9)."""
     radky = VERZE_DOKUMENTU[dokument]
+    drive = _zaklad_verze(drive)
     verze_radku = [r[0] for r in radky]
     return list(radky[verze_radku.index(drive) + 1 if drive in verze_radku else 0:])
 
@@ -1099,6 +1159,10 @@ _PLATI_HNED = {"cs": "; platí hned.", "en": "; it applies right away."}
 _SPOLECNE = ["prodejce_play", "ukonceni_play"]
 _SPOLECNE_VETA = {"cs": "Od tohoto dne platí obě změny společně; článek 9 měl původně platit už od 27. 1. 2027.",
                   "en": "Both changes apply together from this day; article 9 was first to apply from 27 January 2027."}
+# With a change of the product's own in the same notice there are more than
+# two, and they too hold from that day (_s_vlastni).
+_SPOLECNE_VLASTNI = {"cs": ("platí obě změny", "platí všechny tyto změny"),
+                     "en": ("Both changes apply", "All these changes apply")}
 # (a sentence about invoiced accounts, the 2.10 row's own short one): with
 # the first in the same notice the second would only repeat it.
 _FAKTURA_ZNOVU = {"cs": ("U účtů placených na fakturu se nic nemění.", " Účtů na fakturu se to netýká."),
@@ -1106,7 +1170,7 @@ _FAKTURA_ZNOVU = {"cs": ("U účtů placených na fakturu se nic nemění.", " �
 
 
 def zmena_textu(dokument: str, drive: str | None, casti=None, az: str | None = None,
-                ceka: bool = False) -> dict | None:
+                ceka: bool = False, vlastni=None) -> dict | None:
     """What changes since `drive`, the version the customer had: the
     summaries of every substantive row since, in Czech and English (the
     e-mail and the bar show it) — of a part about optional content only
@@ -1123,37 +1187,52 @@ def zmena_textu(dokument: str, drive: str | None, casti=None, az: str | None = N
     notice that waits, so it keeps saying so. It may be all there is: the
     Play notice of a product whose versions since `drive` are editorial
     (or none — `drive` is the page's own version, az = drive). _PLAY_UZ is
-    the same for provisions the previous wording has already."""
+    the same for provisions the previous wording has already, and
+    _NAMITKA_UZ for the right to object (_UZ_ZMENA).
+
+    `vlastni` (the stamp's, _s_vlastni): the product's own change, told
+    after the template's rows in sentences code puts together
+    (_vety_vlastnich) — in the fullest form in which both languages fit
+    _ZMENA_MAX together with the rest, never cut."""
+    if vlastni is not None and not _vlastni_ok(vlastni):
+        return None
     radky = _radky_od(dokument, drive)
     if az is not None:
         verze = [r[0] for r in radky]
-        if az in verze:
-            radky = radky[:verze.index(az) + 1]
-        elif az == drive:
+        if _zaklad_verze(az) in verze:
+            radky = radky[:verze.index(_zaklad_verze(az)) + 1]
+        elif _zaklad_verze(az) == _zaklad_verze(drive):
             radky = []
         else:
             return None
-    play = None
-    if isinstance(casti, (list, tuple, set)) and dokument in _PLAY_ZMENA:
-        if _PLAY in casti:
-            play = _PLAY_ZMENA[dokument]
-        elif _PLAY_UZ in casti:
-            play = {j: t.format(drive=drive) for j, t in _PLAY_UZ_ZMENA[dokument].items()}
+    konce = []
+    if isinstance(casti, (list, tuple, set)):
+        if _PLAY in casti and dokument in _PLAY_ZMENA:
+            konce.append(_PLAY_ZMENA[dokument])
+        for znacka, slova in _UZ_ZMENA.items():
+            if znacka in casti and dokument in slova and not (znacka == _PLAY_UZ and _PLAY in casti):
+                konce.append({j: t.format(drive=drive) for j, t in slova[dokument].items()})
     vecne = [r for r in radky if r[2] == "vecna"]
     shrnuti = [_shrnuti(r) for r in vecne]
-    if (not vecne and not play) or None in shrnuti:
+    if (not vecne and not konce and not vlastni) or None in shrnuti:
         return None
     platne = [c for s in shrnuti for c in s if c.get("cast") is None or casti is None or c["cast"] in casti]
-    if not platne and not play:
+    if not platne and not konce and not vlastni:
         return None
     text = {j: " ".join(c[j].strip() for c in platne) for j in ("cs", "en")}
     if ceka and sorted(c.get("cast") or "" for c in platne) == _SPOLECNE:
-        text = {j: f"{_SPOLECNE_VETA[j]} {t}" for j, t in text.items()}
+        veta = {j: v.replace(*_SPOLECNE_VLASTNI[j]) for j, v in _SPOLECNE_VETA.items()} if vlastni else _SPOLECNE_VETA
+        text = {j: f"{veta[j]} {t}" for j, t in text.items()}
     if ceka:
         text = {j: t.replace(_PLATI_HNED[j], ".") for j, t in text.items()}
-    if play:
-        text = {j: f"{t} {play[j]}".strip() for j, t in text.items()}
-    return {j: t.replace(_FAKTURA_ZNOVU[j][1], "") if _FAKTURA_ZNOVU[j][0] in t else t for j, t in text.items()}
+    konec = {j: " ".join(k[j] for k in konce) for j in ("cs", "en")}
+    for uroven in range(3 if vlastni else 1):
+        vety = _vety_vlastnich(vlastni, uroven) if vlastni else {"cs": "", "en": ""}
+        cele = {j: " ".join(filter(None, (t, vety[j], konec[j]))) for j, t in text.items()}
+        cele = {j: t.replace(_FAKTURA_ZNOVU[j][1], "") if _FAKTURA_ZNOVU[j][0] in t else t for j, t in cele.items()}
+        if max(map(len, cele.values())) <= _ZMENA_MAX:
+            break
+    return cele
 
 
 # Editorial changes the comparison must not read as a change of wording
@@ -1495,9 +1574,29 @@ def play_pridan(manifest: dict) -> bool:
     return not (isinstance(na_main, dict) and _play(na_main))
 
 
+def _nevyplneny(text: str | None) -> bool:
+    """The manifest as the template ships it: no name, no description and no
+    stamp. All three — a released product has the stamp, and the three from
+    before it have a name, so a product customers use never reads as new."""
+    try:
+        manifest = json.loads(text or "")
+    except ValueError:
+        return False
+    return isinstance(manifest, dict) and "produkt" in manifest \
+        and not any(manifest.get(klic) for klic in ("produkt", "popis", _VYDANI))
+
+
 def verze_ze_stranek(cti) -> dict:
     """dokument → the version its page shows ("Verze X" the generator
-    wrote), read by `cti(path) -> text | None`."""
+    wrote), read by `cti(path) -> text | None`. {} while the manifest there
+    is still the template's blank one: its pages are the sample, not what
+    this product showed anybody. The version alone did not tell — a product
+    founded before the template's last change, its first build not merged
+    yet, read as a live one that showed the older version: its first
+    manifest was then a "change" to announce, and with an older e-mail
+    script the build stopped (test_ci_brana, 24. 12. 2026)."""
+    if _nevyplneny(cti(MANIFEST.as_posix())):
+        return {}
     verze = {}
     for dokument, cesta in _STRANKY.items():
         nalez = re.search(r"Verze:?\**\s+(\d+(?:\.\d+)+)", cti(cesta) or "")
@@ -1507,7 +1606,8 @@ def verze_ze_stranek(cti) -> dict:
 
 
 def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = None,
-                  umi: bool | None = None, porovnej=None, play_novy: bool = False) -> list[str]:
+                  umi: bool | None = None, porovnej=None, play_novy: bool = False,
+                  vlastni: dict | None = None, dorovnani: dict | None = None) -> list[str]:
     """CI (kontrola_manifestu): the stamp against the template and against
     MAIN. A stamp naming another version than the template's; a document
     main had stamped, or had shown in an older version, without a stamp; a
@@ -1522,7 +1622,9 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
     notice, and the stamp's "casti" are the parts whose text is new.
     `play_novy` (play_pridan): the branch adds the Google Play purchase —
     the policy and the terms then owe its notice even where main's stamp
-    names the current version (vydani)."""
+    names the current version (vydani). `vlastni` (vlastni_proti_main): so
+    does every document the product's own manifest changes. `dorovnani`
+    (dorovnani_vetve): the one-time correction the branch brings."""
     from datetime import date, timedelta
 
     dnes = dnes or date.today()
@@ -1532,15 +1634,20 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
     if _VYDANI in manifest and not isinstance(manifest[_VYDANI], dict):
         return [f"data-manifest.json: {_VYDANI} musí být objekt — razítko píše SimteGen, needituj ho."]
     chyby = []
+    vlastni = vlastni or {}
+    if dorovnani is not None and not dorovnani_sedi(dorovnani):
+        chyby.append("jednorázové dorovnání: předchozí znění na větvi není to, které zákazníci měli")
+    stoji = zastaveno_vlastni(vlastni, *main, umi=umi) if main is not None else {}
     for dokument, radky in VERZE_DOKUMENTU.items():
         verze = radky[-1][0]
         b = zaznam.get(dokument)
-        if b is not None and (not isinstance(b, dict) or b.get("verze") != verze
+        if b is not None and (not isinstance(b, dict) or not _sedi_verze(b.get("verze"), dokument)
                               or not _DEN.fullmatch(str(b.get("od") or ""))
                               or not _DEN.fullmatch(str(b.get("vydano") or ""))
                               or (_OZNAMIT_DO in b and not _DEN.fullmatch(str(b[_OZNAMIT_DO] or "")))
                               or (_OD_ZVEREJNENI in b and b[_OD_ZVEREJNENI] is not True)
-                              or (_OZNAMENO in b and b[_OZNAMENO] not in [r[0] for r in radky])):
+                              or (_VLASTNI in b and not (_vlastni_ok(b[_VLASTNI]) and b.get("drive")))
+                              or (_OZNAMENO in b and _zaklad_verze(b[_OZNAMENO]) not in [r[0] for r in radky])):
             chyby.append(f"{dokument}: razítko neodpovídá verzi {verze} šablony")
             continue
         if main is None:
@@ -1558,12 +1665,13 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
                 chyby.append(f"{dokument}: chybí předchozí znění {cesta.as_posix()} — oznámení změny bez něj "
                              "neplatí")
             casti = b.get("casti")
-            if casti is not None and (not isinstance(casti, list) or not set(casti) <= set(_CASTI) | {_PLAY, _PLAY_UZ}):
+            if casti is not None and (not isinstance(casti, list) or not set(casti) <= set(_CASTI) | {_PLAY, *_UZ_ZMENA}):
                 chyby.append(f"{dokument}: části shrnutí {casti!r} — razítko píše SimteGen")
                 casti = None
             # As the bar and the e-mail tell it (vykresli_zmenu): a waiting
             # notice may open with _SPOLECNE_VETA, which counts to the limit.
-            zmena = zmena_textu(dokument, str(b["drive"]), casti, ceka=_OZNAMIT_DO not in b)
+            zmena = zmena_textu(dokument, str(b["drive"]), casti, ceka=_OZNAMIT_DO not in b,
+                                vlastni=b.get(_VLASTNI))
             if not zmena:
                 chyby.append(f"{dokument}: věcná změna od verze {b['drive']} nemá shrnutí změny (zmena cs/en "
                              "ve VERZE_DOKUMENTU šablony) — oznámení musí říct, co se mění")
@@ -1578,7 +1686,12 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
                     chyby.append(f"{dokument}: předchozí znění {cesta.as_posix()} uvádí jiný den než stránka "
                                  f"(účinnost {b['od']}) nebo odkazuje na starší, už smazané znění — "
                                  "spusť vykresli_zasady.py")
-        if m and m.get("verze") == verze and not (play_novy and dokument in _PLAY_DOKUMENTY):
+        if dokument in stoji:
+            chyby.append(f"{dokument}: věcná změna z manifestu produktu a " + _PROC_STOJI[stoji[dokument]]
+                         + " — do té doby zůstává verze z main")
+            continue
+        if m and _sedi_verze(m.get("verze"), dokument) and not (play_novy and dokument in _PLAY_DOKUMENTY) \
+                and not (dokument in vlastni and _uz_ukazano(dokument, razitko_main, stranky_main)):
             if b != m and not _vyvoj_razitka(m, b, dnes):
                 chyby.append(f"{dokument}: razítko z main se změnilo (main {m.get('od')}, větev {b.get('od')})")
             continue
@@ -1588,9 +1701,11 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
             continue
         vydano = date.fromisoformat(b["vydano"])
         cekane = vydani({_VYDANI: razitko_main}, vydano, stranky_main, porovnej=porovnej,
-                        play_novy=play_novy)[dokument]
+                        play_novy=play_novy, vlastni=vlastni)[dokument]
         ocekavane = cekane["od"]
-        if b["od"] != ocekavane:
+        if b["verze"] != cekane["verze"]:
+            chyby.append(f"{dokument}: verze {b['verze']} — main a změny této větve dávají {cekane['verze']}")
+        elif b["od"] != ocekavane:
             chyby.append(f"{dokument}: účinnost {b['od']} — z vydání {b['vydano']} a main vychází {ocekavane}")
         elif b.get("drive") != cekane.get("drive"):
             chyby.append(f"{dokument}: předchozí verze {b.get('drive')} — main ukazoval {cekane.get('drive')}"
@@ -1608,6 +1723,8 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
         elif porovnej is not None and b.get("casti") != cekane.get("casti"):
             chyby.append(f"{dokument}: části shrnutí {b.get('casti')} — změna textu produktu proti main dává "
                          f"{cekane.get('casti')}")
+        elif b.get(_VLASTNI) != cekane.get(_VLASTNI):
+            chyby.append(f"{dokument}: vlastní změna produktu v razítku neodpovídá manifestu proti main")
         elif vydano > dnes + timedelta(days=1):
             chyby.append(f"{dokument}: razítko z {b['vydano']} je z budoucnosti — vydání se datuje dnem, kdy "
                          "SimteGen texty generuje")
@@ -1643,19 +1760,793 @@ def _vyvoj_razitka(m: dict, b: dict, dnes) -> bool:
         # In force already: the only change is its notice ending (vydani);
         # the mark _OD_ZVEREJNENI stays, so b keeps it like main.
         konec = str(m.get(_OZNAMIT_DO) or "")
-        return (b == {k: v for k, v in m.items() if k not in ("drive", "casti", _OZNAMIT_DO, _OZNAMENO)}
+        return (b == {k: v for k, v in m.items() if k not in ("drive", "casti", _OZNAMIT_DO, _OZNAMENO, _VLASTNI)}
                 and (not _DEN.fullmatch(konec) or date.fromisoformat(konec) <= dnes))
-    if b == {k: v for k, v in m.items() if k not in ("drive", "casti", _OZNAMENO)}:
+    if b == {k: v for k, v in m.items() if k not in ("drive", "casti", _OZNAMENO, _VLASTNI)}:
         return date.fromisoformat(m["od"]) <= dnes
     try:
         vydano = date.fromisoformat(str(b.get("vydano")))
     except ValueError:
         return False
     return (set(b) == set(m) and b.get("drive") == m["drive"] and b.get("verze") == m.get("verze")
-            and b.get(_OZNAMENO) == m.get(_OZNAMENO)
+            and b.get(_OZNAMENO) == m.get(_OZNAMENO) and b.get(_VLASTNI) == m.get(_VLASTNI)
             and _DEN.fullmatch(str(b.get("od") or "")) is not None and b["od"] > max(m["od"], dnes.isoformat())
             and str(b["vydano"]) > str(m.get("vydano") or "")
             and dnes - timedelta(days=_CERSTVE_RAZITKO_DNI) <= vydano <= dnes + timedelta(days=1))
+
+
+# ── The product's own change (its manifest) ───────────────────────────
+# The rows of VERZE_DOKUMENTU know only the template's wording. A build that
+# adds a processor or a purpose to the product's manifest changes the same
+# pages, and until 24. 12. 2026 they kept their number: Kusovník showed two
+# wordings of the policy as 2.9 and of the DPA as 2.8, the second with no
+# word to its customers. Such a change now gets its own number — the
+# template's version and an order, 2.9 → 2.9.1 → 2.9.2 — and, when it is
+# substantive, the same notice as the template's: the full term, the e-mail,
+# the bar, the previous wording beside the page. The next version of the
+# template (2.10) starts the order anew. The truth is main's stamp: a branch
+# neither makes a number up nor takes one back, and of two builds stamped
+# 2.9.1 the second fails CI after the first merges, until the daily re-stamp
+# gives it 2.9.2.
+#
+# What counts is decided by code from the items of the two manifests, the
+# way SimteGen's gate does it (recenzent.zmeny_zpracovani; the test holds the
+# two together), not from the pages: the page mixes the template's words
+# with the product's. Not counted: what the template's refresh writes into
+# the manifest itself (_SABLONA_*), the AI module in its own words
+# (_AI_POLOZKY — opt-in: every account consents to its texts first) and the Play purchase new to the product
+# (_PLAY_BEZ_LHUTY) — each has rules of its own — and the firm's identity
+# (kontakt.py keeps it equal in every product).
+_VLASTNI = "vlastni"
+# In the e-mail script (.github/nastroje/upominky.py): it can put together
+# the summary of a product's own change. An older one refuses such a summary
+# as not the template's, and no customer would hear of the change
+# (umi_rozeslat).
+_ZNACKA_ROZESILKY = "pravni_vydani.vlastni"
+_ROZESILKA = Path(".github") / "nastroje" / "upominky.py"
+# (the manifest's key, the item's name): the same four as recenzent._ZPRACOVANI.
+_POLOZKY_DRUHY = (("sluzby_treti_strany", "nazev"), ("ukladame", "entita"), ("cookies", "nazev"),
+                  ("uloziste_v_prohlizeci", "nazev"))
+# Single values of the manifest the pages print, with the documents they are in.
+_JEDNOTLIVE = {"ucetni": ("zasady", "zaznam"), "retence_logy": ("zasady", "zaznam"),
+               "retence_podpora": ("zasady", "smazani", "zaznam"), "retence_doklady": ("zasady", "zaznam"),
+               "obsah_zakaznika_popis": ("dpa", "zaznam"), "subjekty_obsahu": ("dpa", "zaznam"),
+               "zkusebni_dni": ("podminky",), "balancni_test": ("zaznam",)}
+# The AI module's items (moduly/ai/manifest.json) by what the pages print of
+# each (_otisk_polozky), today's first, then the older words a product may
+# still have. Only those words are the module's: a purpose of Amazon Web
+# Services the build wrote itself is the product's change like any other (the
+# review of #524, 3 — it changed the policy and the DPA in silence). The test
+# holds the first of each to the module.
+_AI_POLOZKY = {
+    ("ukladame", "ai_ucty"): ("3b7c1085d44574f1", "68a0b4666d97f057"),
+    ("ukladame", "ai_kredity"): ("4a7fb07aad0da747",),
+    ("ukladame", "ai_pouziti"): ("2a113efa479f7af6",),
+    ("sluzby_treti_strany", "Amazon Web Services"): ("6c689efb3355f16e", "c841f071af49a5d1"),
+}
+# What SimteGen's template refresh writes into a product's manifest by itself
+# (stavitel._doplnit_manifest) and the Play module's items (stavitel.
+# PLAY_MANIFEST): no product's change. The generator in the product's CI
+# cannot ask SimteGen, so the words are here; tests/test_vlastni_zmena.py runs
+# the refresh and fails when it writes something this does not know — then
+# somebody has to decide whether the new words need a row in VERZE_DOKUMENTU.
+#
+# Sentences it appends to the end of the product's own words.
+_SABLONA_VETY = {
+    ("sluzby_treti_strany", "Resend", "ucel"): (
+        "upozornění na konec zkušebního a předplaceného období", "upozornění na konec zkušebního období",
+        "upozornění na konec předplaceného období", "odpovědi na hlášení",
+        "potvrzení přijetí odstoupení od smlouvy"),
+    ("sluzby_treti_strany", "Resend", "ucel_en"): ("acknowledgements of a withdrawal from the contract",),
+    ("ukladame", "predplatne", "ucel"): (
+        "upozornění e-mailem týden před koncem předplaceného období (jen při platbě fakturou, nejvýš jednou za "
+        "období; žádná reklama)",),
+    ("ukladame", "hlaseni", "ucel"): (
+        "o odpovědi vás upozorníme e-mailem (s textem odpovědi, nejvýš jednou za odpověď)",),
+    ("ukladame", "odstoupeni", "pole"): (
+        "o odstoupení vznikne i hlášení pro podporu s označením smlouvy, časem a číslem odstoupení (bez vašeho "
+        "jména), které se předává šifrovaně přes GitHub, roztřídí ho asistent s umělou inteligencí a vyřídí "
+        "člověk",),
+    ("ukladame", "odstoupeni", "en.pole"): (
+        "a support report is also created with the contract, the time and the number of the withdrawal (without "
+        "your name); it is passed on encrypted via GitHub, sorted by the AI assistant and handled by a person",),
+    ("ukladame", "upominky", "ucel"): (
+        "a aby otázka, proč nepokračujete, šla za každé skončené období zodpovědět jen jednou (pamatujeme si, že "
+        "jste odpověděli, ne co)",
+        "a aby oznámení změny podmínek nebo zásad odešlo každému účtu e-mailem nejvýš jednou",
+        "aby se prosba o hodnocení v Google Play ukázala v aplikaci nejvýš dvakrát (jen po opakované platbě, "
+        "nikdy e-mailem)"),
+    ("ukladame", "uzivatele", "pole"): ("jazyk aplikace",),
+    ("ukladame", "prihlasovaci_odkazy", "pole"): ("jazyk aplikace",),
+}
+# Words it puts in place of the product's (without the sentences above).
+_SABLONA_TEXTY = {
+    ("ukladame", "upominky", "ucel"): (
+        "aby každé upozornění na konec zkušebního nebo předplaceného období a každý e-mail s odpovědí na hlášení "
+        "odešel nejvýš jednou"),
+    ("ukladame", "relace", "retence"): "30 dní od posledního použití aplikace, nejdéle 90 dní od přihlášení",
+    ("cookies", "__Host-relace", "trvani"): "30 dní od posledního použití, nejdéle 90 dní",
+    ("cookies", "relace", "trvani"): "30 dní od posledního použití, nejdéle 90 dní",
+}
+# Items it adds whole: a fingerprint of what the pages print of each
+# (_otisk_polozky), sentences above aside.
+_SABLONA_POLOZKY = {
+    ("ukladame", "zkusebni_doba"): "92d5c8ee76af0008",
+    ("ukladame", "upominky"): "beb0a7c8d155d99d",
+    ("ukladame", "ukazkova_data"): "5d84ba8b646b84d0",
+    ("ukladame", "odstoupeni"): "b37dc6bde6056abf",
+    ("ukladame", "play_nakupy"): "259c70f1ebd3119d",
+    ("sluzby_treti_strany", "Google Play"): "22dc9127763bfc9d",
+    ("cookies", "aplikace"): "15c8548aede06370",
+}
+
+
+def _zaklad_verze(verze) -> str:
+    """The template's version under a product's own number: 2.9.1 → 2.9."""
+    return ".".join(str(verze or "").split(".")[:2])
+
+
+def _poradi_verze(verze) -> int:
+    """The order of the product's own change in its number: 2.9 → 0,
+    2.9.1 → 1. A number, never text: 2.9.10 is newer than 2.9.9."""
+    casti = str(verze or "").split(".")
+    return int(casti[2]) if len(casti) == 3 and casti[2].isdigit() else 0
+
+
+def _sedi_verze(verze, dokument: str) -> bool:
+    """The number belongs to the template's current version of `dokument`:
+    that version itself, or the product's own change under it."""
+    return (re.fullmatch(r"\d+\.\d+(?:\.[1-9]\d*)?", str(verze or "")) is not None
+            and _zaklad_verze(verze) == VERZE_DOKUMENTU[dokument][-1][0])
+
+
+def _jeden_radek(hodnota) -> str:
+    return " ".join(str(hodnota if hodnota is not None else "").split())
+
+
+def _slova(text: str) -> str:
+    """The words alone: case and punctuation aside, except between digits
+    ("1,5" is not "15", "1-2" is not "12")."""
+    return " ".join(re.sub(r"(?<!\d)[^\w\s%<>≤≥+=]|[^\w\s%<>≤≥+=](?!\d)", " ", text.casefold()).split())
+
+
+def _bez_vet_sablony(klic: tuple, text: str) -> tuple[str, frozenset]:
+    """(the product's own words, the template's sentences at their end)."""
+    vety, nalezene = _SABLONA_VETY.get(klic, ()), set()
+    while True:
+        text = re.sub(r"(?:[\s.;,]|(?<=\s)(?:a|and)(?=\s*$))+$", "", text)
+        veta = next((v for v in vety if text.endswith(v)), None)
+        if veta is None:
+            return text, frozenset(nalezene)
+        nalezene.add(veta)
+        text = text[:-len(veta)]
+
+
+def _tisk_polozky(druh: str, x: dict) -> dict[str, str]:
+    """What the pages print of an item (its name aside), on one line each.
+    The defaults the renderers fill in are filled in here too: saying the
+    default in words is no change."""
+    en = x.get("en") if isinstance(x.get("en"), dict) else {}
+    if druh == "sluzby_treti_strany":
+        tisk = {"ucel": x.get("ucel"), "dpa": x.get("dpa"), "ucel_en": x.get("ucel_en")}
+    elif druh == "cookies":
+        tisk = {"ucel": x.get("ucel"), "trvani": x.get("trvani")}
+    elif druh == "uloziste_v_prohlizeci":
+        tisk = {"ucel": x.get("ucel"), "trvani": x.get("trvani"), "en.ucel": en.get("ucel"),
+                "en.trvani": en.get("trvani")}
+    else:
+        tisk = {"role": x.get("role") if _role_zpracovatel(x) else "", "ucel": x.get("ucel"), "pole": x.get("pole"),
+                "retence": x.get("retence"), "zaklad": x.get("zaklad") or "plnění smlouvy",
+                "zaklad_cl": x.get("zaklad_cl") or "čl. 6/1/b — plnění smlouvy",
+                "subjekty": x.get("subjekty") or "zákazníci služby",
+                **{f"en.{k}": en.get(k) for k in ("ucel", "pole", "zaklad", "retence")}}
+    return {k: _jeden_radek(v) for k, v in tisk.items()}
+
+
+def _dokumenty_pole(druh: str, pole: str, zpracovatel: bool) -> tuple[str, ...]:
+    """The documents that print `pole` of an item of `druh`."""
+    if druh == "sluzby_treti_strany":
+        return ("zasady", "dpa") if pole == "ucel_en" else ("zasady", "dpa", "zaznam") if pole != "dpa" \
+            else ("zasady", "dpa")
+    if druh != "ukladame":
+        return ("zasady",)
+    if pole in ("zaklad_cl", "subjekty"):
+        return () if zpracovatel else ("zaznam",)
+    if pole.startswith("en."):
+        return () if zpracovatel and pole in ("en.pole", "en.zaklad") else ("zasady",)
+    if pole == "zaklad":
+        return () if zpracovatel else ("zasady",)
+    return ("zaznam",) if zpracovatel and pole == "pole" else ("zasady", "zaznam")
+
+
+def _otisk_polozky(druh: str, jmeno: str, tisk: dict) -> str:
+    """The fingerprint of an item as printed, the template's appended
+    sentences aside (_SABLONA_POLOZKY)."""
+    texty = [f"{pole}={_bez_vet_sablony((druh, jmeno, pole), text)[0]}" for pole, text in sorted(tisk.items()) if text]
+    return hashlib.sha256("\n".join(texty).encode("utf-8")).hexdigest()[:16]
+
+
+def _polozky_manifestu(manifest: dict, drafty) -> dict[str, dict[str, dict]]:
+    """{kind: {name: item}} as the pages list them: Anthropic beside the
+    declared processors, without Google Play (no processor of ours, and its
+    item is printed nowhere), the drafts `drafty` (koncepty) under the
+    template's name and without a term of their own."""
+    vysledek: dict[str, dict[str, dict]] = {}
+    for druh, klic in _POLOZKY_DRUHY:
+        seznam = _zpracovatele({**manifest, druh: manifest.get(druh) if isinstance(manifest.get(druh), list) else []}) \
+            if druh == "sluzby_treti_strany" else manifest.get(druh)
+        polozky: dict[str, dict] = {}
+        for x in seznam if isinstance(seznam, list) else []:
+            jmeno = _jeden_radek(x.get(klic)) if isinstance(x, dict) else ""
+            if not jmeno:
+                continue
+            if druh == "uloziste_v_prohlizeci":
+                koncept = koncept_deklarace(jmeno, list(drafty))
+                if jmeno == _VOLBA or koncept in polozky:
+                    continue
+                if koncept is not None:
+                    jmeno, x = _KONCEPT + koncept, {**x, "trvani": ""}
+            # The same name twice is two lines on the page.
+            while jmeno in polozky:
+                jmeno += "\u00a0"
+            polozky[jmeno] = x
+        if druh == "uloziste_v_prohlizeci":
+            for koncept in drafty:
+                polozky.setdefault(_KONCEPT + koncept, {})
+        vysledek[druh] = polozky
+    return vysledek
+
+
+def _hodnota(manifest: dict, klic: str) -> tuple[str, str]:
+    """(Czech, English) of a single value as the pages print it."""
+    vychozi = {"retence_logy": RETENCE_LOGY, "retence_podpora": RETENCE_PODPORA, "retence_doklady": "10 let",
+               "zkusebni_dni": "30", "balancni_test": BALANCNI_TEST}
+    if klic == "ucetni" and not _ucetni_externi(manifest):
+        return "", ""
+    return (_jeden_radek(manifest.get(klic) or vychozi.get(klic)),
+            _jeden_radek(manifest.get(klic + "_en")) if klic in ("obsah_zakaznika_popis", "subjekty_obsahu") else "")
+
+
+# The summary's own limits: a name longer than this, or a purpose, is left
+# out of it whole (never cut) and the shorter words stand.
+_NAZEV_MAX = 80
+_POPIS_MAX = 300
+# What a mail program or a page could turn into a link, an address or a tag:
+# the summary goes to customers under the firm's name.
+_NENI_TEXT = re.compile(r"[<>@\\{}\[\]`|]|://|www\.|(?:[\w-]+\.)+[^\W\d_]{2,}", re.I)
+
+
+def _do_vety(text, nejvys: int) -> str:
+    """A piece of the manifest fit for the summary — one line, no markup,
+    no link, no control or invisible character — or "" when it is not:
+    then the summary says it without it. The names the customer reads are
+    the builder's words; the page itself shows them whole."""
+    import unicodedata
+
+    text = "".join(" " if unicodedata.category(z) in ("Cc", "Zl", "Zp", "Zs") else z for z in str(text or ""))
+    text = _jeden_radek(text).strip(" .;,:")
+    if not text or len(text) > nejvys or any(unicodedata.category(z)[0] == "C" for z in text) \
+            or _NENI_TEXT.search(text):
+        return ""
+    return text
+
+
+def _vety_ucelu(text: str) -> list[str]:
+    """The clauses of a purpose: cut at "; " outside parentheses."""
+    casti, hloubka, zacatek = [], 0, 0
+    for i, znak in enumerate(text):
+        hloubka += {"(": 1, ")": -1}.get(znak, 0)
+        if text.startswith("; ", i) and hloubka <= 0:
+            casti.append(text[zacatek:i])
+            zacatek = i + 2
+    return [c.strip() for c in (*casti, text[zacatek:]) if c.strip()]
+
+
+def _co_noveho(stary: str, novy: str, novy_en: str) -> tuple[str, str]:
+    """(Czech, English) of what is new in a changed purpose: the clauses
+    the old one had not (a clause beginning with the same words is the old
+    one reworded, and said to be), else the whole new purpose. The English
+    is the same clauses of the English purpose when it has as many, else the
+    Czech words marked. ("", "") when it would not fit (_do_vety)."""
+    zacatek = lambda c: _slova(c).split()[:4]  # noqa: E731
+    drive, ted, ted_en = _vety_ucelu(stary), _vety_ucelu(novy), _vety_ucelu(novy_en)
+    pridane = [i for i, c in enumerate(ted) if zacatek(c) not in [zacatek(d) for d in drive]]
+    jen_pridano = all(zacatek(d) in [zacatek(c) for c in ted] for d in drive)
+    if not (pridane and jen_pridano):
+        pridane, jen_pridano = list(range(len(ted))), False
+    upraveno = jen_pridano and {_slova(d) for d in drive} != {_slova(c) for i, c in enumerate(ted) if i not in pridane}
+    cs = _do_vety("; ".join(ted[i] for i in pridane), _POPIS_MAX)
+    if not cs:
+        return "", ""
+    en = _do_vety("; ".join(ted_en[i] for i in pridane), _POPIS_MAX) if len(ted) == len(ted_en) else ""
+    en = en or _en_text(cs)
+    return (("nově i " if jen_pridano else "nově ") + cs + ("; dosavadní účel je popsaný jinak" if upraveno else ""),
+            ("now also " if jen_pridano else "now ") + en
+            + ("; the existing purpose is worded differently" if upraveno else ""))
+
+
+def _jmeno_ven(druh: str, jmeno: str, x: dict) -> tuple[str, str]:
+    """(Czech, English) name of an item for the summary, "" when it has
+    none a customer can read. Stored data go by their purpose: the
+    entity's name is the database's word."""
+    if druh == "ukladame":
+        en = x.get("en") if isinstance(x.get("en"), dict) else {}
+        cs = _do_vety(x.get("ucel"), 2 * _NAZEV_MAX)
+        sablona = _EN_ENTITY.get(jmeno, ("",))[0]
+        return cs, _do_vety(en.get("ucel") or sablona, 2 * _NAZEV_MAX) or (_en_text(cs) if cs else "")
+    if druh == "uloziste_v_prohlizeci" and jmeno.startswith(_KONCEPT):
+        x = _do_vety(jmeno[len(_KONCEPT):], _NAZEV_MAX)
+        return (f"rozepsaný formulář {x}", f"the form {x} being filled in") if x else ("", "")
+    # "Mapy.cz" is a name a mail program makes a link of; its dot goes.
+    nazev = _do_vety(re.sub(r"(?<=\w)\.(?=\w)", " ", jmeno), _NAZEV_MAX)
+    return nazev, nazev
+
+
+def _z_modulu_ai(druh: str, jmeno: str, stare: dict, nove: dict, ma_ai: bool) -> bool:
+    """The item's change (or arrival, or its going away with the whole
+    module) is the AI module's writing, not the product's (_AI_POLOZKY)."""
+    znama = _AI_POLOZKY[(druh, jmeno)]
+    otisky = [_otisk_polozky(druh, jmeno, _tisk_polozky(druh, d[jmeno])) if jmeno in d else None
+              for d in (stare, nove)]
+    return (otisky[0] is None or otisky[0] in znama) and (otisky[1] == znama[0] or (otisky[1] is None and not ma_ai))
+
+
+def vlastni_zmeny(stary: dict, novy: dict, *, koncepty_stare=(), koncepty_nove=(), anglicky: bool = True,
+                  play_novy: bool = False) -> dict[str, dict]:
+    """{document: {"vecna": bool, "zmeny": [records for the stamp]}} — what
+    the product's own manifest changes of the printed pages, `stary` being
+    main's. A document that does not change is not there.
+
+    Substantive: a new, removed or changed item, a changed single value.
+    Editorial (the number rises, nothing is announced): case, punctuation
+    and the order; an item renamed with the same content — a processor only
+    with the same domain, agreement and seat, else it is another recipient;
+    and an English translation that was missing. A change of an English
+    text the page already had is a change like any other: the reader who
+    agreed to it reads English. In doubt substantive.
+
+    `koncepty_*`: the drafts the product's pages ask for (koncepty) — they
+    are printed too. `anglicky`: the branch speaks English; without it the
+    English words are printed nowhere."""
+    stare, nove = _polozky_manifestu(stary, koncepty_stare), _polozky_manifestu(novy, koncepty_nove)
+    vysledek: dict[str, dict] = {}
+
+    def zapis(dokumenty, vecna: bool, zaznam: dict | None = None) -> None:
+        for dokument in dokumenty:
+            v = vysledek.setdefault(dokument, {"vecna": False, "zmeny": []})
+            if vecna:
+                v["vecna"] = True
+                v["zmeny"].append(zaznam)
+
+    def zaznam(druh: str, jak: str, jmeno: str, x: dict, pole=(), popis=("", "")) -> dict:
+        cs, en = _jmeno_ven(druh, jmeno, x)
+        z = {"druh": druh, "jak": jak, "id": jmeno, "cs": cs, "en": en}
+        if pole:
+            z["pole"] = sorted(pole)
+        if popis[0]:
+            z["popis_cs"], z["popis_en"] = popis
+        return z
+
+    for druh, _ in _POLOZKY_DRUHY:
+        s, n = stare[druh], nove[druh]
+        mimo = {jmeno for (d, jmeno) in _AI_POLOZKY if d == druh and _z_modulu_ai(druh, jmeno, s, n, _ai(novy))} \
+            if _ai(stary) or _ai(novy) else ()
+        s, n = ({k: v for k, v in d.items() if k not in mimo} for d in (s, n))
+        tisk_s, tisk_n = ({k: _tisk_polozky(druh, v) for k, v in d.items()} for d in (s, n))
+        if not anglicky:
+            for t in (*tisk_s.values(), *tisk_n.values()):
+                for pole in [p for p in t if p.startswith("en.") or p.endswith("_en")]:
+                    t[pole] = ""
+        pryc, pridane = [k for k in s if k not in n], [k for k in n if k not in s]
+        for jmeno in list(pridane):
+            sablony = _SABLONA_POLOZKY.get((druh, jmeno))
+            if sablony and (jmeno not in ("play_nakupy", "aplikace", "Google Play") or play_novy) \
+                    and sablony == _otisk_polozky(druh, jmeno, tisk_n[jmeno]):
+                pridane.remove(jmeno)
+                continue
+            for jine in pryc:
+                if {k: _slova(v) for k, v in tisk_s[jine].items()} != {k: _slova(v) for k, v in tisk_n[jmeno].items()}:
+                    continue
+                if druh == "sluzby_treti_strany":
+                    a, b = s[jine], n[jmeno]
+                    kdo = [(_jeden_radek(z.get("domena")), _jeden_radek(z.get("dpa")), _zpracovatel_radek(z)[1:3],
+                            _jeden_radek(z.get("sidlo")), _jeden_radek(z.get("zeme"))) for z in (a, b)]
+                    if kdo[0] != kdo[1] or not any(kdo[0][:2]):
+                        continue
+                pryc.remove(jine)
+                pridane.remove(jmeno)
+                # The entity's name is printed only in the record.
+                zapis(("zaznam",) if druh == "ukladame" else ("zasady", "dpa", "zaznam")
+                      if druh == "sluzby_treti_strany" else ("zasady",), False)
+                break
+        vsude = ("zasady", "dpa", "zaznam") if druh == "sluzby_treti_strany" \
+            else ("zasady", "zaznam") if druh == "ukladame" else ("zasady",)
+        for jmeno in pridane:
+            x = n[jmeno]
+            popis = ("", "")
+            if druh != "ukladame":
+                cs = _do_vety(x.get("ucel"), _POPIS_MAX)
+                en = x.get("en") if isinstance(x.get("en"), dict) else {}
+                popis = (cs, _do_vety(x.get("ucel_en") or en.get("ucel"), _POPIS_MAX) or _en_text(cs)) if cs else popis
+            zapis(vsude, True, zaznam(druh, "nove", jmeno, x, popis=popis))
+        for jmeno in pryc:
+            zapis(vsude, True, zaznam(druh, "pryc", jmeno, s[jmeno]))
+        for jmeno in (k for k in n if k in s):
+            a, b = tisk_s[jmeno], tisk_n[jmeno]
+            zmenena: dict[str, set] = {}
+            for pole in b:
+                klic = (druh, jmeno, pole)
+                if a[pole] == b[pole]:
+                    continue
+                (za, vety_a), (zb, vety_b) = _bez_vet_sablony(klic, a[pole]), _bez_vet_sablony(klic, b[pole])
+                if vety_a <= vety_b and (za == zb or zb == _SABLONA_TEXTY.get(klic)):
+                    continue  # the template's refresh wrote it
+                if druh == "sluzby_treti_strany" and pole == "ucel" and "bez údajů o účtu" in a[pole] \
+                        and b[pole] in _CS_SLUZBY_SABLONY.get(jmeno, ()):
+                    continue  # so did it here (an untrue purpose of GitHub)
+                zprac = _role_zpracovatel(s[jmeno]) and _role_zpracovatel(n[jmeno])
+                dokumenty = _dokumenty_pole(druh, pole, zprac)
+                preklad = pole.startswith("en.") or pole.endswith("_en")
+                if _slova(a[pole]) == _slova(b[pole]) or (preklad and not a[pole]):
+                    zapis(dokumenty, False)
+                    continue
+                for dokument in dokumenty:
+                    zmenena.setdefault(dokument, set()).add(pole)
+            for dokument, pole in zmenena.items():
+                popis = ("", "")
+                if "ucel" in pole:
+                    popis = _co_noveho(a["ucel"], b["ucel"], b.get("ucel_en", b.get("en.ucel", "")))
+                zapis((dokument,), True, zaznam(druh, "zmena", jmeno, n[jmeno] if druh != "ukladame" else s[jmeno],
+                                                {p.replace("en.", "").replace("_en", "") for p in pole}, popis))
+        if [k for k in s if k in n] != [k for k in n if k in s]:
+            zapis(vsude, False)
+
+    for klic, dokumenty in _JEDNOTLIVE.items():
+        (a, a_en), (b, b_en) = _hodnota(stary, klic), _hodnota(novy, klic)
+        if klic == "ucetni":
+            # The policy says only that there is an outside accountant.
+            if bool(a) != bool(b):
+                zapis(dokumenty, True, {"druh": klic, "jak": "nove" if b else "pryc", "id": klic, "cs": "", "en": ""})
+            elif a != b:
+                zapis(("zaznam",), False)
+            continue
+        if _slova(a) != _slova(b) or (anglicky and a_en and _slova(a_en) != _slova(b_en)):
+            zapis(dokumenty, True, {"druh": klic, "jak": "zmena", "id": klic, "cs": _do_vety(b, _NAZEV_MAX),
+                                    "en": _do_vety(b_en or _en_cas(b), _NAZEV_MAX)})
+        elif a != b:
+            zapis(dokumenty, False)
+        elif anglicky and a_en != b_en:
+            zapis([d for d in dokumenty if d in _S_OZNAMENIM], False)
+    return vysledek
+
+
+def _sloucit_vlastni(drive: list, ted: list) -> list:
+    """The records of a waiting notice and of a new change as one list
+    against the wording the customers have: added and then changed is still
+    added, added and then removed is told as removed (they heard of it)."""
+    vysledek = {(z["druh"], z["id"]): z for z in drive}
+    for z in ted:
+        klic = (z["druh"], z["id"])
+        puvodni = vysledek.get(klic)
+        if puvodni is not None and puvodni["jak"] == "nove" and z["jak"] == "zmena":
+            z = {**z, "jak": "nove"}
+            z.pop("pole", None)
+            z.pop("popis_cs", None), z.pop("popis_en", None)
+        elif puvodni is not None and puvodni["jak"] == "pryc" and z["jak"] == "nove":
+            z = {**z, "jak": "zmena", "pole": ["ucel"]}
+        elif puvodni is not None and puvodni["jak"] == "zmena" and z["jak"] == "zmena":
+            z = {**z, "pole": sorted({*puvodni.get("pole", ()), *z.get("pole", ())})}
+            if "popis_cs" in puvodni:  # two texts of one purpose: the page has the whole
+                z.pop("popis_cs", None), z.pop("popis_en", None)
+        vysledek[klic] = z
+    return list(vysledek.values())
+
+
+def _vlastni_ok(zmeny) -> bool:
+    """The stamp's records of a product's own change have the shape
+    vlastni_zmeny gives them (the stamp is a file of the product)."""
+    druhy = {d for d, _ in _POLOZKY_DRUHY} | set(_JEDNOTLIVE)
+    return (isinstance(zmeny, list) and bool(zmeny) and all(
+        isinstance(z, dict) and z.get("druh") in druhy and z.get("jak") in ("nove", "zmena", "pryc")
+        and {"druh", "jak", "id", "cs", "en"} <= set(z) <= {"druh", "jak", "id", "cs", "en", "pole", "popis_cs",
+                                                            "popis_en"}
+        and all(isinstance(v, str) for k, v in z.items() if k != "pole")
+        and isinstance(z.get("pole", []), list) and set(map(str, z.get("pole", []))) <= set(_POLE_VEN)
+        and ("popis_cs" in z) == ("popis_en" in z) for z in zmeny))
+
+
+# The summary's words: (Czech, English) heading of each group, the noun it is
+# counted under, and the fields.
+_SKUPINY = {
+    ("sluzby_treti_strany", "nove"): ("Noví zpracovatelé", "New processors"),
+    ("sluzby_treti_strany", "zmena"): ("Změna u zpracovatelů", "Changed for processors"),
+    ("sluzby_treti_strany", "pryc"): ("Zpracovatelé, které už neuvádíme", "Processors no longer listed"),
+    ("ukladame", "nove"): ("Nově ukládané údaje", "Newly stored data"),
+    ("ukladame", "zmena"): ("Změna u ukládaných údajů", "Changed for stored data"),
+    ("ukladame", "pryc"): ("Údaje, které už neuvádíme", "Stored data no longer listed"),
+    ("cookies", "nove"): ("Nové cookies", "New cookies"),
+    ("cookies", "zmena"): ("Změna u cookies", "Changed cookies"),
+    ("cookies", "pryc"): ("Cookies, které už neuvádíme", "Cookies no longer listed"),
+    ("uloziste_v_prohlizeci", "nove"): ("Nové položky v úložišti prohlížeče", "New items in the browser's storage"),
+    ("uloziste_v_prohlizeci", "zmena"): ("Změna u položek v úložišti prohlížeče",
+                                         "Changed items in the browser's storage"),
+    ("uloziste_v_prohlizeci", "pryc"): ("Položky v úložišti prohlížeče, které už neuvádíme",
+                                        "Items in the browser's storage no longer listed"),
+    ("ucetni", "nove"): ("Fakturační údaje nově dostává i externí účetní",
+                         "Billing data now also goes to an outside accountant"),
+    ("ucetni", "pryc"): ("Fakturační údaje už nedostává externí účetní",
+                         "Billing data no longer goes to an outside accountant"),
+    ("retence_logy", "zmena"): ("Doba uložení provozních logů", "How long operational logs are kept"),
+    ("retence_podpora", "zmena"): ("Doba uložení komunikace s podporou",
+                                   "How long communication with support is kept"),
+    ("retence_doklady", "zmena"): ("Doba uložení účetních dokladů", "How long accounting documents are kept"),
+    ("obsah_zakaznika_popis", "zmena"): ("Mění se druhy údajů, které do služby vkládáte",
+                                         "The kinds of data you put into the service change"),
+    ("subjekty_obsahu", "zmena"): ("Mění se okruh osob, jejichž údaje do služby vkládáte",
+                                   "The people whose data you put into the service change"),
+    ("zkusebni_dni", "zmena"): ("Délka bezplatné zkušební doby ve dnech", "Length of the free trial in days"),
+}
+# Groups whose heading is the whole sentence.
+_VETA_SAMA = ("ucetni", "obsah_zakaznika_popis", "subjekty_obsahu")
+_POLE_VEN = {"ucel": ("účel", "purpose"), "pole": ("rozsah údajů", "data"), "retence": ("doba uložení", "retention"),
+             "trvani": ("doba uložení", "retention"), "zaklad": ("právní základ", "legal basis"),
+             "dpa": ("smlouva se zpracovatelem", "processor's agreement"), "role": ("naše role", "our role"),
+             "zaklad_cl": ("právní základ", "legal basis"), "subjekty": ("okruh osob", "people concerned")}
+
+
+def _vety_vlastnich(zmeny: list, uroven: int) -> dict[str, str]:
+    """The product's own change in words, cs and en, put together by code:
+    0 = names, fields and what is new in a purpose; 1 = names and fields;
+    2 = kinds and counts. Never a sentence cut short: a longer one gives
+    way to the next form whole (zmena_textu)."""
+    texty = {}
+    for i, j in enumerate(("cs", "en")):
+        skupiny: dict[tuple, list] = {}
+        for z in zmeny:
+            skupiny.setdefault((z["druh"], z["jak"]), []).append(z)
+        if uroven == 2:
+            pocet = len(zmeny)
+            texty[j] = (f"Mění se i údaje platné jen pro tuto aplikaci (počet: {pocet})." if j == "cs" else
+                        f"Details that apply to this app only change too (number: {pocet}).")
+            continue
+        vety = []
+        for (druh, jak), polozky in skupiny.items():
+            nadpis = _SKUPINY.get((druh, jak), ("Další změna", "Another change"))[i]
+            if druh in _VETA_SAMA:
+                vety.append(f"{nadpis}.")
+                continue
+            jmena, beze_jmena = [], 0
+            for z in polozky:
+                jmeno = _do_vety(z[j], 3 * _NAZEV_MAX)
+                if not jmeno:
+                    beze_jmena += 1
+                    continue
+                popis = _do_vety(z.get(f"popis_{j}"), _POPIS_MAX + 40) if uroven == 0 else ""
+                pole = ", ".join(dict.fromkeys(_POLE_VEN[p][i] for p in z.get("pole", ())
+                                               if not (popis and p == "ucel")))
+                if popis and jak == "zmena":
+                    popis = f"{_POLE_VEN['ucel'][i]}: {popis}"
+                vnitrek = "; ".join(x for x in (popis, pole) if x)
+                if druh == "ukladame":
+                    jmeno = f"„{jmeno}“" if j == "cs" else f"“{jmeno}”"
+                jmena.append(f"{jmeno} ({vnitrek})" if vnitrek else jmeno)
+            if beze_jmena:
+                jmena.append((f"další, počet: {beze_jmena}" if j == "cs" else f"others, number: {beze_jmena}")
+                             if jmena else (f"počet: {beze_jmena}" if j == "cs" else f"number: {beze_jmena}"))
+            vety.append(f"{nadpis}: {', '.join(jmena)}.")
+        texty[j] = " ".join(vety)
+    return texty
+
+
+def _s_vlastni(dokument: str, novy: dict, zaznam: dict, ukazano: str, dnes, zmena: dict) -> dict:
+    """The stamp record `novy` (vydani's, from main's `zaznam`) when the
+    product's own manifest changes the document on this branch (`zmena`,
+    vlastni_zmeny). `ukazano`: the version main shows.
+
+    The number: the template's new version is new to this product's
+    customers as it is; under the version main already shows, the next
+    order. Editorial: in force today; a notice of main's that waits or runs
+    goes on as it was told (_OZNAMENO). Substantive: the full term from
+    today, never earlier than a day already announced. A notice that waits
+    (or one of today's) is joined — the customers still have its "drive",
+    so the summary tells both, under a new number: they get a new e-mail
+    with the new day. A running notice of a change already in force ends
+    as it does under a substantive row of the template, and what it told is
+    told on the same way: as what the previous wording has already
+    (_uz_plati, vydani)."""
+    from datetime import date, timedelta
+
+    pod_stejnou = _zaklad_verze(ukazano) == VERZE_DOKUMENTU[dokument][-1][0]
+    verze = f"{_zaklad_verze(ukazano)}.{_poradi_verze(ukazano) + 1}" if pod_stejnou else novy["verze"]
+    vecna = zmena["vecna"] and dokument in _S_OZNAMENIM
+    if not vecna and not pod_stejnou:
+        return novy
+    if not vecna and novy.get("drive"):
+        return {**novy, "verze": verze, "vydano": dnes.isoformat(),
+                _OZNAMENO: str(novy.get(_OZNAMENO) or zaznam["verze"])}
+    od = dnes + timedelta(days=_lhuta()) if vecna else dnes
+    if _DEN.fullmatch(str(novy.get("od") or "")):
+        od = max(od, date.fromisoformat(novy["od"]))
+    vysledek = {"verze": verze, "od": od.isoformat(), "vydano": dnes.isoformat()}
+    if not vecna:
+        return vysledek
+    dnesni = not pod_stejnou and _OZNAMENO not in novy
+    if novy.get("drive") and (_OZNAMIT_DO not in novy or dnesni):
+        vysledek["drive"] = novy["drive"]
+        if "casti" in novy:
+            vysledek["casti"] = novy["casti"]
+        vysledek[_VLASTNI] = _sloucit_vlastni(novy.get(_VLASTNI) or [], zmena["zmeny"])
+    else:
+        rekli = novy["casti"] if novy.get("drive") and isinstance(novy.get("casti"), list) else ()
+        vysledek.update(drive=ukazano, casti=sorted(_uz_plati(dokument, rekli)))
+        vysledek[_VLASTNI] = zmena["zmeny"]
+    return vysledek
+
+
+def _koncepty_main(koren: Path, ref: str) -> list[str]:
+    """koncepty() of main's web/ (git grep: exit 1 = none)."""
+    import subprocess
+
+    beh = subprocess.run(["git", "grep", "-hoE", r"data-koncept\s*=\s*[\"'][^\"']+[\"']", ref, "--", "web/*.html",
+                          "web/*.htm", "web/*.js", "web/*.mjs", ":!web/simtegen.js"],
+                         cwd=str(koren), capture_output=True, timeout=60)
+    if beh.returncode > 1:
+        raise subprocess.SubprocessError("git grep main")
+    return sorted(set(_KONCEPT_ATRIBUT.findall(beh.stdout.decode("utf-8", "replace"))))
+
+
+def vlastni_proti_main(manifest: dict, koren: Path | str = ".", ref: str | None = None) -> dict[str, dict] | None:
+    """vlastni_zmeny of the working tree at `koren` against main (`ref`).
+    {} without main, without a manifest on it, or with one nobody can parse
+    (stav_main reads that as nothing published too); None when git itself
+    failed — the callers fail closed."""
+    import subprocess
+
+    ref = ref or _main_ref()
+    if ref is None or not isinstance(manifest, dict):
+        return {}
+    koren = Path(koren)
+    try:
+        beh = subprocess.run(["git", "show", f"{ref}:{MANIFEST.as_posix()}"], cwd=str(koren), capture_output=True,
+                             timeout=60)
+        drafty = _koncepty_main(koren, ref)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    try:
+        stary = json.loads(beh.stdout.decode("utf-8")) if beh.returncode == 0 else None
+    except ValueError:
+        stary = None
+    if not isinstance(stary, dict):
+        return {}
+    dorovnani = dorovnani_vetve(stary, manifest)
+    return vlastni_zmeny(_pred_dorovnanim(stary, dorovnani) if dorovnani else stary, manifest,
+                         koncepty_stare=drafty, koncepty_nove=koncepty(koren), anglicky=_anglicky(koren),
+                         play_novy=_play(manifest) and not _play(stary))
+
+
+def umi_rozeslat(koren: Path | str = ".") -> bool:
+    """The product's copy of the e-mail script knows a product's own change
+    (_ZNACKA_ROZESILKY). The e-mails go out from the template's repository,
+    but SimteGen's token cannot write .github/ of either — a product with
+    the older script is one whose workflows the owner has not refreshed
+    since this came, and there the change stops (zastaveno_vlastni) rather
+    than be announced by nobody."""
+    try:
+        return _ZNACKA_ROZESILKY in (Path(koren) / _ROZESILKA).read_text(encoding="utf-8")
+    except OSError:
+        return False
+
+
+# Why such a change stops, for the generator's message, CI and the owner.
+_PROC_STOJI = {
+    "rozesilka": "skript e-mailů .github/nastroje/upominky.py v repu produktu je starší než generátor a oznámení by "
+                 "nepoznal (obnov workflow produktu)",
+    "lista": "aplikace ji neumí oznámit (web/simtegen.js ze šablony — lišta)",
+}
+
+
+def zastaveno_vlastni(vlastni: dict, razitko_main: dict, stranky_main: dict, koren: Path | str = ".",
+                      umi: bool | None = None) -> dict[str, str]:
+    """{document: "rozesilka" | "lista"}: the product's own substantive
+    changes its customers would not hear of — the e-mail script is older
+    than this generator (any document), or the app cannot show the bar (the
+    terms and the DPA, as with the template's change: _ZASTAVIT)."""
+    vysledek = {}
+    for dokument, zmena in vlastni.items():
+        if not zmena["vecna"] or dokument not in _S_OZNAMENIM \
+                or not _uz_ukazano(dokument, razitko_main, stranky_main):
+            continue
+        if not umi_rozeslat(koren):
+            vysledek[dokument] = "rozesilka"
+        elif dokument in _ZASTAVIT and not (umi_oznamit(koren) if umi is None else umi):
+            vysledek[dokument] = "lista"
+    return vysledek
+
+
+def _uz_ukazano(dokument: str, razitko_main: dict, stranky_main: dict | None) -> str | None:
+    """The version of `dokument` customers saw on main; None for a new
+    product, whose main is the template's sample (verze_ze_stranek gives no
+    pages of a blank manifest; a sample at the current version without a
+    stamp says nothing either)."""
+    zaznam = razitko_main.get(dokument) if isinstance(razitko_main.get(dokument), dict) else {}
+    ukazano = zaznam.get("verze") or (stranky_main or {}).get(dokument)
+    if not ukazano or (not zaznam and ukazano == VERZE_DOKUMENTU[dokument][-1][0]):
+        return None
+    return str(ukazano)
+
+
+# Kusovník, once (the directors, 24. 12. 2026): its main shows since the
+# merge bc79a92 (23. 12. 2026) other purposes of Resend and GitHub under the
+# versions its customers knew from b8b10b4 (20. 12.) — the policy 2.9, the
+# DPA 2.8, the record 2.4. main against the branch cannot show it any more,
+# so the starting point is here: the words main had, and the fingerprint of
+# the DPA's pages at b8b10b4, whose archive has to be exactly them. One bot PR
+# (SimteGen's pravni_dorovnani) writes the key below into the manifest; the
+# generator then reads the change as made on that branch and the usual rules
+# do the rest. Once main has the key nothing happens again, and the key in
+# any other product is an error (vydani_nesedi).
+_DOROVNANI_KLIC = "pravni_dorovnani"
+_DOROVNANI = {
+    "kusovnik-bc79a92": {
+        "balicek": "cz.simtegen.kusovnik",
+        "commit": "b8b10b454834f98ecf231528153145cabe677a60",
+        "sluzby": {
+            "Resend": {
+                "ucel": "odeslání přihlašovacího odkazu na e-mail; upozornění na konec zkušebního období; "
+                        "upozornění na konec předplaceného období a odpovědi na hlášení a potvrzení přijetí "
+                        "odstoupení od smlouvy",
+                "ucel_en": "sending the sign-in link by e-mail; notice of the end of the trial period; notice of "
+                           "the end of the prepaid period, replies to reports and confirmation of receipt of a "
+                           "withdrawal from the contract"},
+            "GitHub": {
+                "ucel": "evidence hlášení zákazníků pro podporu (text hlášení, technické údaje o stránce a anonymní "
+                        "otisk účtu s údajem, zda je předplatné zaplacené, a stářím účtu — šifrovaně, GitHub vidí "
+                        "jen nečitelný blok; bez e-mailu a jména)",
+                "ucel_en": None},
+        },
+        "stranky": {"web/zpracovatelska-smlouva-2.8.html":
+                        "b96fd97f15b2365daf5db381c899b1a0e2dfdf92c5102da8df97df3867d35d28",
+                    "web/data-processing-agreement-2.8.html":
+                        "314133a506566178b49573cd39da36554d5726ce07c0d7c5c833e6f83983c6cc"},
+    },
+}
+
+
+def dorovnani_vetve(stary: dict, novy: dict) -> dict | None:
+    """The one-time correction this branch brings: its key is in the
+    manifest, main's has none, and the product is the one it is for."""
+    klic = novy.get(_DOROVNANI_KLIC)
+    dorovnani = _DOROVNANI.get(klic) if isinstance(klic, str) else None
+    aplikace = stary.get("aplikace") if isinstance(stary.get("aplikace"), dict) else {}
+    if dorovnani is None or stary.get(_DOROVNANI_KLIC) or aplikace.get("balicek") != dorovnani["balicek"]:
+        return None
+    return dorovnani
+
+
+def _pred_dorovnanim(manifest: dict, dorovnani: dict) -> dict:
+    """`manifest` (main's) with the words its customers knew."""
+    sluzby = []
+    for s in manifest.get("sluzby_treti_strany") or []:
+        puvodni = dorovnani["sluzby"].get(s.get("nazev")) if isinstance(s, dict) else None
+        if puvodni:
+            s = {k: v for k, v in {**s, **puvodni}.items() if v is not None}
+        sluzby.append(s)
+    return {**manifest, "sluzby_treti_strany": sluzby}
+
+
+def dorovnani_sedi(dorovnani: dict, koren: Path | str = ".") -> bool:
+    """The branch carries the pages its customers knew, word for word
+    (_DOROVNANI "stranky": the archive of each, by its fingerprint). Main
+    shows other words under the same version, so its page cannot stand for
+    them (main())."""
+    for stranka, otisk in dorovnani["stranky"].items():
+        try:
+            text = (Path(koren) / stranka).read_text(encoding="utf-8")
+        except OSError:
+            return False
+        if hashlib.sha256(_text_stranky(text).encode("utf-8")).hexdigest() != otisk:
+            return False
+    return True
 
 
 # Retention the review confirmed (23. 11. 2026) for the two rows the
@@ -1920,7 +2811,7 @@ def _predchozi(manifest: dict, dokument: str) -> str | None:
     zaznam = manifest.get(_VYDANI) if isinstance(manifest.get(_VYDANI), dict) else {}
     zaznam = zaznam.get(dokument) if isinstance(zaznam.get(dokument), dict) else {}
     drive = str(zaznam.get("drive") or "")
-    if zaznam.get("verze") != VERZE_DOKUMENTU[dokument][-1][0] or not re.fullmatch(r"\d+(?:\.\d+)+", drive):
+    if not _sedi_verze(zaznam.get("verze"), dokument) or not re.fullmatch(r"\d+(?:\.\d+)+", drive):
         return None
     return drive
 
@@ -1953,7 +2844,7 @@ def _vydano_hned(manifest: dict, dokument: str) -> str | None:
     zaznam = manifest.get(_VYDANI) if isinstance(manifest.get(_VYDANI), dict) else {}
     zaznam = zaznam.get(dokument) if isinstance(zaznam.get(dokument), dict) else {}
     vydano = str(zaznam.get("vydano") or "")
-    if zaznam.get("verze") != VERZE_DOKUMENTU[dokument][-1][0] or zaznam.get(_OD_ZVEREJNENI) is not True:
+    if not _sedi_verze(zaznam.get("verze"), dokument) or zaznam.get(_OD_ZVEREJNENI) is not True:
         return None
     return vydano if _DEN.fullmatch(vydano) else None
 
@@ -2286,12 +3177,13 @@ def _polozky(manifest: dict) -> list:
     return polozky if isinstance(polozky, list) else []
 
 
-def koncepty() -> list[str]:
+def koncepty(koren: Path | None = None) -> list[str]:
     """The draft names the product's pages ask for (data-koncept="X" in
     web/, the template's own simtegen.js aside)."""
     jmena: set[str] = set()
-    if WEB.is_dir():
-        for path in sorted(WEB.rglob("*")):
+    web = koren / WEB if koren else WEB
+    if web.is_dir():
+        for path in sorted(web.rglob("*")):
             if path.suffix.lower() in (".html", ".htm", ".js", ".mjs") and path.name != "simtegen.js":
                 jmena.update(_KONCEPT_ATRIBUT.findall(path.read_text(encoding="utf-8", errors="replace")))
     return sorted(jmena)
@@ -3796,10 +4688,10 @@ def vykresli_smazani(manifest: dict) -> str:
 # Czech and marked, never silently dropped: the Czech version is the one a
 # lawyer approved.
 
-def _anglicky() -> bool:
+def _anglicky(koren: Path | None = None) -> bool:
     """The app declares English (the same meta simtegen.js reads)."""
     try:
-        text = INDEX.read_text(encoding="utf-8")
+        text = (koren / INDEX if koren else INDEX).read_text(encoding="utf-8")
     except OSError:
         return False
     m = re.search(r'<meta\s+name="simtegen-jazyky"\s+content="([^"]*)"', text)
@@ -5006,7 +5898,8 @@ def vykresli_zmenu(manifest: dict) -> str | None:
             # In force already (_BEZ_LHUTY): the bar and the e-mail tell it
             # until this day and say the new wording holds now.
             polozka[_OZNAMIT_DO] = zaznam[_OZNAMIT_DO]
-        zmena = zmena_textu(dokument, drive, zaznam.get("casti"), ceka=_OZNAMIT_DO not in zaznam)
+        zmena = zmena_textu(dokument, drive, zaznam.get("casti"), ceka=_OZNAMIT_DO not in zaznam,
+                            vlastni=zaznam.get(_VLASTNI))
         # Without it, or longer than the bar and the e-mail take, CI fails
         # (vydani_nesedi) and they skip the item.
         if zmena and max(len(zmena["cs"]), len(zmena["en"])) <= _ZMENA_MAX:
@@ -5088,10 +5981,31 @@ def main() -> int:
             print(f"ZASTAVENO: věcná změna textů {', '.join(stojici)} u produktu, který je už ukazoval "
                   "zákazníkům, a aplikace ji neumí oznámit (web/simtegen.js ze šablony — lišta). Nic nezapsáno.")
             return ZASTAVENO
+        vlastni = vlastni_proti_main(manifest)
+        if vlastni is None:
+            print("CHYBA: razítko vydání: manifest z main nejde přečíst (git) — bez porovnání nerazítkuji.")
+            return 2
+        for dokument, proc in zastaveno_vlastni(vlastni, *stav).items():
+            # Every one of them, before anything is written: a stamp nobody
+            # mails is a change of the terms behind the customers' backs.
+            print(f"ZASTAVENO: věcná změna textu {dokument} z manifestu produktu a {_PROC_STOJI[proc]}. "
+                  "Nic nezapsáno.")
+            return ZASTAVENO
+        dorovnani = dorovnani_vetve(json.loads(z_main(MANIFEST.as_posix()) or "{}"), manifest)
+        if dorovnani is not None and not dorovnani_sedi(dorovnani):
+            print("ZASTAVENO: jednorázové dorovnání: předchozí znění na větvi není to, které zákazníci měli. "
+                  "Nic nezapsáno.")
+            return ZASTAVENO
         mimo_casti: list[str] = []
         nove = vydani({_VYDANI: stav[0]}, date.fromisoformat(dnes), stav[1], _posun(), porovnej, _drzet(),
-                      mimo_casti, play_novy=play_pridan(manifest))
-        soubory, bez_predchoziho = archivy(nove, z_main)
+                      mimo_casti, play_novy=play_pridan(manifest), vlastni=vlastni)
+        # Main's page of a corrected document is not its version's wording:
+        # the archive the branch brings is (dorovnani_sedi). Nor is main's
+        # own archive of it: another change of the document merged first
+        # made that archive of the same page (the review of #524, 4).
+        jinak = {jmeno for s in (dorovnani or {}).get("stranky", ())
+                 for jmeno in (Path(s).name, f"{re.sub(r'-[0-9.]+$', '', Path(s).stem)}.html")}
+        soubory, bez_predchoziho = archivy(nove, lambda c: None if Path(c).name in jinak else z_main(c))
         stojici = [d for d in bez_predchoziho if d in _ZASTAVIT]
         if stojici:
             # Fail closed: a notice must point at the wording the customer
