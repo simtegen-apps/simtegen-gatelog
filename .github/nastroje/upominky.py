@@ -52,6 +52,36 @@ ODPOVED_ZNACKA, added by the next build like the renewal sentence),
 otherwise counted as odpoved_bez_zasad. The answer is the firm's own text
 to this customer about their own report; the logs carry counts only.
 
+A change of the legal texts (pravni, since 10. 12. 2026 — the review of
+SimteGen#417, N3): when the product's DEPLOYED web/pravni-zmena.json
+announces a substantive change of the policy, the terms or the DPA whose day
+has not come, every account (never a demo one) gets one e-mail: what
+changes, from when, links to the new and the previous wording, the right to
+terminate before then. The terms promise it "in the app and by e-mail at
+least 30 days ahead"; the bar in the app is simtegen.js, the date is the
+generator's (vykresli_zasady: the stamp + 38 days, so the mail the morning
+after the deploy still leaves 30). A change the generator lets hold at once
+(_BEZ_LHUTY: the withdrawal button, the wider right to object — decided
+13. 12. 2026) carries "oznamit_do": its mail goes until that day, says the
+new wording holds already and offers no termination before a day that has
+passed. Reading the deployed file, not the
+repo, means no mail before the page that announces the change is live.
+Once per account and document version (the kind pravni_<document>_<version>
+— a second change of another document a week later is its own notice, the
+review of SimteGen#419), one e-mail with everything the account has not had
+yet, each document with its own day and the summary of what changes (the
+generator's text, from VERZE_DOKUMENTU); at most PRAVNI_DAVKA accounts a run
+per product (the rest tomorrow); a mail later than 30 days before the day
+still goes (late is better than none) and is counted as pravni_pozde. Sent
+regardless of the policy's wording: the notice is what the terms promise.
+
+How the rollout stands goes back to SimteGen (ROZESILKA_SOUBOR, encrypted by
+the workflow into the metriky branch — numbers only): per product and
+document sent / left / failed, or that the file could not be read. A file
+that cannot be read is not "nothing to announce": SimteGen moves the day of
+a notice whose e-mails did not all go out by its stamp + 8 days
+(manifest_pr.posun_tick).
+
 Transactional, not marketing (contract performance, GDPR art. 6/1/b): the
 end of the customer's own trial, the product's name, the way to pay — no
 offers, no other products. The privacy policy says so (manifest entities
@@ -73,9 +103,11 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -97,6 +129,23 @@ OBNOVA_ZNACKA = "před koncem předplaceného období"
 # … and before an answer may be e-mailed (stavitel._ODPOVED_ZNACKA, the same words).
 ODPOVED_ZNACKA = "o odpovědi vás upozorníme e-mailem"
 ODPOVED_STAVY = ("vyrizeno", "odlozeno")
+# Accounts per product and run. The stamp leaves 8 morning runs before the
+# notice must be complete (SimteGen checks at stamp + 8): 100 a day covers
+# 800 accounts; the org variable PRAVNI_DAVKA raises it within the Resend
+# plan's daily limit. The pause keeps under Resend's 2 requests a second.
+PRAVNI_DAVKA = 100
+PRAVNI_PAUZA_S = 0.6
+PRAVNI_OZNAMENI_DNI = 30
+_PRAVNI_NAZVY = {"cs": {"zasady": "zásady ochrany osobních údajů", "podminky": "obchodní podmínky",
+                        "dpa": "smlouva o zpracování osobních údajů"},
+                 "en": {"zasady": "privacy policy", "podminky": "terms",
+                        "dpa": "data processing agreement"}}
+_STRANKA = re.compile(r"[a-z][a-z-]*(-\d+(\.\d+)+)?\.html")
+_DEN_ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
+_VERZE = re.compile(r"\d+(\.\d+)+")
+# The same limit as vykresli_zasady._ZMENA_MAX and the bar in simtegen.js
+# (the test holds them equal): a summary CI let through is sent whole.
+_ZMENA_MAX = 800
 
 
 # ── Pure helpers (tested without a runner) ────────────────────────────
@@ -230,6 +279,175 @@ def zprava_odpoved(manifest: dict, repo: str, odpoved: str, jazyk: str = "cs") -
     )
 
 
+def _shrnuti(z: dict, jazyk: str) -> str | None:
+    """The summary of what changes in `jazyk`, one line of plain text:
+    no link (email_obal wants a link alone on its line), no control
+    character, at most _ZMENA_MAX characters."""
+    s = z.get("zmena").get(jazyk) if isinstance(z.get("zmena"), dict) else None
+    if not isinstance(s, str):
+        return None
+    s = " ".join(s.split())
+    if not s or len(s) > _ZMENA_MAX or "://" in s or "www." in s.lower():
+        return None
+    return s
+
+
+def pravni_zmeny(zmena: dict | None, dnes: date) -> list[dict]:
+    """The announced changes whose day has not come, from the product's
+    deployed pravni-zmena.json — only known documents, ISO days, plain page
+    names (the same filter as simtegen.js), versions as numbers (the
+    version goes into the mail and into the SQL of the kind) and the
+    summary in both languages."""
+    zmeny = zmena.get("zmeny") if isinstance(zmena, dict) else None
+    vysledek = []
+    for z in zmeny if isinstance(zmeny, list) else []:
+        if (isinstance(z, dict) and z.get("dokument") in _PRAVNI_NAZVY["cs"]
+                and _DEN_ISO.fullmatch(str(z.get("od") or ""))
+                and (str(z["od"]) > dnes.isoformat() or (hned(z) and str(z["oznamit_do"]) > dnes.isoformat()))
+                and _STRANKA.fullmatch(str(z.get("stranka") or ""))
+                and _STRANKA.fullmatch(str(z.get("predchozi") or ""))
+                and _VERZE.fullmatch(str(z.get("verze") or "")) and _VERZE.fullmatch(str(z.get("drive") or ""))
+                and _shrnuti(z, "cs") and _shrnuti(z, "en")):
+            vysledek.append(z)
+    return vysledek
+
+
+def hned(z: dict) -> bool:
+    """A change in force from the day of publication (the generator's
+    oznamit_do, vykresli_zasady._BEZ_LHUTY): told after its day, not
+    before it."""
+    return isinstance(z, dict) and bool(_DEN_ISO.fullmatch(str(z.get("oznamit_do") or "")))
+
+
+_SABLONA = None
+
+
+def _vykresli_zasady():
+    """The template's own generator (this repository's root, the same
+    checkout as this file) — the one source of the summaries."""
+    global _SABLONA
+    if _SABLONA is None:
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "vykresli_zasady_sablony", Path(__file__).resolve().parents[2] / "vykresli_zasady.py")
+        modul = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(modul)
+        _SABLONA = modul
+    return _SABLONA
+
+
+def shrnuti_sedi(z: dict, manifest: dict) -> bool:
+    """Is the deployed summary the template's own for this change — the
+    rows from the customer's version to the announced one, the parts main's
+    stamp names? The file is the product's: a build could put any sentence
+    there, and the e-mail goes out under the firm's name to every customer
+    (the review of #419, round 4, N4). A mismatch sends nothing and says so
+    in the record (shrnuti: nesedi) — SimteGen then holds the notice."""
+    razitko = manifest.get("pravni_vydani") if isinstance(manifest.get("pravni_vydani"), dict) else {}
+    zaznam = razitko.get(z["dokument"]) if isinstance(razitko.get(z["dokument"]), dict) else {}
+    casti = zaznam.get("casti") if isinstance(zaznam.get("casti"), list) else None
+    def sedi(ceka: bool) -> bool:
+        ocekavane = _vykresli_zasady().zmena_textu(z["dokument"], z["drive"], casti, az=z["verze"], ceka=ceka)
+        return bool(ocekavane) and all(" ".join(str(ocekavane[j]).split()) == _shrnuti(z, j) for j in ("cs", "en"))
+    try:
+        # A waiting notice: also the row's own words ("; platí hned"), which
+        # a product deployed before 16. 12. 2026 shows until its refresh —
+        # refused, its e-mails would stop and SimteGen would move the day.
+        return sedi(not hned(z)) or sedi(False)
+    except Exception:  # noqa: BLE001 — cannot be told: not the template's
+        return False
+
+
+def pravni_druh(z: dict) -> str:
+    """The kind in upominky for one notice: document and version, both
+    checked by pravni_zmeny (SQL-safe)."""
+    return f"pravni_{z['dokument']}_{z['verze']}"
+
+
+def _iso_cz(iso: str, jazyk: str) -> str:
+    d = date.fromisoformat(iso)
+    return f"{d.day} {_MESICE_EN[d.month - 1]} {d.year}" if jazyk == "en" else f"{d.day}. {d.month}. {d.year}"
+
+
+def zprava_pravni(manifest: dict, repo: str, zmeny: list[dict], jazyk: str = "cs") -> tuple[str, str, list[str]]:
+    """(subject, text, links) of the notice of a change of the legal texts.
+    Every link is the product's own address and a page name from its own
+    file; the text is ours, nothing of the customer's."""
+    from datetime import timedelta
+
+    j = "en" if jazyk == "en" else "cs"
+    produkt = str(manifest.get("produkt") or repo).strip()
+    adresa = str(manifest.get("adresa") or f"https://{repo}.pages.dev").rstrip("/")
+    den_pred = lambda iso: _iso_cz((date.fromisoformat(iso) - timedelta(days=1)).isoformat(), j)  # noqa: E731
+    # A change in force from its publication names no day: its "od" is the
+    # day of the stamp, and the merge may publish it later (the review of
+    # #447) — it says "since the publication of version X" instead.
+    dny = sorted({str(z["od"]) for z in zmeny}) if not any(hned(z) for z in zmeny) else []
+    nazvy = [_PRAVNI_NAZVY[j][z["dokument"]] for z in zmeny]
+    # A change already in force has no day before which to terminate:
+    # the sentence is only for the waiting ones.
+    smlouvy = sorted(str(z["od"]) for z in zmeny if z["dokument"] != "zasady" and not hned(z))
+    vse_hned = all(hned(z) for z in zmeny)
+    odkazy, radky = [], []
+    for z in zmeny:
+        nove = z.get("stranka_en") if j == "en" and _STRANKA.fullmatch(str(z.get("stranka_en") or "")) else z["stranka"]
+        drive = (z.get("predchozi_en") if j == "en" and _STRANKA.fullmatch(str(z.get("predchozi_en") or ""))
+                 else z["predchozi"])
+        u_nove, u_drive = f"{adresa}/{nove}", f"{adresa}/{drive}"
+        odkazy += [u_nove, u_drive]
+        nazev = _PRAVNI_NAZVY[j][z["dokument"]].capitalize()
+        drive_verze = z["drive"] if _VERZE.fullmatch(str(z.get("drive") or "")) else ""
+        if j == "en" and hned(z):
+            radky.append(f"{nazev} — new wording in force since the publication of version {z['verze']} "
+                         f"(issued {_iso_cz(z['od'], 'en')}): {_shrnuti(z, 'en')}\n"
+                         f"The new wording:\n{u_nove}\n"
+                         f"The previous wording (version {drive_verze}), which applied until the publication of "
+                         f"version {z['verze']}:\n{u_drive}")
+        elif j == "en":
+            radky.append(f"{nazev} — new wording from {_iso_cz(z['od'], 'en')}: {_shrnuti(z, 'en')}\n"
+                         f"The new wording:\n{u_nove}\n"
+                         f"The previous wording (version {drive_verze}), which applies until "
+                         f"{den_pred(z['od'])}:\n{u_drive}")
+        elif hned(z):
+            radky.append(f"{nazev} — nové znění platí od zveřejnění verze {z['verze']} (vydáno "
+                         f"{_iso_cz(z['od'], 'cs')}): {_shrnuti(z, 'cs')}\n"
+                         f"Nové znění:\n{u_nove}\n"
+                         f"Předchozí znění (verze {drive_verze}), které platilo do zveřejnění verze "
+                         f"{z['verze']}:\n{u_drive}")
+        else:
+            radky.append(f"{nazev} — nové znění od {_iso_cz(z['od'], 'cs')}: {_shrnuti(z, 'cs')}\n"
+                         f"Nové znění:\n{u_nove}\n"
+                         f"Předchozí znění (verze {drive_verze}), které platí do "
+                         f"{den_pred(z['od'])}:\n{u_drive}")
+    kontakt = bool(manifest.get("kontakt_email"))
+    if j == "en":
+        vypoved = (f"\n\nIf you do not agree with the change, you can terminate the contract before it takes "
+                   f"effect, at the latest on {den_pred(smlouvy[0])}"
+                   + (" — just reply to this e-mail." if kontakt else ".")) if smlouvy else ""
+        return (
+            f"{produkt}: a new wording of the {nazvy[0] if len(nazvy) == 1 else 'documents'}"
+            + (f" from {_iso_cz(dny[0], 'en')}" if len(dny) == 1 else ""),
+            f"Hello,\n\n{produkt} is changing: {', '.join(nazvy)}. "
+            + ("The new wording already applies.\n\n" if vse_hned
+               else "Until each change takes effect, the current wording applies.\n\n") + "\n\n".join(radky) + vypoved
+            + "\n\nWe send this e-mail to every customer of the service because documents you agreed to are "
+            "changing — it is a service message about your account, not advertising.\n" + _podpis(manifest),
+            odkazy,
+        )
+    vypoved = (f"\n\nKdyž se změnou nesouhlasíte, můžete smlouvu vypovědět ještě před její účinností, nejpozději "
+               f"{den_pred(smlouvy[0])}" + (" — stačí odpovědět na tento e-mail." if kontakt else ".")) \
+        if smlouvy else ""
+    return (
+        f"{produkt}: nové znění" + (f" od {_iso_cz(dny[0], 'cs')}" if len(dny) == 1 else "") + f" — {', '.join(nazvy)}",
+        f"Dobrý den,\n\nve službě {produkt} se mění: {', '.join(nazvy)}. "
+        + ("Nové znění už platí.\n\n" if vse_hned else "Do účinnosti každé změny platí dosavadní znění.\n\n") + "\n\n".join(radky) + vypoved
+        + "\n\nTento e-mail posíláme všem zákazníkům služby, protože se mění dokumenty, se kterými jste "
+        "souhlasili — je to provozní zpráva k vašemu účtu, ne reklama.\n" + _podpis(manifest),
+        odkazy,
+    )
+
+
 def zprava(druh: str, manifest: dict, repo: str, konec: int, nyni: int, jazyk: str = "cs",
            s_odchodem: bool = False) -> tuple[str, str]:
     """(subject, text) — short, the product's name and the way to pay; Czech,
@@ -293,8 +511,18 @@ _BEZ_OBJEDNAVKY = (" AND NOT EXISTS (SELECT 1 FROM objednavky o WHERE o.uzivatel
                    "AND o.stav IN ('nova', 'fakturovana'))")
 
 
+# Someone who withdrew from the contract (§ 1830a obč. zák., the odstoupeni
+# row of migration 0980) is not told to subscribe, nor to renew the period
+# they left: either mail reads as refusing the withdrawal. For the trial any
+# withdrawal counts — it comes within days of the account's first order.
+# For the renewal only one received since the account's last payment: a
+# customer who withdrew once and later paid again renews like anyone else.
+_BEZ_ODSTOUPENI = " AND NOT EXISTS (SELECT 1 FROM odstoupeni w WHERE w.uzivatel_id = {sloupec}{navic})"
+_PO_PLATBE = (" AND w.prijato >= (SELECT MAX(x.zapsano) FROM platby x WHERE x.uzivatel_id = {sloupec})")
+
+
 def kandidati_sql(nyni: int, s_platbami: bool, s_predplatnym: bool, s_jazykem: bool = False,
-                  s_objednavkami: bool = False) -> str:
+                  s_objednavkami: bool = False, s_odstoupenim: bool = False) -> str:
     """Accounts whose trial ends within the reminder windows and who have
     not paid. Integers only go into the text — wrangler has no binds."""
     nyni = int(nyni)
@@ -311,10 +539,13 @@ def kandidati_sql(nyni: int, s_platbami: bool, s_predplatnym: bool, s_jazykem: b
                 "AND p.plati_do > z.konec)")
     if s_objednavkami:
         sql += _BEZ_OBJEDNAVKY.format(sloupec="z.uzivatel_id")
+    if s_odstoupenim:
+        sql += _BEZ_ODSTOUPENI.format(sloupec="z.uzivatel_id", navic="")
     return sql
 
 
-def obnova_sql(nyni: int, s_play: bool, s_jazykem: bool = False, s_objednavkami: bool = False) -> str:
+def obnova_sql(nyni: int, s_play: bool, s_jazykem: bool = False, s_objednavkami: bool = False,
+               s_odstoupenim: bool = False) -> str:
     """Accounts whose paid period ends within the renewal window and who
     have paid at least once. Integers only go into the text."""
     nyni = int(nyni)
@@ -330,6 +561,9 @@ def obnova_sql(nyni: int, s_play: bool, s_jazykem: bool = False, s_objednavkami:
                 "AND n.plati_do >= p.plati_do)")
     if s_objednavkami:
         sql += _BEZ_OBJEDNAVKY.format(sloupec="p.uzivatel_id")
+    if s_odstoupenim:
+        sql += _BEZ_ODSTOUPENI.format(sloupec="p.uzivatel_id",
+                                      navic=_PO_PLATBE.format(sloupec="p.uzivatel_id"))
     return sql
 
 
@@ -359,6 +593,36 @@ def d1(db: str, sql: str) -> list[dict]:
     return (out[0].get("results") or []) if out else []
 
 
+# The first sentence ai.js (SimteGen's AI module, nahlasit) puts into a
+# reported suggestion — a SimteGen test keeps the two in step.
+NAVRH_AI = "Nahlášený návrh pomocníka AI (funkce "
+NAVRH_AI_SMAZAN = "Nahlášený návrh pomocníka AI byl po 12 měsících smazán."
+NAVRH_AI_DNI = 365
+
+
+def navrhy_ai_sql(nyni: int) -> str:
+    """Reported AI suggestions older than 12 months lose the suggestion,
+    the note and our answer to it. The row stays with its issue number:
+    when the customer later deletes the account, functions/api/ucet/
+    smazat.js finds the encrypted copy on GitHub by it. `zmeneno` stays too
+    — a new one would mail the answer again. substr, not LIKE: D1 limits a
+    LIKE pattern to 50 bytes."""
+    return (f"UPDATE hlaseni SET text = '{NAVRH_AI_SMAZAN}', odpoved = NULL "
+            f"WHERE vytvoreno < {int(nyni) - NAVRH_AI_DNI * DEN} "
+            f"AND substr(text, 1, {len(NAVRH_AI)}) = '{NAVRH_AI}' RETURNING id")
+
+
+def promaz_navrhy_ai(repo: str, env: dict, nyni: int, *, d1=d1) -> int:
+    """The policy gives a reported suggestion 12 months (texts D and F).
+    Here, because Pages Functions have no scheduler and this pass already
+    visits every product's database once a day. Returns how many."""
+    if env.get("NANECISTO") == "true":
+        return 0
+    if not d1(f"{repo}-db", "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'hlaseni'"):
+        return 0
+    return len(d1(f"{repo}-db", navrhy_ai_sql(nyni)))
+
+
 def produkty(env: dict) -> list[str]:
     """Same discovery as Metriky: an input, this repo, the org variable, or
     every `<repo>-db` on Cloudflare (preview databases end -db-nahled)."""
@@ -373,8 +637,57 @@ def produkty(env: dict) -> list[str]:
                              capture_output=True, text=True, encoding="utf-8")
         if run.returncode != 0:
             raise RuntimeError(f"seznam databází selhal: {run.stderr[-400:]}")
-        seznam = ",".join(d["name"][:-3] for d in json.loads(run.stdout) if str(d.get("name", "")).endswith("-db"))
+        # A product moved into the EU has <repo>-db-eu, for a while beside the old one.
+        jmena = (str(d.get("name", "")).removesuffix("-eu") for d in json.loads(run.stdout))
+        seznam = ",".join(dict.fromkeys(j[:-3] for j in jmena if j.endswith("-db")))
     return [r.strip() for r in seznam.split(",") if r.strip()]
+
+
+def _ma_druh(druh: str) -> str:
+    return f"EXISTS (SELECT 1 FROM upominky x WHERE x.uzivatel_id = u.id AND x.druh = '{druh}')"
+
+
+def pravni_sql(druhy: list[str], s_jazykem: bool, davka: int = PRAVNI_DAVKA) -> str:
+    """Accounts that have not had one of these notices yet, with m<i> = 1
+    for each they have had — never a demo account; every kind is
+    pravni_druh() of a checked notice."""
+    return ("SELECT u.id AS id, u.email AS email" + _jazyk_sloupec(s_jazykem).rstrip()
+            + "".join(f", {_ma_druh(d)} AS m{i}" for i, d in enumerate(druhy)) + " FROM uzivatele u "
+            f"WHERE u.email NOT LIKE '%{UKAZKOVY_UCET}' AND ("
+            + " OR ".join(f"NOT {_ma_druh(d)}" for d in druhy) + f") ORDER BY u.id LIMIT {int(davka)}")
+
+
+def pravni_pocty_sql(druh: str) -> str:
+    """Sent and left of one notice, for the rollout record."""
+    return (f"SELECT (SELECT COUNT(*) FROM upominky WHERE druh = '{druh}') AS odeslano, "
+            f"(SELECT COUNT(*) FROM uzivatele u WHERE u.email NOT LIKE '%{UKAZKOVY_UCET}' "
+            f"AND NOT {_ma_druh(druh)}) AS zbyva")
+
+
+def pravni_davka(env: dict) -> int:
+    try:
+        return max(1, min(1000, int(env.get("PRAVNI_DAVKA") or PRAVNI_DAVKA)))
+    except ValueError:
+        return PRAVNI_DAVKA
+
+
+def nacti_zmenu(adresa: str) -> dict | None:
+    """The product's DEPLOYED web/pravni-zmena.json; None when it cannot be
+    read — a product without one (older, or without accounts) as well as a
+    timeout or a 403. Not "nothing announced": the rollout record says
+    "nenacten", and SimteGen, which knows from main whether a notice waits,
+    counts it as e-mails not sent."""
+    try:
+        # Our own User-Agent, as for Resend: Cloudflare in front of a
+        # product answers urllib's default with 403 (error 1010) — the file
+        # would read as "nenacten" every day and no notice would go.
+        pozadavek = urllib.request.Request(f"{adresa}/pravni-zmena.json",
+                                           headers={"User-Agent": "simtegen-upominky"})
+        with urllib.request.urlopen(pozadavek, timeout=30) as r:
+            data = json.loads(r.read().decode("utf-8"))
+    except Exception:  # noqa: BLE001 — any failure: "nenacten" in the record
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def nacti_manifest(vlastnik: str, repo: str) -> dict:
@@ -395,11 +708,22 @@ def posli(api_key: str, odesilatel: str, komu: str, odpovedi: str | None, predme
         payload["reply_to"] = odpovedi
     req = urllib.request.Request(
         "https://api.resend.com/emails", data=json.dumps(payload).encode("utf-8"),
-        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}, method="POST",
+        # Our own User-Agent: Cloudflare in front of Resend refuses urllib's
+        # default (403, error code 1010) before the key is even read.
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json",
+                 "User-Agent": "simtegen-upominky"}, method="POST",
     )
     with urllib.request.urlopen(req, timeout=30) as r:
         if r.status >= 300:
             raise RuntimeError(f"Resend vrátil {r.status}")
+
+
+def kod_chyby(e: BaseException) -> str:
+    """What the public log may say about a failed send: the HTTP status or
+    the exception's class, never its message."""
+    if isinstance(e, urllib.error.HTTPError):
+        return f"HTTP {e.code}"
+    return type(e).__name__
 
 
 # ── One product ───────────────────────────────────────────────────────
@@ -416,23 +740,108 @@ def html_zpravy(manifest: dict, repo: str, klic: str, predmet: str, text: str, j
 
 
 def zpracuj(repo: str, env: dict, nyni: int, *, d1=d1, nacti_manifest=nacti_manifest, posli=posli,
-            nacti_barvu=None) -> dict:
+            nacti_barvu=None, nacti_zmenu=None) -> dict:
+    """The reminders (_upominky), then the notice of a change of the legal
+    texts (_pravni) — `nacti_zmenu` None (the tests of the reminders) skips
+    it, the workflow passes the real one (main)."""
+    souhrn = _upominky(repo, env, nyni, d1=d1, nacti_manifest=nacti_manifest, posli=posli, nacti_barvu=nacti_barvu)
+    if nacti_zmenu is not None and nacti_manifest is not None:
+        if "preskoceno" in souhrn:
+            # Without the tables no notice can be remembered, so none goes:
+            # said in the record, not silent (the review of SimteGen#419).
+            souhrn["rozesilka"] = {"den": den_v_cesku(nyni).isoformat(), "chyba": "preskoceno"}
+        else:
+            _pravni(repo, env, nyni, souhrn, d1=d1, nacti_manifest=nacti_manifest, posli=posli,
+                    nacti_barvu=nacti_barvu, nacti_zmenu=nacti_zmenu)
+    return souhrn
+
+
+def _pravni(repo: str, env: dict, nyni: int, souhrn: dict, *, d1, nacti_manifest, posli, nacti_barvu,
+            nacti_zmenu) -> None:
+    db = f"{repo}-db"
+    vlastnik = env.get("VLASTNIK") or "simtegen-apps"
+    manifest = nacti_manifest(vlastnik, repo)
+    adresa = str(manifest.get("adresa") or f"https://{repo}.pages.dev").rstrip("/")
+    dnes = den_v_cesku(nyni)
+    zmena = nacti_zmenu(adresa)
+    if zmena is None:
+        souhrn["rozesilka"] = {"den": dnes.isoformat(), "soubor": "nenacten"}
+        return
+    zmeny = pravni_zmeny(zmena, dnes)
+    nesedi = [z for z in zmeny if not shrnuti_sedi(z, manifest)]
+    zmeny = [z for z in zmeny if z not in nesedi]
+    souhrn["rozesilka"] = {"den": dnes.isoformat(), "zmeny": [
+        {"dokument": z["dokument"], "verze": z["verze"], "od": z["od"], "shrnuti": "nesedi",
+         "odeslano": 0, "zbyva": 0, "chyby": 0} for z in nesedi]}
+    if not zmeny:
+        return
+    druhy = [pravni_druh(z) for z in zmeny]
+    s_jazykem = bool(d1(db, "SELECT name FROM pragma_table_info('uzivatele') WHERE name = 'jazyk'"))
+    ucty = d1(db, pravni_sql(druhy, s_jazykem, pravni_davka(env)))
+    for k in ucty:
+        if k.get("email"):
+            print(f"::add-mask::{k['email']}", flush=True)
+    souhrn["pravni"] = 0
+    chyby = dict.fromkeys(druhy, 0)
+    if env.get("NANECISTO") == "true":
+        souhrn["pravni"] = len(ucty)
+        souhrn.pop("rozesilka")  # a dry run is no rollout
+        return
+    barva = nacti_barvu(vlastnik, repo) if nacti_barvu and ucty else None
+    for k in ucty:
+        uid = int(k["id"])
+        # Each notice the account has not had, claimed one by one: two runs
+        # at once must not both send the same document.
+        moje = [(z, d) for i, (z, d) in enumerate(zip(zmeny, druhy))
+                if not int(k.get(f"m{i}") or 0)
+                and d1(db, f"INSERT OR IGNORE INTO upominky (uzivatel_id, druh, odeslano) "
+                           f"VALUES ({uid}, '{d}', {int(nyni)}) RETURNING uzivatel_id")]
+        if not moje:
+            continue
+        jazyk = "en" if k.get("jazyk") == "en" else "cs"
+        predmet, text, odkazy = zprava_pravni(manifest, repo, [z for z, _ in moje], jazyk)
+        try:
+            posli(env["RESEND_API_KEY"], env["EMAIL_ODESILATEL"], k["email"],
+                  manifest.get("kontakt_email") or None, predmet, text,
+                  email_obal.html_emailu(predmet, text, str(manifest.get("produkt") or repo).strip(), barva,
+                                         jazyk, odkazy=odkazy))
+            souhrn["pravni"] += 1
+            if any((date.fromisoformat(z["od"]) - dnes).days < PRAVNI_OZNAMENI_DNI for z, _ in moje if not hned(z)):
+                souhrn["pravni_pozde"] = souhrn.get("pravni_pozde", 0) + 1
+        except Exception:  # noqa: BLE001 — give the claims back, try tomorrow
+            souhrn["chyby"] = souhrn.get("chyby", 0) + 1
+            for _, d in moje:
+                chyby[d] += 1
+                d1(db, f"DELETE FROM upominky WHERE uzivatel_id = {uid} AND druh = '{d}' "
+                       f"AND odeslano = {int(nyni)}")
+        if env.get("PRAVNI_PAUZA") != "0":
+            time.sleep(PRAVNI_PAUZA_S)
+    for z, d in zip(zmeny, druhy):
+        pocty = (d1(db, pravni_pocty_sql(d)) or [{}])[0]
+        souhrn["rozesilka"]["zmeny"].append({
+            "dokument": z["dokument"], "verze": z["verze"], "od": z["od"],
+            "odeslano": int(pocty.get("odeslano") or 0), "zbyva": int(pocty.get("zbyva") or 0),
+            "chyby": chyby[d]})
+
+
+def _upominky(repo: str, env: dict, nyni: int, *, d1, nacti_manifest, posli, nacti_barvu) -> dict:
     """Counts per kind for one product: {"pred_3": n, …, "chyby": n} or
     {"preskoceno": reason}. The callables are parameters for the tests;
     without `nacti_barvu` (the tests) the mails' square is ink."""
     db = f"{repo}-db"
     tabulky = {r["name"] for r in d1(db, "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN "
                                          "('zkusebni_doba', 'upominky', 'platby', 'predplatne', 'play_nakupy', 'hlaseni', "
-                                         "'odchody', 'objednavky')")}
+                                         "'odchody', 'objednavky', 'odstoupeni')")}
     if not {"zkusebni_doba", "upominky"} <= tabulky:
         return {"preskoceno": "bez migrace 0920 (přijde s obnovou šablony)"}
     s_jazykem = bool(d1(db, "SELECT name FROM pragma_table_info('uzivatele') WHERE name = 'jazyk'"))
     kandidati = d1(db, kandidati_sql(nyni, "platby" in tabulky, "predplatne" in tabulky, s_jazykem,
-                                     "objednavky" in tabulky))
+                                     "objednavky" in tabulky, "odstoupeni" in tabulky))
     for k in kandidati:
         k["druh"] = druh_upominky(int(k["konec"]), nyni)
     if {"platby", "predplatne"} <= tabulky:
-        for k in d1(db, obnova_sql(nyni, "play_nakupy" in tabulky, s_jazykem, "objednavky" in tabulky)):
+        for k in d1(db, obnova_sql(nyni, "play_nakupy" in tabulky, s_jazykem, "objednavky" in tabulky,
+                                   "odstoupeni" in tabulky)):
             if obnova_vcas(int(k["konec"]), nyni):
                 k["druh"] = f"obnova_{int(k['konec'])}"
                 kandidati.append(k)
@@ -489,8 +898,12 @@ def zpracuj(repo: str, env: dict, nyni: int, *, d1=d1, nacti_manifest=nacti_mani
                   manifest.get("kontakt_email") or None, predmet, text,
                   html_zpravy(manifest, repo, klic, predmet, text, jazyk, barva))
             souhrn[klic] += 1
-        except Exception:  # noqa: BLE001 — any failure: give the claim back, try tomorrow
+        except Exception as e:  # noqa: BLE001 — any failure: give the claim back, try tomorrow
             souhrn["chyby"] += 1
+            # Five days of "chyby": 1 with nothing else said hid a refused
+            # User-Agent (5. 12. 2026). The code only — the text could quote
+            # the address or the mail, and the log is public.
+            print(f"{repo}: {klic} neodešel ({kod_chyby(e)})", flush=True)
             d1(db, f"DELETE FROM upominky WHERE uzivatel_id = {uid} AND druh = '{druh}' "
                    f"AND odeslano = {int(nyni)}")
     return souhrn
@@ -509,16 +922,38 @@ def main() -> int:
         return 0
     nyni = int(time.time())
     selhalo = 0
+    rozesilka = {}
     for repo in produkty(env):
         try:
-            souhrn = zpracuj(repo, env, nyni, nacti_barvu=email_obal.nacti_barvu)
+            smazano = promaz_navrhy_ai(repo, env, nyni, d1=d1)
+            if smazano:
+                print(f"{repo}: nahlášené návrhy AI starší 12 měsíců smazané ({smazano})")
+        except Exception:  # noqa: BLE001 — the mails below do not wait for it; tomorrow again
+            selhalo += 1
+            print(f"{repo}: mazání starých nahlášených návrhů AI selhalo")
+        try:
+            souhrn = zpracuj(repo, env, nyni, nacti_barvu=email_obal.nacti_barvu, nacti_zmenu=nacti_zmenu)
         except Exception as e:  # noqa: BLE001 — one product's trouble must not stop the others
             selhalo += 1
+            rozesilka[repo] = {"den": den_v_cesku(nyni).isoformat(), "chyba": "selhalo"}
             print(f"{repo}: selhalo — {str(e)[:300]}")
             continue
+        if "rozesilka" in souhrn:
+            rozesilka[repo] = souhrn.pop("rozesilka")
         selhalo += int(souhrn.get("chyby") or 0)
         print(f"{repo}: {'nanečisto ' if nanecisto else ''}{json.dumps(souhrn, ensure_ascii=False)}")
+    zapis_rozesilku(env, rozesilka)
     return 1 if selhalo else 0
+
+
+def zapis_rozesilku(env: dict, rozesilka: dict) -> None:
+    """The rollout record for the workflow to encrypt and store (numbers,
+    days, document names — never an address). Not on a dry run."""
+    cesta = env.get("ROZESILKA_SOUBOR")
+    if not cesta or env.get("NANECISTO") == "true":
+        return
+    Path(cesta).parent.mkdir(parents=True, exist_ok=True)
+    Path(cesta).write_text(json.dumps({"rozesilka": rozesilka}, ensure_ascii=False), encoding="utf-8")
 
 
 if __name__ == "__main__":

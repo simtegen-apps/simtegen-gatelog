@@ -1,6 +1,12 @@
 # Vydání Android aplikace produktu do Google Play: interní kanál vždy,
 # produkce sama, když se změnil obal aplikace a aplikace už v produkci je
-# (první vydání do produkce je klepnutí majitele v Play Console).
+# (první vydání do produkce je slovo majitele: `py main.py --produkce <repo>`,
+# podepsaný vstup prvni_produkce=ano; brány produkce platí dál všechny).
+#
+# Znovu jen přes SimteGen (`py main.py --vydani <kandidát>`, ARGO), ne Re-run
+# v GitHubu: podpis pokynu platí jen chvíli a SimteGen výsledek už jednou
+# vyhodnotil. Artefakt výsledku nese číslo pokusu, aby zapis nikdy nevzal
+# soubor z jiného pokusu téhož běhu (GateLog, 21. 12. 2026).
 #
 # Z čeho: z NASAZENÉHO webu produktu (manifest.webmanifest, ikony, balíček
 # v related_applications) — všechno to vyrábí vykresli_aplikaci.py v produktu.
@@ -66,6 +72,10 @@ on:
         description: "Předplatné v aplikaci podle schválené ceny (JSON od SimteGenu; prázdné = nic)"
         required: false
         default: ""
+      prvni_produkce:
+        description: "ano = slovo majitele: povýšit do produkce i bez dřívějšího vydání s otiskem obalu"
+        required: false
+        default: ""
       podpis:
         description: "Podpis SimteGenu (vyplňuje firma; ruční běh správce ho nepotřebuje)"
         required: false
@@ -124,11 +134,12 @@ jobs:
           WORKFLOW: ${{ github.workflow }}
         run: python3 .github/nastroje/over_pokyn.py
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
+          package-manager-cache: false
 
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -194,6 +205,10 @@ jobs:
       poznamka_sha: ${{ steps.nahrani.outputs.poznamka_sha }}
       vysledek_sha: ${{ steps.vysledek.outputs.sha }}
       obchod_otisk: ${{ steps.nahrani.outputs.obchod_otisk }}
+      # The attempt that wrote the result: a re-run of only `zapis` keeps
+      # this job's outputs from the earlier attempt, and must read that
+      # attempt's artifact (vysledek-<pokus>), not a newer or older one.
+      pokus: ${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -205,8 +220,8 @@ jobs:
       - name: Over nastroje
         run: |
           sha256sum --check --strict <<'OTISKY'
-          33d4c259a0c34eeb84f1fd0c7399f419f4d185364a555b0a26d98301201a727c  .github/nastroje/over_pokyn.py
-          f99f1bb6e3a3979c819cc919f06f47aaeb5d9d7938a9660534f1a36220f10438  .github/nastroje/vydani.py
+          5dcde391e07dabebfaec12a674e69dff6332064657c9b5e695a936900a2499f3  .github/nastroje/over_pokyn.py
+          34fd422d0e9f184351f8c21a2e5a92fc54621d2155fee3ebb00f78d9464b9b9f  .github/nastroje/vydani.py
           19b5377296db550a1b568b7ad0321cbc6fec6d5af98a1ad12574cea1f3111be1  .github/nastroje/knihovny_play.txt
           5ddbbe949e45c334f07c5130d6e90dcd6a7f1730d04b55c6bfb3130c8f8d7f19  .github/nastroje/bubblewrap.package.json
           0214866024dc6a8f3b107832a947bef4dea16ccf83a43b95c2e5a9a0599198f4  .github/nastroje/bubblewrap.lock.json
@@ -240,6 +255,10 @@ jobs:
           # (security audit 19. 11. 2026).
           AKTER: ${{ github.actor }}
           WORKFLOW: ${{ github.workflow }}
+          # This job starts after obchod and the build queue, so the signature
+          # it sees is older than the default 30 minutes allow (C-11, audit
+          # 12. 12. 2026); over_pokyn.py caps any value at 3 hours.
+          PLATNOST_MIN: "60"
         run: python3 .github/nastroje/over_pokyn.py
 
       # The listing is not the release: a screenshot that failed to render
@@ -261,9 +280,10 @@ jobs:
             echo "ok=0" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
+          package-manager-cache: false
 
       # Bubblewrap checks the JDK major version; 17 is what it supports.
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
@@ -271,7 +291,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -515,9 +535,9 @@ jobs:
               echo "- Název produkčního vydání, když ho vydáváš ručně z konzole: \`$VERZE · obal ${OBAL:0:12}\`"
             fi
             if [ "$NAHRANO" = "success" ] && [ "$STAV" = "neznama" ]; then
-              echo "- Google Play aplikaci **zatím nezná** — první verzi nahraj ručně v Play Console (Interní testování → Vytvořit vydání → \`app-release-bundle.aab\` z artefaktu). Další vydání už půjdou sama."
+              echo "- Google Play aplikaci **zatím nezná** — první verzi nahraj ručně v Play Console (Interní testování → Vytvořit vydání → \`app-release-bundle.aab\` z artefaktu). SimteGen Vydání zopakuje sám jednou denně, takže záznam, bezpečnost údajů i předplatné nahraje do dne po založení."
             elif [ "$NAHRANO" = "success" ] && [ "$STAV" = "v_kontrole" ]; then
-              echo "- Google Play: **nenahráno** — Google teď kontroluje předchozí změny aplikace (typicky první produkční vydání). Web je v aplikaci nový i tak; další nasazení to zkusí znovu."
+              echo "- Google Play: **nenahráno** — Google teď kontroluje předchozí změny aplikace (typicky první produkční vydání). Web je v aplikaci nový i tak; SimteGen to zkusí znovu zítra."
             elif [ "$NAHRANO" = "success" ]; then
               echo "- Google Play: nahráno na interní kanál (${STAV:-completed}). Do produkce jde samo (job produkce), když se změnil obal aplikace a aplikace už v produkci je."
               if [ "$ZAZNAM_PLAY" = "1" ]; then
@@ -547,6 +567,7 @@ jobs:
                 echo "- Nákupy v aplikaci: zapnuté (Play Billing), ale chybí org secret **PLAY_NAKUPY_SERVICE_ACCOUNT_JSON** — nákupy zatím nejdou ověřit."
               fi
             fi
+            echo "- Znovu jen přes SimteGen: \`py main.py --vydani <kandidát>\` (nebo ARGO). **Re-run tady nepoužívej** — podpis pokynu už neplatí a SimteGen výsledek opakovaného pokusu nečte."
           } >> "$GITHUB_STEP_SUMMARY"
 
       # The result is written here (the built project tells the target API)
@@ -576,7 +597,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: vysledek
+          name: vysledek-${{ github.run_attempt }}
           path: vydani/vysledek.json
           retention-days: 1
           if-no-files-found: warn
@@ -601,6 +622,7 @@ jobs:
       contents: read
     outputs:
       stav: ${{ steps.povyseni.outputs.stav }}
+      kod: ${{ steps.povyseni.outputs.kod }}
       duvod: ${{ steps.povyseni.outputs.duvod }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -613,8 +635,8 @@ jobs:
       - name: Over nastroje
         run: |
           sha256sum --check --strict <<'OTISKY'
-          33d4c259a0c34eeb84f1fd0c7399f419f4d185364a555b0a26d98301201a727c  .github/nastroje/over_pokyn.py
-          f99f1bb6e3a3979c819cc919f06f47aaeb5d9d7938a9660534f1a36220f10438  .github/nastroje/vydani.py
+          5dcde391e07dabebfaec12a674e69dff6332064657c9b5e695a936900a2499f3  .github/nastroje/over_pokyn.py
+          34fd422d0e9f184351f8c21a2e5a92fc54621d2155fee3ebb00f78d9464b9b9f  .github/nastroje/vydani.py
           19b5377296db550a1b568b7ad0321cbc6fec6d5af98a1ad12574cea1f3111be1  .github/nastroje/knihovny_play.txt
           OTISKY
 
@@ -623,6 +645,8 @@ jobs:
       - name: Over pokyn (podpis SimteGenu nebo spravce)
         env:
           PRISNE: "1"
+          # Last of the three jobs, after the build and the internal track.
+          PLATNOST_MIN: "120"
           PODPIS_KLIC: ${{ vars.SIMTEGEN_PODPIS }}
           SPRAVCI: ${{ vars.SIMTEGEN_SPRAVCI }}
           # Who chose the inputs, not who pressed Re-run: with triggering_actor
@@ -632,7 +656,7 @@ jobs:
           WORKFLOW: ${{ github.workflow }}
         run: python3 .github/nastroje/over_pokyn.py
 
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -652,6 +676,10 @@ jobs:
           VERZE: ${{ needs.vydej.outputs.verze }}
           OTISK: ${{ needs.vydej.outputs.otisk }}
           POZNAMKA_SHA: ${{ needs.vydej.outputs.poznamka_sha }}
+          # The owner's word, signed with every other input (checked above,
+          # strictly): only "ano" opens the first promotion — the other
+          # gates of povys hold either way.
+          PRVNI_PRODUKCE: ${{ inputs.prvni_produkce }}
         run: python3 .github/nastroje/vydani.py povys
 
       - name: Shrnuti produkce
@@ -677,10 +705,14 @@ jobs:
         with:
           persist-credentials: false
 
+      # The artifact of the attempt whose outputs (vysledek_sha) this job
+      # sees. Under one name a re-run left two artifacts in the run and the
+      # download took the other one: the hash failed and only a bare result
+      # reached SimteGen (GateLog, 21. 12. 2026).
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         continue-on-error: true
         with:
-          name: vysledek
+          name: vysledek-${{ needs.vydej.outputs.pokus || github.run_attempt }}
           path: vydani
 
       - name: Uloz vysledek pro SimteGen
@@ -691,6 +723,7 @@ jobs:
           VYSLEDEK_SHA: ${{ needs.vydej.outputs.vysledek_sha }}
           OBCHOD_OTISK: ${{ needs.vydej.outputs.obchod_otisk }}
           PRODUKCE: ${{ needs.produkce.outputs.stav }}
+          PRODUKCE_KOD: ${{ needs.produkce.outputs.kod }}
           PRODUKCE_DUVOD: ${{ needs.produkce.outputs.duvod }}
           PRODUKCE_JOB: ${{ needs.produkce.result }}
           PRODUKCE_ZAPNUTO: ${{ vars.PLAY_PRODUKCE }}

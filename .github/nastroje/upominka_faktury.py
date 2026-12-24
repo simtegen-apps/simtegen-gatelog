@@ -9,7 +9,12 @@ out already; the reminder repeats what pays it (amount, account, symbol).
 
 Nothing is sent when the order is no longer `fakturovana` — paid in the
 meantime (Platba marks it `zaplacena`) or cancelled: a reminder after the
-money arrived is the worst mail a firm can send.
+money arrived is the worst mail a firm can send. Nor when the customer
+withdrew from it (the `odstoupeni` row, migration 0980 — § 1830a obč.
+zák.): asking a consumer to pay for a contract they left reads as refusing
+the withdrawal. The order stays `fakturovana` until the owner settles it
+(the withdrawal reached them as a report at once), so the row, not the
+state, is what stops the reminder.
 """
 
 from __future__ import annotations
@@ -48,6 +53,15 @@ def text_upominky(poradi: int, cislo: str, castka: int, splatnost: str, ucet: st
     return predmet, text
 
 
+def odstoupeno(d1, db: str, objednavka: int) -> bool:
+    """Did the customer withdraw from this order? sqlite_master first: a
+    product before migration 0980 has no table, and a query over a missing
+    one fails the run. An integer only goes into the text (no binds)."""
+    if not d1(db, "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'odstoupeni'"):
+        return False
+    return bool(d1(db, f"SELECT id FROM odstoupeni WHERE smlouva = 'objednavka:{int(objednavka)}'"))
+
+
 def posli(api_key: str, odesilatel: str, komu: str, kopie: str | None, predmet: str, text: str,
           html: str | None = None) -> None:
     payload = {"from": odesilatel, "to": [komu], "subject": predmet, "text": text}
@@ -58,7 +72,10 @@ def posli(api_key: str, odesilatel: str, komu: str, kopie: str | None, predmet: 
         payload["bcc"] = [kopie]
     req = urllib.request.Request(
         "https://api.resend.com/emails", data=json.dumps(payload).encode("utf-8"),
-        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}, method="POST",
+        # Our own User-Agent: Cloudflare in front of Resend refuses urllib's
+        # default (403, error code 1010) before the key is even read.
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json",
+                 "User-Agent": "simtegen-upominka-faktury"}, method="POST",
     )
     with urllib.request.urlopen(req, timeout=30) as r:
         if r.status >= 300:
@@ -86,6 +103,9 @@ def main() -> int:
         print(f"::add-mask::{o['email'].strip()}", flush=True)
     if o["stav"] != "fakturovana":
         print(f"Objednávka {objednavka} je ve stavu {o['stav']} — upomínka se neposílá.")
+        return 0
+    if odstoupeno(d1, f"{projekt}-db", objednavka):
+        print(f"Od objednávky {objednavka} zákazník odstoupil — upomínka se neposílá; vyřizuje majitel.")
         return 0
     predmet, text = text_upominky(poradi, cislo, castka, env["SPLATNOST"], dodavatel["ucet"],
                                   iban_cz(dodavatel["ucet"]), variabilni_symbol(cislo), dodavatel.get("nazev") or "")

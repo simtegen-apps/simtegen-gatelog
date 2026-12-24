@@ -101,12 +101,15 @@ def _odstavec(radky: list[str]) -> str:
             + "<br>".join(radky) + "</p>")
 
 
-def _tlacitko(url: str, popisek: str) -> str:
+def _tlacitko(url: str, popisek: str, barva: str) -> str:
+    # The app's main action (design v4): the product's colour, white label,
+    # rounded. `barva` went through hex_barva — no colour means ink. Outlook
+    # ignores the radius and shows a square button.
     h = escapuj(url)
     return ('<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px 0;">'
-            f'<tr><td bgcolor="{INKOUST}" style="background-color:{INKOUST};">'
+            f'<tr><td bgcolor="{barva}" style="background-color:{barva};border-radius:12px;">'
             f'<a href="{h}" style="display:inline-block;padding:14px 28px;font-family:{PISMO};font-size:15px;'
-            f'font-weight:bold;line-height:20px;color:{PAPIR};text-decoration:none;">{escapuj(popisek)}</a>'
+            f'font-weight:bold;line-height:20px;color:#ffffff;text-decoration:none;border-radius:12px;">{escapuj(popisek)}</a>'
             "</td></tr></table>"
             f'<p style="margin:0 0 16px 0;font-family:{PISMO};font-size:13px;line-height:20px;color:{DRUHOTNY};'
             f'word-break:break-all;"><a href="{h}" style="color:{DRUHOTNY};text-decoration:underline;">{h}</a></p>')
@@ -117,7 +120,7 @@ def _odkaz(url: str) -> str:
     return f'<a href="{h}" style="color:{INKOUST};text-decoration:underline;word-break:break-all;">{h}</a>'
 
 
-def _telo(text: str, tlacitko: dict | None, odkazy: list[str] | tuple[str, ...]) -> str:
+def _telo(text: str, tlacitko: dict | None, odkazy: list[str] | tuple[str, ...], barva: str = INKOUST) -> str:
     """The text part, paragraph by paragraph (blank line = paragraph,
     newline = <br>). A line that is exactly the button's link becomes the
     button; a line that is exactly one of `odkazy` an anchor showing itself."""
@@ -132,7 +135,7 @@ def _telo(text: str, tlacitko: dict | None, odkazy: list[str] | tuple[str, ...])
                 if radky:
                     vystup.append(_odstavec(radky))
                 radky = []
-                vystup.append(_tlacitko(tlacitko_url, tlacitko.get("popisek") or ""))
+                vystup.append(_tlacitko(tlacitko_url, tlacitko.get("popisek") or "", barva))
             elif cisty in jine:
                 radky.append(_odkaz(cisty))
             else:
@@ -150,6 +153,7 @@ def _hlavicka(produkt: str, barva: str) -> str:
             '<td valign="middle" style="padding:0 10px 0 0;">'
             '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
             f'<td width="12" height="12" bgcolor="{barva}" style="width:12px;height:12px;background-color:{barva};'
+            'border-radius:6px;'
             'font-size:0;line-height:0;">&nbsp;</td></tr></table></td>'
             f'<td valign="middle" style="font-family:{PISMO};font-size:18px;line-height:24px;font-weight:bold;'
             f'color:{INKOUST};">{escapuj(produkt)}</td>'
@@ -182,9 +186,10 @@ def html_emailu(predmet: str, text: str, produkt: str | None = None, barva: str 
             f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{PAPIR}" '
             f'style="background-color:{PAPIR};"><tr><td align="center" style="padding:24px 12px;">\n'
             f'<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="{LIST}" '
-            f'style="width:100%;max-width:600px;background-color:{LIST};border:1px solid {LINKA};">\n'
+            f'style="width:100%;max-width:600px;background-color:{LIST};border:1px solid {LINKA};'
+            'border-radius:18px;border-collapse:separate;">\n'
             + _hlavicka(nazev, hex_barva(barva)) + "\n"
-            + f'<tr><td style="padding:20px 32px 8px 32px;">\n{_telo(text, tlacitko, odkazy)}\n</td></tr>\n'
+            + f'<tr><td style="padding:20px 32px 8px 32px;">\n{_telo(text, tlacitko, odkazy, hex_barva(barva))}\n</td></tr>\n'
             + _paticka(j) + "\n"
             + "</table>\n</td></tr></table>\n</body>\n</html>\n")
 

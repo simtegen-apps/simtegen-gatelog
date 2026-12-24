@@ -29,6 +29,7 @@ import os
 import subprocess
 import sys
 import urllib.request
+from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
@@ -123,6 +124,20 @@ def d1(db: str, sql: str) -> list[dict]:
     return (out[0].get("results") or []) if out else []
 
 
+def zapis_splatnost(db: str, objednavka: int, splatnost: str) -> None:
+    """The invoice's due day to its order: until then (plus three days) the
+    customer who ordered in time keeps the access (the middleware's
+    ochrannaLhuta). Separate from the state and never fatal: the invoice is
+    out by now, and a product before migration 0985 has no such column —
+    it keeps the 17 days from the order. The error text stays out of the
+    public log."""
+    try:
+        den = date.fromisoformat(splatnost).isoformat()
+        d1(db, f"UPDATE objednavky SET splatnost = '{den}' WHERE id = {int(objednavka)}")
+    except (ValueError, SystemExit):
+        print("::warning::Splatnost se k objednávce nezapsala — přístup zákazníka platí 17 dní od objednávky.")
+
+
 def sql_text(value: str) -> str:
     return (value or "").replace("'", "''")
 
@@ -163,8 +178,13 @@ def render_pdf(path: Path, f: dict) -> None:
     text(20 * mm, y, "Dodavatel", 9, True)
     text(110 * mm, y, "Odběratel", 9, True)
     y -= 5 * mm
-    left = [d.get("nazev"), d.get("sidlo"), f"IČO: {d.get('ico')}", f"DIČ: {d.get('dic')}" if d.get("dic") else "",
-            d.get("zapis_or"), d.get("email")]
+    # No DIČ for the supplier (the tax adviser, 13. 12. 2026): the firm's
+    # DIČ is one for income tax, not an active VAT number, and a domestic
+    # invoice of a non-payer needs the IČO only — the note below says "not
+    # a VAT payer". It would belong only on an invoice to a business in
+    # another EU state, and there is none: the web takes invoice orders from
+    # Czechia only (objednavkaMimoCesko in functions/api/_middleware.js).
+    left = [d.get("nazev"), d.get("sidlo"), f"IČO: {d.get('ico')}", d.get("zapis_or"), d.get("email")]
     right = f["odberatel"].splitlines()[:8] + [f["email"]]
     y_l = block(20 * mm, y, left)
     y_r = block(110 * mm, y, right)
@@ -282,7 +302,10 @@ def posli(api_key: str, odesilatel: str, komu: str, kopie: str | None, predmet: 
         payload["bcc"] = [kopie]
     req = urllib.request.Request(
         "https://api.resend.com/emails", data=json.dumps(payload).encode("utf-8"),
-        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}, method="POST",
+        # Our own User-Agent: Cloudflare in front of Resend refuses urllib's
+        # default (403, error code 1010) before the key is even read.
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json",
+                 "User-Agent": "simtegen-faktura"}, method="POST",
     )
     with urllib.request.urlopen(req, timeout=30) as r:
         if r.status >= 300:
@@ -355,6 +378,7 @@ def main() -> int:
     posli(env["RESEND_API_KEY"], env["EMAIL_ODESILATEL"], o["email"], dodavatel.get("email"),
           predmet, text, pdf, email_obal.html_emailu(predmet, text, produkt, barva))
     d1(db, f"UPDATE objednavky SET stav = 'fakturovana' WHERE id = {objednavka}")
+    zapis_splatnost(db, objednavka, env["SPLATNOST"])
     print(f"Faktura {cislo} na {kc(amounts['celkem'])} odeslána; objednávka {objednavka} fakturována.")
     # Never fails the run: the invoice is out, the customer has it, and the
     # e-mail copy still reaches the firm. SimteGen notices the missing copy.
