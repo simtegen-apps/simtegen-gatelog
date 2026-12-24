@@ -100,6 +100,18 @@ HLAVNI_VETA_DELKA = (12, 60)
 NAZEV_OBCHODU_DELKA = 30
 POPIS_OBCHODU_DELKA = 80
 DLOUHY_POPIS_DELKA = 4000
+# One form of store title for every product (the owner, 21. 12. 2026):
+# "<Brand>: <description>" — the three live apps had a dash, nothing and a
+# colon, so the store looked like three firms. A colon and a space right
+# after the brand, never a dash; the brand stays the same in English.
+NAZEV_ODDELOVAC = ": "
+# En and em dash are never part of a brand, glued or spaced ("Gatelog —kniha:"
+# would otherwise pass as a brand); a hyphen is, inside a word ("Gate-Log"),
+# so only a spaced one is refused.
+_POMLCKY = ("–", "—", " - ")
+# English titles are Title Case; these short words stay lower case inside.
+_MALA_SLOVA_EN = {"a", "an", "the", "and", "or", "nor", "but", "for", "of", "to", "in", "on", "at",
+                  "by", "with", "from", "as", "per", "via", "vs"}
 # The language a listing is written in, as Google Play names it. English is
 # the store's default for a product that speaks it: the apps are for the
 # whole world, Czech is the translation (Czech users still see Czech).
@@ -1008,6 +1020,7 @@ def _chyby_obchodu(manifest: dict) -> list[str]:
     nazev = str(a.get("nazev") or "")
     if len(nazev) > NAZEV_OBCHODU_DELKA:
         chyby.append(f"aplikace.nazev má nejvýš {NAZEV_OBCHODU_DELKA} znaků (limit názvu v Google Play).")
+    chyby += chyby_tvaru_nazvu("aplikace.nazev", nazev)
     chyby += _chyby_en(a, len(snimky))
     if CO_JE_NOVEHO.exists():
         text = CO_JE_NOVEHO.read_text(encoding="utf-8").strip()
@@ -1038,6 +1051,11 @@ def _chyby_en(a: dict, pocet_snimku: int) -> list[str]:
                            ("dlouhy_popis", (1, DLOUHY_POPIS_DELKA)), ("hlavni_veta", HLAVNI_VETA_DELKA)):
         if not od <= len(str(en.get(pole) or "").strip()) <= do:
             chyby.append(f"aplikace.en.{pole} musí mít {od}–{do} znaků.")
+    # The brand is compared only when the Czech title has one — a Czech
+    # title without the form is its own finding, not a second one here.
+    znacka, oddelovac, _ = str(a.get("nazev") or "").partition(NAZEV_ODDELOVAC)
+    chyby += chyby_tvaru_nazvu("aplikace.en.nazev", str(en.get("nazev") or ""), anglicky=True,
+                               znacka=znacka.strip() if oddelovac else "")
     snimky = en.get("snimky")
     if not isinstance(snimky, list) or len(snimky) != pocet_snimku:
         chyby.append(f"aplikace.en.snimky musí mít {pocet_snimku} položek {{stitek, titulek}} — "
@@ -1051,6 +1069,43 @@ def _chyby_en(a: dict, pocet_snimku: int) -> list[str]:
             chyby.append(f"aplikace.en.snimky[{i}].titulek musí mít {TITULEK_DELKA[0]}–{TITULEK_DELKA[1]} znaků.")
         if not str(s.get("stitek") or "").strip() or len(str(s.get("stitek"))) > STITEK_DELKA:
             chyby.append(f"aplikace.en.snimky[{i}].stitek musí mít 1–{STITEK_DELKA} znaků.")
+    return chyby
+
+
+def chyby_tvaru_nazvu(misto: str, nazev: str, anglicky: bool = False, znacka: str = "") -> list[str]:
+    """The store title's form, "<Brand>: <description>". A finding, not a
+    hint: Google shows the title as it is and every change goes to its
+    review, so a wrong form must not reach a release. The Czech
+    description's case is not checked — proper names keep their capital
+    and no code can tell them; English Title Case can be checked, and is.
+    `znacka` (the Czech brand) makes the English title keep the brand."""
+    nazev = nazev.strip()
+    if not nazev:
+        return []
+    vzor = "„Pneusklad: Tyre Storage“" if anglicky else "„Pneusklad: uskladnění pneu“"
+    pred, oddelovac, popis = nazev.partition(NAZEV_ODDELOVAC)
+    # Each edge case looks like the form at a glance and shows in the store as
+    # a different one: "Pneusklad : x", "Pneusklad: : x", "Pneusklad–: x", a
+    # description that is only an invisible space. Letters on both sides and
+    # no format characters make "looks right" the same as "is right".
+    if (not oddelovac or nazev.count(":") != 1 or pred != pred.rstrip() or popis != popis.lstrip()
+            or not any(z.isalpha() for z in pred) or not any(z.isalpha() for z in popis)
+            or any(p in pred for p in _POMLCKY) or pred.startswith("-") or pred.endswith("-")
+            or any(unicodedata.category(z) in ("Cc", "Cf") for z in nazev)):
+        return [f"{misto} „{nazev}“ nemá tvar „Značka: popis“ — za značkou dvojtečka a mezera, "
+                f"žádná pomlčka (např. {vzor})."]
+    chyby = []
+    if znacka and pred.strip() != znacka:
+        chyby.append(f"{misto} začíná „{pred.strip()}“, ale česky „{znacka}“ — značka v názvu se nepřekládá.")
+    if anglicky:
+        # A word with a capital inside ("iPhone", "eBay") is a name written
+        # its own way, not a lower-case word — Title Case leaves it alone.
+        mala = [s for i, s in enumerate(popis.split())
+                if s[:1].isalpha() and s[:1].islower() and not any(z.isupper() for z in s[1:])
+                and (i == 0 or s.lower() not in _MALA_SLOVA_EN)]
+        if mala:
+            chyby.append(f"{misto}: popis za dvojtečkou piš anglicky s velkými písmeny (Title Case) — "
+                         f"malým začíná {', '.join(mala)} (např. {vzor}).")
     return chyby
 
 

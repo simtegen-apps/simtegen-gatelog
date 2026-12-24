@@ -480,27 +480,27 @@
   },
   "pravni_vydani": {
     "zasady": {
-      "verze": "2.9",
+      "verze": "2.10",
       "od": "2027-01-23",
-      "vydano": "2026-12-20",
+      "vydano": "2026-12-24",
       "drive": "2.1",
       "casti": [
         "namitka",
         "play",
         "uloziste"
-      ]
+      ],
+      "oznameno": "2.9"
     },
     "podminky": {
-      "verze": "2.9",
-      "od": "2026-12-20",
-      "vydano": "2026-12-22",
-      "drive": "2.6",
+      "verze": "2.10",
+      "od": "2027-03-01",
+      "vydano": "2026-12-24",
+      "drive": "2.9",
       "casti": [
-        "play"
-      ],
-      "oznamit_do": "2027-01-27",
-      "od_zverejneni": true,
-      "oznameno": "2.8"
+        "odstoupeni",
+        "play_uz_drive",
+        "prodejce_play"
+      ]
     },
     "dpa": {
       "verze": "2.8",
