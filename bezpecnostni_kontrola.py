@@ -40,6 +40,7 @@ Run alone:  python bezpecnostni_kontrola.py
 
 from __future__ import annotations
 
+import bisect
 import json
 import os
 import re
@@ -601,42 +602,236 @@ def _js_text(obsah: str) -> str:
 # the same SQL every time — code, not input.
 _VOLANI_S_LITERALY = re.compile(
     r"""^\w+\(\s*(?:(?:"[^"]*"|'[^']*'|\d+)\s*(?:,\s*(?:"[^"]*"|'[^']*'|\d+)\s*)*)?\)$""")
-_TOKEN = re.compile(r"\x00|[A-Za-z_$][\w$.]*(?:\([^()]*\))?|[^\s+()]")
+_TOKEN = re.compile(r"\x00|[A-Za-z_$][\w$.]*(?:\([^()]*\))?|[^\s()]")
 
 
-def _konstanty(root: Path) -> dict[str, str]:
-    """UPPER_CASE constants assigned pure SQL text anywhere outside web/ —
-    the shared SELECT fragments the first real product keeps in one place.
-    Resolved transitively; a constant that is not pure text stays out (and
-    a query using it is then refused as a variable)."""
-    surove: dict[str, str] = {}
-    for path in _soubory(root, root, (".js", ".mjs")):
-        if _rel(root, path).startswith("web/"):
-            continue
-        text = path.read_text(encoding="utf-8", errors="replace")
-        for m in re.finditer(r"(?:export\s+)?const\s+([A-Z][A-Z0-9_]*)\s*=\s*", text):
-            konec = text.find(";", m.end())
-            surove[m.group(1)] = text[m.end():konec if konec >= 0 else len(text)]
-    hotove: dict[str, str] = {}
-    for _ in range(5):
-        for jmeno, vyraz in surove.items():
-            if jmeno not in hotove:
-                sql, problem = _sql_z_argumentu(vyraz, hotove, False)
-                if problem is None:
-                    hotove[jmeno] = sql
-    return hotove
+# A name's declaration ends right before it; a list of them starts with one
+# of the three words. A "*" is a generator's (function* X), or multiplies.
+_PRED_JMENEM = re.compile(r"(?<![\w$.])(?:const|let|var|class|function)$|\*$")
+_PRED_CONST = re.compile(r"(?<![\w$.])const$")
+_SLOVO_DEKLARACE = re.compile(r"(?<![\w$.])(?:const|let|var)(?![\w$])")
+_ZA_PARAMETRY = re.compile(r"\s*(?:=>|\{)")
+_ZA_ROVNA_SE = re.compile(r"\s*=(?!=)")
+_HODNOTA = re.compile(r"\s*=(?![=>])\s*")
+_VYVOZ = re.compile(r"(?<![\w$.])export\s*\{([^{}]*)\}(?:\s*from\s*([\"']))?")
+_VYVOZ_CONST = re.compile(r"(?<![\w$.])export\s+const\s+([\w$]+)")
+_VYVOZ_VSEHO = re.compile(r"(?<![\w$.])export\s*\*\s*from\s*([\"'])")
+# An exported name spelled as a string: the mask blanks what it says.
+_VYVOZ_TEXTEM = re.compile(r"(?<![\w$.])export\s*\{[^{}]*[\"']|(?<![\w$.])as\s*[\"']")
+_POLOZKA = re.compile(r"([A-Za-z_$][\w$]*)(?:\s+as\s+([A-Za-z_$][\w$]*))?")
+# How far a constant is followed and how long a statement is read: far above
+# what a product writes, low enough that a few lines doubling a constant over
+# and over end as a finding, not as a check that runs for minutes.
+_MAX_HLOUBKA = 50
+_MAX_SQL = 20_000
 
 
-def _sql_z_argumentu(arg: str, konstanty: dict[str, str],
-                     identifikatory: bool) -> tuple[str, str | None]:
-    """(SQL text, problem or None). Literals, known constants and helpers
-    called with literals make SQL; any other variable or ${...} is a value
-    that belongs in .bind()."""
+def _polozky(vycet: str) -> list[tuple[str, str]]:
+    """`a, b as c` of an import or export list -> [(a, a), (b, c)]. An item
+    of another shape (a name in quotes) keeps its last word, from nothing."""
+    ven = []
+    for polozka in filter(None, (p.strip() for p in vycet.split(","))):
+        m = _POLOZKA.fullmatch(polozka)
+        ven.append((m.group(1), m.group(2) or m.group(1)) if m else ("", polozka.split()[-1]))
+    return ven
+
+
+class _Jmena:
+    """What one file does with names, read once: where each word stands,
+    which bracket holds it, what is imported and exported."""
+
+    def __init__(self, text: str) -> None:
+        self.text = text
+        self.maska = maska = _maska(text)
+        # Outside strings a backslash only spells a letter of a name (\u0053):
+        # such a file may bind or export a name the words below do not show.
+        self.citelny = "\\" not in maska
+        self.slova: dict[str, list[int]] = {}
+        for m in re.finditer(r"[\w$]+", maska):
+            self.slova.setdefault(m.group(0), []).append(m.start())
+        self._zavorky: list[int] = []  # every bracket…
+        self._uvnitr: list[int | None] = []  # …and the innermost one open after it
+        self._konce: dict[int, int] = {}
+        otevrene: list[int] = []
+        for m in re.finditer(r"[()\[\]{}]", maska):
+            if m.group(0) in "([{":
+                otevrene.append(m.start())
+            elif otevrene:
+                self._konce[otevrene.pop()] = m.end()
+            self._zavorky.append(m.start())
+            self._uvnitr.append(otevrene[-1] if otevrene else None)
+        self._seznamy: dict[int | None, int] = {}  # bracket -> the first const/let/var right in it
+        for m in _SLOVO_DEKLARACE.finditer(maska):
+            self._seznamy.setdefault(self.obal(m.start()), m.start())
+        self.importy: dict[str, list[tuple[int, str]]] = {}
+        for m in _KLAUZULE_IMPORTU.finditer(maska):
+            if m.group(1) == "import":
+                mimo = re.sub(r"\{[^{}]*\}", " ", m.group(2))  # a default or a namespace: bound, never SQL text
+                for puvodni, zde in ([("", s) for s in re.findall(r"[\w$]+", mimo) if s != "as"]
+                                     + _polozky("".join(re.findall(r"\{([^{}]*)\}", m.group(2))))):
+                    self.importy.setdefault(zde, []).append((m.end() - 1, puvodni))
+        self.vyvozy: dict[str, list[tuple[int | None, str, int]]] = {}
+        for m in _VYVOZ_CONST.finditer(maska):
+            self.vyvozy.setdefault(m.group(1), []).append((None, m.group(1), m.start()))
+        for m in _VYVOZ.finditer(maska):
+            for puvodni, ven in _polozky(m.group(1)):
+                self.vyvozy.setdefault(ven, []).append((m.end() - 1 if m.group(2) else None, puvodni, m.start()))
+        self.hvezdy = [(m.end() - 1, m.start()) for m in _VYVOZ_VSEHO.finditer(maska)]
+        self.vyvozy_citelne = self.citelny and not _VYVOZ_TEXTEM.search(maska)
+
+    def obal(self, pozice: int) -> int | None:
+        """Index of the innermost bracket open at `pozice`, or None."""
+        i = bisect.bisect_left(self._zavorky, pozice)
+        return self._uvnitr[i - 1] if i else None
+
+    def konec(self, zavorka: int) -> int:
+        return self._konce.get(zavorka, len(self.maska))
+
+    def pred(self, pozice: int) -> str:
+        """The end of the code before `pozice`, spaces dropped."""
+        return self.maska[:pozice].rstrip()[-20:]
+
+    def je_vazba(self, od: int, do: int) -> bool:
+        """Whether the name at [od:do] is given a value there — a
+        declaration, a parameter, a destructuring, an assignment — and not
+        just read. In doubt yes: one binding too many only refuses the
+        query (so does a name alone in the head of an `if (…) {`, which a
+        method called `if` looks just like)."""
+        pred = self.pred(od)
+        if (pred.endswith(".") and not pred.endswith("...")) or _ZA_DVOJTECKA.match(self.maska, do):
+            return False  # obj.X, { X: … }
+        if _PRED_JMENEM.search(pred) or _ZA_ROVNA_SE.match(self.maska, do):
+            return True  # const X, function X, X = …, X => …
+        if pred.endswith("="):
+            return False
+        otevri = self.obal(od)
+        if pred.endswith(",") and self._seznamy.get(otevri, od) < od:
+            return True  # let a, X
+        while otevri is not None:
+            pred, konec = self.pred(otevri), self.konec(otevri)
+            if self.maska[otevri] == "(":
+                return bool(_ZA_PARAMETRY.match(self.maska, konec))
+            if _PRED_JMENEM.search(pred):
+                return True  # const { X } = …, for (const [X] of …)
+            if not pred.endswith(("(", "[", ",", ":", "...")):
+                return False  # a block, an array, ${X}: no pattern reaches past it
+            if _PRIRAZENI_VZORU.match(self.maska, konec):
+                return True  # const a = 1, { X } = …
+            otevri = self.obal(otevri)
+        return False
+
+
+class _Konstanty:
+    """Constants of pure SQL text, looked up the way JavaScript does: the
+    file's own declaration, else its import followed to the file it names
+    (`a as b` and re-exports too). By name alone, over the whole repository,
+    a query was judged by whichever file declared that name last — not by
+    the text it sends. A name the file binds more than once (two functions,
+    a parameter), one declared in another block, a cycle or an import that
+    does not say one file is no known constant, and a query using it is
+    refused as a variable."""
+
+    def __init__(self, root: Path) -> None:
+        self._root = root
+        self._soubory: dict[str, _Jmena] = {}
+        self._deklarace: dict[tuple[str, str], tuple | None] = {}
+        self._hodnoty: dict[tuple[str, str], str | None] = {}
+        self._vyvezene: dict[tuple[str, str], str | None] = {}
+
+    def v(self, rel: str, pozice: int, _hloubka: int = 0):
+        """name -> its SQL text or None, for code at `pozice` of file `rel`."""
+        return lambda jmeno: self._hodnota(rel, jmeno, pozice, _hloubka + 1)
+
+    def _soubor(self, rel: str) -> _Jmena:
+        if rel not in self._soubory:
+            self._soubory[rel] = _Jmena((self._root / rel).read_text(encoding="utf-8", errors="replace"))
+        return self._soubory[rel]
+
+    def _najdi(self, rel: str, jmeno: str) -> tuple | None:
+        """The one binding of `jmeno` in the file: ("import", quote of the
+        module's name, name there) or ("const", start of the name, start of
+        its value, the bracket it holds in — a block, or the head of a for
+        — or None for the whole file)."""
+        s = self._soubor(rel)
+        importy = s.importy.get(jmeno, [])
+        vazby = [od for od in s.slova.get(jmeno, []) if s.je_vazba(od, od + len(jmeno))]
+        if not s.citelny or len(importy) + len(vazby) != 1:
+            return None
+        if importy:
+            return ("import", *importy[0])
+        hodnota = _HODNOTA.match(s.maska, vazby[0] + len(jmeno))
+        if not hodnota or not _PRED_CONST.search(s.pred(vazby[0])):
+            return None
+        return "const", vazby[0], hodnota.end(), s.obal(vazby[0])
+
+    def _hodnota(self, rel: str, jmeno: str, pozice: int, hloubka: int) -> str | None:
+        klic = (rel, jmeno)
+        if klic not in self._deklarace:
+            self._deklarace[klic] = self._najdi(rel, jmeno)
+        nalez = self._deklarace[klic]
+        if nalez is None or hloubka > _MAX_HLOUBKA:
+            return None
+        s = self._soubor(rel)
+        if nalez[0] == "const" and nalez[3] is not None and not nalez[3] < pozice < s.konec(nalez[3]):
+            return None
+        if klic not in self._hodnoty:
+            self._hodnoty[klic] = None  # what a cycle finds on its way back
+            if nalez[0] == "import":
+                self._hodnoty[klic] = self._z_modulu(rel, nalez[1], nalez[2], hloubka + 1)
+            else:
+                konec = s.maska.find(";", nalez[2])
+                sql, problem = _sql_z_argumentu(s.text[nalez[2]:konec if konec >= 0 else len(s.text)],
+                                                self.v(rel, nalez[1], hloubka), False)
+                self._hodnoty[klic] = sql if problem is None else None
+        return self._hodnoty[klic]
+
+    def _z_modulu(self, rel: str, uvozovka: int, jmeno: str, hloubka: int) -> str | None:
+        """What the module named in the string at `uvozovka` exports as `jmeno`."""
+        s = self._soubor(rel)
+        spec = _retezec(s.text, s.maska, uvozovka)[0]
+        cil = _soubor_importu(self._root, rel, spec) if spec and not re.search(r"[\\%?#]", spec) else None
+        # Only a file named in full: what the bundler would guess is no proof.
+        if (cil is None or cil.name != spec.rsplit("/", 1)[-1] or cil.suffix not in (".js", ".mjs")
+                or hloubka > _MAX_HLOUBKA):
+            return None
+        rel = _rel(self._root, cil)
+        klic = (rel, jmeno)
+        if klic not in self._vyvezene:
+            self._vyvezene[klic] = None
+            s = self._soubor(rel)
+            vyvozy = s.vyvozy.get(jmeno, [])
+            if jmeno not in s.slova:
+                vyvozy = [(odkud, jmeno, pozice) for odkud, pozice in s.hvezdy]
+            if s.vyvozy_citelne and len(vyvozy) == 1:
+                odkud, puvodni, pozice = vyvozy[0]
+                self._vyvezene[klic] = (self._hodnota(rel, puvodni, pozice, hloubka + 1) if odkud is None
+                                        else self._z_modulu(rel, odkud, puvodni, hloubka + 1))
+        return self._vyvezene[klic]
+
+
+_KONSTANTA_JAK = (" Konstanta s SQL musí mít v tomhle souboru jedinou deklaraci (const, zapsaný text a středník), "
+                  "nebo být importovaná jménem ze souboru, který ji tak vyváží.")
+_DLOUHE_SQL = f"dotaz je složený do víc než {_MAX_SQL} znaků — tak dlouhý kontrola nečte, rozděl ho."
+
+
+def _sql_z_argumentu(arg: str, konstanta, identifikatory: bool) -> tuple[str, str | None]:
+    """(SQL text, problem or None). Literals, known constants (`konstanta`:
+    name -> text or None, _Konstanty.v) and helpers called with literals make
+    SQL; any other variable or ${...} is a value that belongs in .bind()."""
     casti: list[str] = []
     zbytek = _LITERAL.sub(lambda m: casti.append(m.group(0)) or "\x00", arg)
     literaly = iter(casti)
     sql = ""
+    ceka_text = True
     for token in _TOKEN.findall(zbytek):
+        # Text, "+", text…: two texts with no "+" between them are two
+        # statements to JavaScript, and a "+" before one alone makes it a number.
+        if ceka_text == (token == "+"):
+            return sql, ("text dotazu se skládá jen přes „+“ mezi dvěma texty — tady přebývá, nebo chybí "
+                         "(třeba středník na konci předchozího řádku).")
+        ceka_text = not ceka_text
+        if token == "+":
+            continue
         if token == "\x00":
             cast = next(literaly)
             obsah = cast[1:-1]
@@ -649,8 +844,9 @@ def _sql_z_argumentu(arg: str, konstanty: dict[str, str],
 
                 def nahrad(m, spatne=spatne, vlozene=vlozene):
                     vyraz = m.group(2).strip()
-                    if _KONSTANTA.match(vyraz) and vyraz in konstanty:
-                        vlozene.append(konstanty[vyraz])
+                    znama = konstanta(vyraz) if _KONSTANTA.match(vyraz) else None
+                    if znama is not None:
+                        vlozene.append(znama)
                     elif _VOLANI_S_LITERALY.match(vyraz):
                         vlozene.append("_funkce_")
                     elif identifikatory and m.group(1) == '"' and m.group(3) == '"':
@@ -661,16 +857,20 @@ def _sql_z_argumentu(arg: str, konstanty: dict[str, str],
                     return m.group(1) + f"\x01{len(vlozene) - 1}\x01" + m.group(3)
 
                 obsah = re.sub(r"(\"?)\$\{([^}]*)\}(\"?)", nahrad, obsah)
+                if len(obsah) + sum(map(len, vlozene)) > _MAX_SQL:
+                    return sql, _DLOUHE_SQL
                 obsah = re.sub(r"\x01(\d+)\x01", lambda m, v=vlozene: v[int(m.group(1))],
                                _js_text(obsah))
                 if spatne:
                     return sql, (f"${{…}} uvnitř SQL ({', '.join(spatne)[:80]}) — hodnoty patří "
-                                 "do .bind(), jinak je to SQL injection.")
+                                 "do .bind(), jinak je to SQL injection."
+                                 + (_KONSTANTA_JAK if any(_KONSTANTA.match(s.strip('"')[2:-1].strip())
+                                                          for s in spatne) else ""))
             else:
                 obsah = _js_text(obsah)
             sql += obsah
-        elif _KONSTANTA.match(token) and token in konstanty:
-            sql += konstanty[token]
+        elif _KONSTANTA.match(token) and (znama := konstanta(token)) is not None:
+            sql += znama
         elif re.match(r"^\w+\((?:\s*+(?:\x00|\d++)\s*+,?+)*+\)$", token):  # possessive: no ReDoS (3.11+)
             # Helper with literal arguments; its literals were masked above.
             for _ in range(token.count("\x00")):
@@ -678,7 +878,9 @@ def _sql_z_argumentu(arg: str, konstanty: dict[str, str],
             sql += "_funkce_"
         else:
             return sql, (f"SQL není jen zapsaný text ({token[:40]}) — hodnoty patří do .bind(), "
-                         "ne do dotazu.")
+                         "ne do dotazu." + (_KONSTANTA_JAK if _KONSTANTA.match(token) else ""))
+        if len(sql) > _MAX_SQL:
+            return sql, _DLOUHE_SQL
     return sql, None
 
 
@@ -1066,7 +1268,7 @@ def _zkontroluj_sql(root: Path) -> tuple[list[str], list[str]]:
     vyjimky: list[str] = []
     s_uzivatelem = _tabulky_s_uzivatelem(root)
     objednavky = _objednavky_predplatneho(root)
-    konstanty = _konstanty(root)
+    konstanty = _Konstanty(root)
     for path in _soubory(root, root, (".js", ".mjs")):
         rel = _rel(root, path)
         if rel.startswith("web/") or rel in HRANICE_SABLONY:
@@ -1090,7 +1292,7 @@ def _zkontroluj_sql(root: Path) -> tuple[list[str], list[str]]:
             arg, _ = _argument(text, m.end())
             radek = _radek(text, m.start())
             kde = f"{rel}:{radek}"
-            sql, problem = _sql_z_argumentu(arg, konstanty, rel in IDENTIFIKATORY_SMI)
+            sql, problem = _sql_z_argumentu(arg, konstanty.v(rel, m.start()), rel in IDENTIFIKATORY_SMI)
             if problem:
                 chyby.append(f"{kde}: {problem}")
                 continue

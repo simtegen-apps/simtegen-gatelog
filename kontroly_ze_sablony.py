@@ -230,7 +230,7 @@ def interpolace_mimo_cteni(koren: Path, rels: set[str] | None = None) -> list[st
     bk = bezpecnostni_kontrola
     rels = (set(bk.IDENTIFIKATORY_SMI) & _VLASTNI_PRODUKTU) if rels is None else rels
     koren = Path(koren)
-    konstanty = None
+    konstanty = bk._Konstanty(koren)
     chyby: list[str] = []
     for rel in sorted(rels):
         cesta = koren / rel
@@ -242,9 +242,7 @@ def interpolace_mimo_cteni(koren: Path, rels: set[str] | None = None) -> list[st
             arg, _ = bk._argument(text, m.end())
             if '"${' not in arg:
                 continue
-            if konstanty is None:
-                konstanty = bk._konstanty(koren)
-            sql, problem = bk._sql_z_argumentu(arg, konstanty, True)
+            sql, problem = bk._sql_z_argumentu(arg, konstanty.v(rel, m.start()), True)
             if problem:
                 continue  # bezpecnostni_kontrola reports it itself
             prvni = re.match(r"\s*([A-Za-z]+)", sql)
