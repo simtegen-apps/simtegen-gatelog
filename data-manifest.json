@@ -492,7 +492,7 @@
       "oznameno": "2.9"
     },
     "podminky": {
-      "verze": "2.10",
+      "verze": "2.11",
       "od": "2027-03-01",
       "vydano": "2026-12-24",
       "drive": "2.9",
@@ -500,7 +500,8 @@
         "odstoupeni",
         "play_uz_drive",
         "prodejce_play"
-      ]
+      ],
+      "oznameno": "2.10"
     },
     "dpa": {
       "verze": "2.8",

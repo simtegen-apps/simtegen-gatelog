@@ -331,7 +331,18 @@ VERZE_DOKUMENTU = {
                           "případnou DPH a vystaví doklad. Za službu, vady i odstoupení (vrátíme celou částku) odpovídáme my. Účtů na fakturu se to netýká.",
                     "en": "From 1 March 2027 (bought earlier: from its first renewal) your contract for a Google "
                           "Play subscription is with us, not Google, which only handles payment, any VAT and "
-                          "the receipt. We answer for service, defects and withdrawal (full refund). Invoiced accounts: no change."},))),
+                          "the receipt. We answer for service, defects and withdrawal (full refund). Invoiced accounts: no change."},)),
+                 # Čl. 5 said "only we, not Google" from 1. 3. 2027 for every
+                 # subscription, while čl. 3 and the notice of 2.10 give one
+                 # bought by 28. 2. 2027 its first renewal: the two articles
+                 # now say the same day. Editorial on the lawyer's word
+                 # (24. 12. 2026): a wording that is not in force yet, no
+                 # right changes. It joins the waiting notice of 2.10
+                 # (_OZNAMENO): its day, its previous wording, no new e-mail.
+                 ("2.11", "24. 12. 2026", "redakcni", "a8ef02f756cff82949327eda4d5628df061d931f84d356019047a802b08adc6c",
+                  "jen u produktu s modulem Play: čl. 5 u předplatného koupeného do 28. 2. 2027 uvádí stejný den "
+                  "jako čl. 3 a oznámení verze 2.10 — první obnovení po tomto dni; sladění znění, které ještě "
+                  "neplatí (advokát 24. 12. 2026), povinnosti ani práva se nemění")),
     "dpa": (("2.2", "9. 12. 2026", "vecna", "ca35f108c92aa952b0deff53ee399363852da19beec4bd78bacb55631e590a74",
              ({"cast": "ai",
                "cs": "Smlouva nově stanoví, že pomocník AI zpracuje jen text vložený uživatelem a jen k návrhu, "
@@ -3810,12 +3821,14 @@ def _play_predplatne(manifest: dict) -> str:
 def _play_vady(manifest: dict) -> str:
     """Who answers for defects of the service bought in Google Play (čl. 5).
     We, before 1. 3. 2027 too; "only we" from that day, when Google stops
-    being the seller."""
+    being the seller — of a subscription bought before it, from its first
+    renewal, as čl. 3 says (_play_predplatne; the lawyer, 24. 12. 2026)."""
     if not _play(manifest):
         return ""
     return """
   <p><strong>Služba koupená přes Google Play.</strong> Za funkčnost služby, její aktualizace a vyřízení vad
-  a reklamací odpovídá i u předplatného koupeného přes Google Play poskytovatel, od 1. března 2027 výhradně
+  a reklamací odpovídá i u předplatného koupeného přes Google Play poskytovatel, od 1. března 2027
+  (u předplatného koupeného do 28. února 2027 od jeho prvního obnovení po tomto dni) výhradně
   on, nikoli Google. Takovou vadu zákazník oznámí přímo poskytovateli.</p>"""
 
 
@@ -5311,7 +5324,8 @@ def _play_vady_en(manifest: dict) -> str:
     return """
   <p><strong>The service bought through Google Play.</strong> The provider is responsible for the service
   working, for its updates and for handling defects and complaints also where the subscription was bought
-  through Google Play; from 1 March 2027 only the provider, not Google. The customer reports such a defect
+  through Google Play; from 1 March 2027 (for a subscription bought by 28 February 2027, from its first
+  renewal after that date) only the provider, not Google. The customer reports such a defect
   directly to the provider.</p>"""
 
 
