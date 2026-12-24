@@ -35,7 +35,22 @@ import os
 import sys
 import time
 
-PLATNOST_S = 3 * 3600
+# How long a signature counts: from the mini PC's signing, which comes right
+# before the dispatch, to this check. A signed order could be run again with
+# the bot token as long as it counts (audit 12. 12. 2026, C-11), so the
+# window is the run's own start, not three hours: these runs start within
+# seconds, behind at most one run of the same concurrency group (Vydani
+# takes ~6 min). What a replay does was weighed per workflow: Faktura and
+# Platba stop on the order's state, Domena and Play odpoved set the same
+# thing again, Vydani's upload and promotion are gated by Play and by
+# brana_produkce, Predplatne is never signed (owner only) — only a reminder
+# mail (Upominka faktury) would go twice; no nonce store for that.
+PLATNOST_S = 30 * 60
+# A later job of a run that the first job already checked (Vydani's vydej,
+# produkce) asks for a longer window in its workflow step — that job starts
+# only after the earlier ones, minutes to tens of minutes later. Bounded
+# here, so the workflow cannot ask for more than the old three hours.
+PLATNOST_MAX_S = 3 * 3600
 DIGEST_INFO = bytes.fromhex("3031300d060960864801650304020105000420")
 # Until this moment (2026-12-10 00:00 UTC) a signature without the repository
 # line still passes outside production, with a warning: the template and the
@@ -102,10 +117,22 @@ def zprava(workflow: str, vstupy: dict, cas: int, repo: str | None) -> bytes:
     return "\n".join(radky).encode("utf-8")
 
 
+def platnost(text: str | None = None) -> int:
+    """The window in seconds: PLATNOST_S, or the workflow step's PLATNOST_MIN
+    (a later job of the same run), never above PLATNOST_MAX_S."""
+    text = os.environ.get("PLATNOST_MIN", "") if text is None else text
+    try:
+        minuty = int(text)
+    except ValueError:
+        return PLATNOST_S
+    return max(60, min(minuty * 60, PLATNOST_MAX_S))
+
+
 def over(klic_json: str, workflow: str, vstupy: dict, podpis: str, ted: int, *, repo: str = "",
-         prechod: bool = False) -> str | None:
+         prechod: bool = False, okno: int = PLATNOST_S) -> str | None:
     """None když podpis sedí, jinak důvod odmítnutí. prechod=True přijme
-    i starší podpis bez repozitáře (jen do PRECHOD_DO)."""
+    i starší podpis bez repozitáře (jen do PRECHOD_DO). okno = platnost
+    podpisu v sekundách."""
     try:
         cas_text, _, sig_b64 = podpis.partition(".")
         cas = int(cas_text)
@@ -114,8 +141,8 @@ def over(klic_json: str, workflow: str, vstupy: dict, podpis: str, ted: int, *, 
         n, e = int(klic["n"], 16), int(klic["e"])
     except (ValueError, KeyError, TypeError):
         return "podpis nebo klíč nemá správný tvar"
-    if abs(ted - cas) > PLATNOST_S:
-        return "podpis je starší než 3 hodiny"
+    if abs(ted - cas) > okno:
+        return f"podpis je starší než {okno // 60} minut (pokyn se nedá spustit znovu později)"
     if any("\n" in str(v) or "\r" in str(v) for v in vstupy.values()):
         # The signed text is one input per line: a value with a line break
         # could make one signature cover an input that was never signed.
@@ -159,9 +186,10 @@ def main() -> int:
         print(f"::error::Běh spustil {akter or 'neznámý'} bez podpisu SimteGenu a není ve SIMTEGEN_SPRAVCI — odmítnuto.")
         return 1
     repo, workflow, ted = env.get("GITHUB_REPOSITORY", ""), env.get("WORKFLOW", ""), int(time.time())
-    duvod = over(klic, workflow, vstupy, podpis, ted, repo=repo)
+    okno = platnost()
+    duvod = over(klic, workflow, vstupy, podpis, ted, repo=repo, okno=okno)
     if duvod and env.get("PRISNE") != "1" \
-            and over(klic, workflow, vstupy, podpis, ted, repo=repo, prechod=True) is None:
+            and over(klic, workflow, vstupy, podpis, ted, repo=repo, prechod=True, okno=okno) is None:
         # The production job (PRISNE) never takes the older form.
         print("::warning::Podpis SimteGenu je ve starším tvaru bez repozitáře — platí jen do 10. 12. 2026. "
               "Aktualizuj SimteGen na mini PC.")

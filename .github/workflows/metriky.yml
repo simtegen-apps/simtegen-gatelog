@@ -73,9 +73,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
+          package-manager-cache: false
 
       # One exact wrangler from the committed lockfile (integrity hashes), no
       # install scripts, nothing looked up in the registry at run time. The
@@ -96,6 +97,20 @@ jobs:
           [ "$(jq -r .version "$w/node_modules/wrangler/package.json")" = "${WRANGLER##*@}" ] || {
             echo "Zamceny wrangler neni verze z WRANGLER."; exit 1; }
           echo "$w/node_modules/.bin" >> "$GITHUB_PATH"
+
+      # A product moved into the EU jurisdiction has its data in <repo>-db-eu;
+      # this makes the name <repo>-db mean that one for every later step.
+      - name: Databaze v EU
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DB_EU_PRODUKTY: ${{ vars.SIMTEGEN_DB_EU_PRODUKTY }}
+        run: |
+          set -euo pipefail
+          sha256sum --check --strict <<'OTISKY'
+          ba36ba9097b4bdc329c5b8b5aa5c80b43295edf83da6bf27f75841da5b0ba79c  .github/nastroje/databaze_eu.py
+          OTISKY
+          python3 -I .github/nastroje/databaze_eu.py
 
       - name: Spocitej metriky
         env:
@@ -141,8 +156,14 @@ jobs:
           else
             # Every product born from the template has a D1 database named
             # <repo>-db (deploy.yml creates it). The preview databases end
-            # with -db-nahled and are skipped. No list to maintain.
-            seznam=$(wrangler d1 list --json               | jq -r '[.[] | .name | select(endswith("-db")) | sub("-db$"; "")] | join(",")')
+            # with -db-nahled and are skipped; one moved into the EU is
+            # <repo>-db-eu, with or without the old one beside it. No list to maintain — except
+            # the firm's own databases that end the same way: the AI
+            # gateway's (simtegen-ai-brana-db) is no product, has no
+            # uzivatele table, and its first query once ended the whole run
+            # for every product after it (audit C-04).
+            seznam=$(wrangler d1 list --json \
+              | jq -r '[.[] | .name | select(test("-db(-eu)?$")) | sub("-db(-eu)?$"; "") | select(. != "simtegen-ai-brana")] | unique | join(",")')
           fi
           if [ -z "$seznam" ]; then
             echo "Zadny produkt: na Cloudflare neni zadna databaze <repo>-db."
@@ -156,18 +177,15 @@ jobs:
           DEN=$(date -u +%F)
           T30=$(( $(date -u +%s) - 30*86400 ))
           T7=$(( $(date -u +%s) - 7*86400 ))
-          IFS=',' read -ra repa <<< "$seznam"
-          for repo in "${repa[@]}"; do
-            repo=$(printf '%s' "$repo" | tr -d '[:space:]')
-            [ -n "$repo" ] || continue
-            # A repo name goes into file paths and the database name: plain
-            # names only.
-            if ! [[ "$repo" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
-              echo "Preskakuji produkt s neplatnym nazvem."
-              continue
-            fi
+          export DEN T30 T7
+          export -f q
+          # One product per child bash (zpracuj below, run with -euo
+          # pipefail): a failing query ends THAT product, not the run. In
+          # this shell `set -e` would be off inside a function called from
+          # `if`, so the isolation has to be a separate process.
+          zpracuj() {
+            repo="$1"
             DB="$repo-db"
-            echo "== $repo"
             ucty=$(q "$DB" "SELECT COUNT(*) FROM uzivatele WHERE email NOT LIKE '%@ukazka.invalid'")
             ucty_nove=$(q "$DB" "SELECT COUNT(*) FROM uzivatele WHERE vytvoreno > $T30 AND email NOT LIKE '%@ukazka.invalid'")
             # Active = a session created in the window, OR one still alive: the
@@ -285,7 +303,7 @@ jobs:
             # "objednavky_predplatneho". By name, the first was dropped and the
             # second counted as use.
             tabulky=$(wrangler d1 execute "$DB" --remote --json --command \
-              "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf%' AND name NOT IN ('d1_migrations','uzivatele','prihlasovaci_odkazy','relace','predplatne','platby','hlaseni','navstevy','zdroje_navstev','zkusebni_doba','upominky','ukazkova_data','chyby_stranek','play_nakupy','odchody')" \
+              "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf%' AND name NOT IN ('d1_migrations','uzivatele','prihlasovaci_odkazy','relace','predplatne','platby','hlaseni','navstevy','zdroje_navstev','zkusebni_doba','upominky','ukazkova_data','chyby_stranek','play_nakupy','odchody','odstoupeni')" \
               | jq -r '.[0].results[].name')
             pouziti='{}'
             zaznam_or=""
@@ -371,7 +389,36 @@ jobs:
                 cesta: $cesta, chyby_stranek: $chyby}' > "vystup/$repo.cisla"
             node sifruj.mjs < "vystup/$repo.cisla" > "vystup/$repo.json"
             rm -f "vystup/$repo.cisla"
+          }
+          export -f zpracuj
+          IFS=',' read -ra repa <<< "$seznam"
+          hotovo=0
+          selhalo=0
+          for repo in "${repa[@]}"; do
+            repo=$(printf '%s' "$repo" | tr -d '[:space:]')
+            [ -n "$repo" ] || continue
+            # A repo name goes into file paths and the database name: plain
+            # names only.
+            if ! [[ "$repo" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+              echo "Preskakuji produkt s neplatnym nazvem."
+              continue
+            fi
+            echo "== $repo"
+            if bash -e -u -o pipefail -c 'zpracuj "$1"' zpracuj "$repo"; then
+              hotovo=$((hotovo + 1))
+            else
+              selhalo=$((selhalo + 1))
+              rm -f "vystup/$repo.cisla" "vystup/$repo.json"
+              # A warning on the run, numbers never: SimteGen sees the
+              # product's metrics go stale (metriky_stare) and says so.
+              echo "::warning::Metriky produktu $repo se nespocitaly - ostatni produkty pokracuji."
+            fi
           done
+          echo "Spocitano $hotovo produktu, selhalo $selhalo."
+          if [ "$hotovo" -eq 0 ]; then
+            echo "Nespocital se zadny produkt."
+            exit 1
+          fi
 
       - name: Uloz do vetve metriky
         env:

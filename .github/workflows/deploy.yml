@@ -56,9 +56,10 @@ jobs:
       # workflow file, which only a person can change. The list below is
       # that list (py ops/otisky_vydani.py rewrites it); in a product's copy
       # it is never read.
-      # OTISK-KONTROLY 255c758bb6ffa0304ec5993646c69096025a5cb3ab2667aa6d4c8dcf60bb5b21  kontroly_ze_sablony.py
-      # OTISK-KONTROLY a5f8e89084e71a8587b6050f177270de9a8f9e6d67b74f18a6dd3d6407344ea1  bezpecnostni_kontrola.py
-      # OTISK-KONTROLY 688d0a068a13395aa748d735e2ee03075c1f215593703ef9ed7e18ae4e275585  kontrola_migraci.py
+      # OTISK-KONTROLY e1d3956c717af3710ce28a84c9042c199406e575ce364902b122c7ac532cde67  kontroly_ze_sablony.py
+      # OTISK-KONTROLY ab8df1039c8e26ae3c6ff865994cc940176052845539a02c6820811ab789b6c2  bezpecnostni_kontrola.py
+      # OTISK-KONTROLY 855d2c8a9bf3775997cb5be3a1e8ef0ff185a40b4e1ff613f5a3bb561d5921f2  otisky_sablony.json
+      # OTISK-KONTROLY cbf45514abe11894b5fbd986eecdee71b271ef580a47ff5251803746e8f318a2  kontrola_migraci.py
       - name: Kontroly ze sablony
         working-directory: ${{ runner.temp }}
         env:
@@ -70,7 +71,7 @@ jobs:
           git clone -q --depth 1 --branch main "https://github.com/$SABLONA.git" kontroly-sablony
           cd kontroly-sablony
           grep -E '^ *# OTISK-KONTROLY [0-9a-f]{64}  [A-Za-z0-9_.]+$' .github/workflows/deploy.yml | sed -E 's/^ *# OTISK-KONTROLY //' > "$RUNNER_TEMP/otisky-kontrol" || true
-          for f in kontroly_ze_sablony.py bezpecnostni_kontrola.py kontrola_migraci.py; do
+          for f in kontroly_ze_sablony.py bezpecnostni_kontrola.py kontrola_migraci.py otisky_sablony.json; do
             grep -q "  $f\$" "$RUNNER_TEMP/otisky-kontrol" || { echo "::error::Sablona nema otisk $f."; exit 1; }
           done
           sha256sum --check --strict "$RUNNER_TEMP/otisky-kontrol"
@@ -78,10 +79,13 @@ jobs:
 
       # SIMTEGEN_PODPIS is a public key (an organisation variable, not a
       # secret): the owner's signed approval of a destructive migration is
-      # verified against it (kontrola_migraci.py).
+      # verified against it (kontrola_migraci.py). SIMTEGEN_MAIN_POVINNY:
+      # the legal stamp is compared with main, and here a main out of reach
+      # fails the check instead of skipping it.
       - name: Kontrola manifestu proti kodu
         env:
           SIMTEGEN_PODPIS: ${{ vars.SIMTEGEN_PODPIS }}
+          SIMTEGEN_MAIN_POVINNY: "ano"
         run: python3 kontrola_manifestu.py
 
   # The job name is the ruleset's required status check (github.py
@@ -145,9 +149,10 @@ jobs:
             -o -name wrangler.json -o -name wrangler.jsonc -o -name .nvmrc -o -name .node-version \) \
             -exec rm -f {} +
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
+          package-manager-cache: false
 
       # Outside the checkout and without install scripts, one exact version
       # from the lockfile (integrity hashes). The lockfile is data from the
@@ -193,8 +198,24 @@ jobs:
           exit 1
 
       # D1 databases are born on first deploy and found on every later one.
-      # Location hint weur pins the primary instance to Western Europe — the
-      # policy's "data v EU" claim depends on this flag, do not remove it.
+      # A new one is created in the EU jurisdiction: the policy's "data v EU"
+      # claim depends on it. A location hint (--location weur, used before
+      # 21. 12. 2026) is only a preference Cloudflare does not guarantee; a
+      # jurisdiction is, and it can be set only at creation, never later.
+      # The pinned wrangler 3.114 has no --jurisdiction for d1 create, so the
+      # create call goes to the REST API directly (the same endpoint wrangler
+      # uses). Every other call (list, migrations, the binding) addresses the
+      # database by uuid on the same endpoints whatever its jurisdiction.
+      # An existing database outside the EU jurisdiction stops the deploy
+      # every time, so a database without it can never serve customers. The
+      # only exception is BEZ_JURISDIKCE below: the repositories whose
+      # databases predate the jurisdiction (weur hint) — they deploy with a
+      # warning in the run summary; moving one is a new database plus a data
+      # transfer, the owner's manual step.
+      #
+      # The token goes to curl on stdin (-K -), never in argv or the URL, and
+      # of the API's answer only error codes and messages reach this public
+      # log ("[code: 7406]" is the account's database limit dohled.py looks for).
       #
       # wrangler.toml is written here, not from the repository's
       # wrangler.toml.sablona: a branch must not be able to bind another
@@ -206,20 +227,131 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PROJECT: ${{ github.event.repository.name }}
+          # Repositories whose databases were created before the EU
+          # jurisdiction (21. 12. 2026): the three live products, the
+          # template itself (it deploys its own demo) and the test product.
+          # Nothing else may run on a database outside the EU jurisdiction.
+          BEZ_JURISDIKCE: >-
+            simtegen-appka-pro-mechaniky-a-servisy-na-uskladn
+            simtegen-mobilni-aplikace-pro-truhlare-na-navrh-k
+            simtegen-gatelog
+            simtegen-sablona-pamet
+            simtegen-test-pamet
+          # "ano" = this product's data were moved into <repo>-db-eu. A
+          # variable of the repository, set by ops/presun_d1.py: the copy's
+          # own marker is gone together with the copy.
+          DB_EU: ${{ vars.SIMTEGEN_DB_EU }}
         run: |
           set -euo pipefail
           zajisti_db() {
             local nazev="$1"
-            local id
-            id=$(wrangler d1 list --json | jq -r --arg n "$nazev" '.[] | select(.name == $n) | .uuid')
-            if [ -z "$id" ]; then
-              wrangler d1 create "$nazev" --location weur >&2
-              id=$(wrangler d1 list --json | jq -r --arg n "$nazev" '.[] | select(.name == $n) | .uuid')
+            local id nalezene jurisdikce
+            nalezene=$(wrangler d1 list --json | jq -r --arg n "$nazev" '.[] | select(.name == $n) | "\(.uuid) \(.jurisdiction // "")"')
+            id=$(printf '%s\n' "$nalezene" | cut -d' ' -f1)
+            jurisdikce=$(printf '%s\n' "$nalezene" | cut -s -d' ' -f2)
+            # Exactly one database of the name: two (or an odd answer) must
+            # not end up in wrangler.toml.
+            if [ "$(printf '%s\n' "$nalezene" | grep -c .)" -gt 1 ]; then
+              echo "Databázi $nazev se nepodařilo zajistit (víc databází stejného jména)." >&2
+              exit 1
             fi
-            [ -n "$id" ] || { echo "Databázi $nazev se nepodařilo zajistit." >&2; exit 1; }
+            if [ -n "$nalezene" ] && [ "$jurisdikce" != "eu" ]; then
+              # A database outside the EU jurisdiction stops every deploy,
+              # not just the run that created it — only the databases born
+              # before 21. 12. 2026 (location hint only; the jurisdiction cannot be
+              # added later) pass, with a warning in the run summary.
+              if [[ " $BEZ_JURISDIKCE " == *" $PROJECT "* ]]; then
+                echo "::warning::Databáze $nazev nemá jurisdikci EU (vznikla před 21. 12. 2026 jen s nápovědou umístění) — přesun je ruční krok majitele." >&2
+                echo "- Databáze \`$nazev\` nemá jurisdikci EU (starý produkt, jen nápověda umístění). Přesun = nová databáze + převod dat, ruční krok majitele." >> "$GITHUB_STEP_SUMMARY"
+              else
+                echo "::error::Databáze $nazev existuje bez jurisdikce EU — nasazení se zastaví pokaždé, dokud ji nenahradí databáze v EU (prázdnou smaž v Cloudflare, další nasazení založí novou)." >&2
+                exit 1
+              fi
+            fi
+            # An old product's production database is never born again: when it
+            # is missing, somebody deleted it, and an empty one would let the
+            # app run with every account gone. (Its preview is only test data.)
+            if [ -z "$nalezene" ] && [ "$nazev" = "$PROJECT-db" ] \
+                && { [ "${DB_EU:-}" = "ano" ] || [[ " $BEZ_JURISDIKCE " == *" $PROJECT "* ]]; }; then
+              echo "::error::Databáze $nazev chybí, ale tahle aplikace už data měla. Prázdnou nezakládám. Nic nenasazuj a nemerguj — smazanou databázi umí Cloudflare vrátit jen 7 dní (ops/PRESUN_D1_DO_EU.md)." >&2
+              exit 1
+            fi
+            if [ -z "$nalezene" ]; then
+              local odpoved="$RUNNER_TEMP/d1-vytvor.json"
+              rm -f "$odpoved"
+              printf 'header = "Authorization: Bearer %s"\n' "$CLOUDFLARE_API_TOKEN" \
+                | curl -sS --max-time 60 -K - -X POST -H 'Content-Type: application/json' \
+                    --data "$(jq -cn --arg n "$nazev" '{name: $n, jurisdiction: "eu"}')" \
+                    -o "$odpoved" \
+                    "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database" \
+                || echo "Spojení s Cloudflare API selhalo." >&2
+              if ! jq -e '.success == true' "$odpoved" >/dev/null 2>&1; then
+                echo "Cloudflare databázi $nazev nezaložil:" >&2
+                jq -r '.errors[]? | "  \(.message) [code: \(.code)]"' "$odpoved" >&2 2>/dev/null || true
+                echo "Databázi $nazev se nepodařilo zajistit." >&2
+                exit 1
+              fi
+              id=$(jq -r '.result.uuid // empty' "$odpoved")
+              # Fail closed here too: the next deploy would stop on it anyway
+              # (the check above), so say what to do now.
+              if [ "$(jq -r '.result.jurisdiction // empty' "$odpoved")" != "eu" ]; then
+                echo "::error::Databáze $nazev vznikla bez jurisdikce EU — smaž ji v Cloudflare (je prázdná), jinak se zastaví i každé další nasazení." >&2
+                exit 1
+              fi
+              rm -f "$odpoved"
+              echo "Databáze $nazev založena v jurisdikci EU." >&2
+            fi
+            # Exactly one uuid: two databases of one name (or an odd answer)
+            # must not end up in wrangler.toml.
+            [[ "$id" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] \
+              || { echo "Databázi $nazev se nepodařilo zajistit." >&2; exit 1; }
             echo "$id"
           }
-          DB_ID=$(zajisti_db "$PROJECT-db")
+          # A product moved into the EU jurisdiction (SimteGen's
+          # ops/presun_d1.py) has its data in <repo>-db-eu: neither the
+          # jurisdiction nor the name of the old database can be changed. The
+          # copy counts only with its marker, a row in d1_migrations written
+          # after it was compared with the original. A copy without the marker
+          # means a move under way or cut off: the deploy stops, because either
+          # database could be the wrong one. No copy at all for a product
+          # recorded as moved (DB_EU) stops it too: the old database is weeks
+          # behind. Prints the uuid, or nothing when
+          # the product was never moved (or was returned). Runs from
+          # RUNNER_TEMP: a wrangler.toml in the branch must not say which
+          # database the name means.
+          presunuta_db() {
+            local nazev="$1-eu"
+            local nalezene znacka
+            nalezene=$(wrangler d1 list --json | jq -r --arg n "$nazev" '.[] | select(.name == $n) | "\(.uuid) \(.jurisdiction // "")"') \
+              || { echo "Seznam databází se nepodařilo načíst." >&2; return 1; }
+            if [ -z "$nalezene" ]; then
+              [ "${DB_EU:-}" = "ano" ] || return 0
+              echo "::error::Aplikace je přestěhovaná, ale databáze $nazev chybí. Ke staré ji nepřipojím. Nic nemerguj — smazanou databázi umí Cloudflare vrátit jen 7 dní (ops/PRESUN_D1_DO_EU.md)." >&2
+              return 1
+            fi
+            [[ "$nalezene" =~ ^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\ eu$ ]] \
+              || { echo "::error::Databáze $nazev není platná kopie v jurisdikci EU." >&2; return 1; }
+            local id="${BASH_REMATCH[1]}"
+            znacka=$(cd "$RUNNER_TEMP" && wrangler d1 execute "$nazev" --remote --json \
+                --command "SELECT name FROM d1_migrations WHERE name LIKE 'presun-do-eu-%'" | jq -r '.[0].results[].name') \
+              || znacka=""
+            case "$znacka" in
+              *$'\n'*) ;;
+              presun-do-eu-hotovo-*)
+                echo "Produkce běží na $nazev (jurisdikce EU)." >&2
+                echo "$id"
+                return 0;;
+              presun-do-eu-vraceno-*)
+                wrangler d1 list --json | jq -e --arg n "$1" 'any(.[]; .name == $n)' > /dev/null \
+                  || { echo "::error::Přesun do EU byl vrácen, ale stará databáze $1 chybí. Prázdnou nezakládám." >&2; return 1; }
+                echo "::warning::Přesun do EU byl vrácen, produkce běží na staré databázi $1." >&2
+                return 0;;
+            esac
+            echo "::error::Databáze $nazev je nedokončená kopie (přesun do EU právě běží, nebo se přerušil). Nic se nenasazuje — dokonči přesun podle ops/PRESUN_D1_DO_EU.md." >&2
+            return 1
+          }
+          DB_ID=$(presunuta_db "$PROJECT-db") || exit 1
+          [ -n "$DB_ID" ] || DB_ID=$(zajisti_db "$PROJECT-db")
           NAHLED_ID=$(zajisti_db "$PROJECT-db-nahled")
           cat > wrangler.toml <<EOF
           name = "$PROJECT"
@@ -243,6 +375,19 @@ jobs:
           [env.preview.vars]
           VYVOJ = "ano"
           EOF
+          # The AI module (SimteGen's moduly/ai — only in a product the owner
+          # put into the AI gateway) reaches the gateway through a service
+          # binding, production only: a preview answers with sample data
+          # (VYVOJ=ano), so a pull request never spends. The key (AI_KLIC)
+          # is a Pages secret the owner's script sets — not here, not in git.
+          if [ -f ai.js ]; then
+            cat >> wrangler.toml <<EOF
+
+          [[services]]
+          binding = "AI_BRANA"
+          service = "simtegen-ai-brana"
+          EOF
+          fi
 
       # The migrations are SQL — data for D1, not code on this machine. A
       # destructive one got this far only with the owner's signature
@@ -264,17 +409,19 @@ jobs:
       # token is an org secret (fine-grained, Issues: write on product
       # repos); without it reports stay in the app only. Production only —
       # preview deployments must never open issues from test data.
+      # GitHub refuses a secret named GITHUB_*, so the org secret is
+      # SCHRANKA_ISSUES_TOKEN; in Pages it keeps the name the apps read.
       - name: Schranka (hlaseni jako issues)
-        if: github.ref_name == 'main' && env.GITHUB_ISSUES_TOKEN != ''
+        if: github.ref_name == 'main' && env.SCHRANKA_TOKEN != ''
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PROJECT: ${{ github.event.repository.name }}
-          GITHUB_ISSUES_TOKEN: ${{ secrets.GITHUB_ISSUES_TOKEN }}
+          SCHRANKA_TOKEN: ${{ secrets.SCHRANKA_ISSUES_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          printf '%s' "$GITHUB_ISSUES_TOKEN" | wrangler pages secret put GITHUB_ISSUES_TOKEN --project-name "$PROJECT"
+          printf '%s' "$SCHRANKA_TOKEN" | wrangler pages secret put GITHUB_ISSUES_TOKEN --project-name "$PROJECT"
           printf '%s' "$REPO" | wrangler pages secret put GITHUB_REPO --project-name "$PROJECT"
 
       # The mail key exists only in production: preview stays in the

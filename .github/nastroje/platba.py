@@ -5,8 +5,8 @@ owner's sentence (to ARGO); everything after it is this script:
 
   1. the order (by id) and its account from the product's D1,
   2. paid period: months added to max(now, current end) — and for a
-     consumer who did NOT consent to an early start, no earlier than 14
-     days after the order (§ 1837 l): the withdrawal window is honoured by
+     consumer who did NOT request an early start, no earlier than 14
+     days after the order (§ 1824a odst. 3): the withdrawal window is honoured by
      construction, not by memory,
   3. the ledger row in `platby` (the monthly review counts first and
      second payments from it), order → `zaplacena`,
@@ -72,7 +72,10 @@ def posli(api_key: str, odesilatel: str, komu: str, predmet: str, text: str, htm
         email_obal.s_logem(payload)
     req = urllib.request.Request(
         "https://api.resend.com/emails", data=json.dumps(payload).encode("utf-8"),
-        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}, method="POST",
+        # Our own User-Agent: Cloudflare in front of Resend refuses urllib's
+        # default (403, error code 1010) before the key is even read.
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json",
+                 "User-Agent": "simtegen-platba"}, method="POST",
     )
     with urllib.request.urlopen(req, timeout=30) as r:
         if r.status >= 300:
@@ -110,7 +113,7 @@ def main() -> int:
     if int(o["mesice"]) != mesice:
         print(f"Nesouhlasí měsíce: objednávka {o['mesice']}, firma {mesice}.")
         return 1
-    # Consumer without the § 1837 l consent: the paid service may start only
+    # Consumer without the early-start request (§ 1824a odst. 3): the paid service may start only
     # once the 14-day withdrawal window has closed.
     start = int(o["vytvoreno"]) + 14 * 86400 if (int(o["spotrebitel"] or 0) and not int(o["souhlas_zahajeni"] or 0)) else 0
 
