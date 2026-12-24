@@ -203,7 +203,18 @@ VERZE_DOKUMENTU = {
                 "peněz či chargeback — a do kdy jsme kvůli tomu ukončili přístup, důvod zrušení jen jako souhrnný "
                 "počet) — anglická verze dřív psala, že se dozvídáme "
                 "jen o existenci nákupu; věta o sídle zpracovatelů jmenuje ty mimo USA (AWS EMEA SARL, Lucembursko, "
-                "jak už říká oddíl Pomocník AI). Zpracování, údaje, příjemci ani práva se nemění")),
+                "jak už říká oddíl Pomocník AI). Zpracování, údaje, příjemci ani práva se nemění"),
+               # Editorial: who sells the subscription is a fact of the
+               # contract, and the terms tell it with their own notice
+               # (podminky 2.10). The policy only names the seller beside the
+               # recipient: Google gets the same data for the same purpose,
+               # before the day and after it an independent controller. The
+               # sentence is dated, so it is true from its publication on and
+               # a running notice of the policy goes on untouched (_OZNAMENO).
+               ("2.10", "22. 12. 2026", "redakcni", "8424c10318f496b49ad764a6e6cf6b6f06bb7ebf1aa85f5490ecd5e554e22d9f",
+                "odstavec o nákupu přes Google Play uvádí s daty, kdo předplatné prodává: do 28. 2. 2027 v EHP "
+                "a ve Spojeném království Google Commerce Limited, od 1. 3. 2027 my (podmínky 2.10); "
+                "Google zůstává příjemcem týchž údajů a samostatným správcem — zpracování, údaje, příjemci ani práva se nemění")),
     "podminky": (("2.2", "9. 12. 2026", "vecna", "718bf5ac276a40f70df1ddaaf5a4317ccfdfb0667d81d77eb62e9b7e2e5ceece",
                   ({"cast": "ai",
                     "cs": "Podmínky nově upravují pomocníka AI: návrh zkontrolujete, za uložené údaje "
@@ -299,7 +310,28 @@ VERZE_DOKUMENTU = {
                   "jen u produktu s modulem Play: čl. 1 už netvrdí, že se se službou nic neinstaluje, ale uvádí i "
                   "aplikaci pro Android z Google Play, kterou podmínky (čl. 3, 4, 9) už upravovaly, a co k ní je "
                   "potřeba (zařízení s Androidem s přístupem do Google Play, připojení k internetu) — oprava popisu "
-                  "existujícího kanálu, prohlížeč dál stačí; povinnosti ani práva se nemění")),
+                  "existujícího kanálu, prohlížeč dál stačí; povinnosti ani práva se nemění"),
+                 # Google Play becomes an online marketplace in the EEA and
+                 # the UK from 1. 3. 2027: the developer, not Google Commerce Limited, is
+                 # the seller (support.google.com/googleplay/
+                 # android-developer/answer/7645364). Čl. 3 (who the contract
+                 # is with; price, tax and receipt), čl. 4 (withdrawal with
+                 # us, the whole amount back as before) and čl. 5 (who answers
+                 # for defects). Substantive — the other party of a contract
+                 # changes — and bound to that day (_PEVNY_DEN). The new
+                 # sentences carry the date in their own words, because a NEW
+                 # product, or one that adds Play, shows this text from its
+                 # first day (vydani): undated, it would name us as the seller
+                 # before we are. Only a product with the Play module; for any
+                 # other not a word changes.
+                 ("2.10", "22. 12. 2026", "vecna", "222b71142582d0bcf3c60358f907053ed5c7b4361cfc7505d10e7c696734b01e",
+                  ({"cast": "prodejce_play",
+                    "cs": "U předplatného koupeného přes Google Play uzavíráte od 1. 3. 2027 (u dříve koupeného od "
+                          "prvního obnovení) smlouvu přímo s námi, ne s Googlem; ten jen zpracuje platbu, odvede "
+                          "případnou DPH a vystaví doklad. Za službu, vady i odstoupení (vrátíme celou částku) odpovídáme my. Účtů na fakturu se to netýká.",
+                    "en": "From 1 March 2027 (bought earlier: from its first renewal) your contract for a Google "
+                          "Play subscription is with us, not Google, which only handles payment, any VAT and "
+                          "the receipt. We answer for service, defects and withdrawal (full refund). Invoiced accounts: no change."},))),
     "dpa": (("2.2", "9. 12. 2026", "vecna", "ca35f108c92aa952b0deff53ee399363852da19beec4bd78bacb55631e590a74",
              ({"cast": "ai",
                "cs": "Smlouva nově stanoví, že pomocník AI zpracuje jen text vložený uživatelem a jen k návrhu, "
@@ -654,6 +686,8 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
         # (the firm's lawyer, task 13). None = all rows, as without pages.
         hned = bool(vecna) and not ceka and _bez_lhuty(dokument, drive, casti or None)
         od = dnes + timedelta(days=_lhuta()) if vecna and not hned else dnes
+        if vecna and not hned and (pevny := _pevny_den(dokument, drive, casti or None)):
+            od = max(od, date.fromisoformat(pevny))
         if platne_od and date.fromisoformat(platne_od) > od:
             od = date.fromisoformat(platne_od)
         nove[dokument] = {"verze": verze, "od": od.isoformat(), "vydano": dnes.isoformat()}
@@ -669,10 +703,15 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
             # Main's own waiting notice told the Play part (_PLAY): it is
             # not a passage the comparison finds, so it would drop out of
             # "casti" here — and with it the page's word that Play holds
-            # already.
-            if ceka and isinstance(nove[dokument].get("casti"), list) \
-                    and _PLAY in (zaznam.get("casti") if isinstance(zaznam.get("casti"), list) else ()):
-                nove[dokument]["casti"] = sorted(set(nove[dokument]["casti"]) | {_PLAY})
+            # already. The same for the Play notice of a change in force
+            # since its publication that still runs (`bezi`, GateLog until
+            # 27. 1. 2027): this record replaces it, so it takes the Play
+            # words along and they are told on, not cut short — as what the
+            # previous wording has already (_PLAY_UZ), not as new.
+            if (ceka or bezi) and isinstance(nove[dokument].get("casti"), list):
+                play = {_PLAY, _PLAY_UZ} & set(zaznam["casti"] if isinstance(zaznam.get("casti"), list) else ())
+                if play:
+                    nove[dokument]["casti"] = sorted(set(nove[dokument]["casti"]) | ({_PLAY_UZ} if bezi else play))
     if play_novy:
         for dokument in _PLAY_DOKUMENTY:
             zaznam = stare.get(dokument) if isinstance(stare.get(dokument), dict) else {}
@@ -775,6 +814,31 @@ _PLAY_ZMENA = {
                        "refunded through Google Play) and apply from publication. Nothing changes for accounts "
                        "paid by invoice."},
 }
+# The same words where the previous wording beside the page has the Play
+# provisions already: a running Play notice replaced by the notice of a
+# change that waits for its day (vydani). "From publication" would then
+# stand right above "the previous wording (version 2.8), which applies until
+# 28. 2." — the customer could not tell what holds when (the review of #500:
+# GateLog's e-mail and bar). {drive} is that previous version. That invoiced
+# accounts are not concerned is said by "only" here.
+_PLAY_UZ = "play_uz_drive"
+_PLAY_UZ_ZMENA = {
+    "zasady": {"cs": "Nákup předplatného v aplikaci z Google Play popisuje už předchozí verze {drive} (Google jako "
+                     "příjemce údajů o nákupu, evidence nákupů, prosba o hodnocení v aplikaci a technická cookie "
+                     "aplikace) a platí už teď; týká se jen předplatného koupeného přes Google Play.",
+               "en": "Buying the subscription in the app from Google Play is already described in the previous "
+                     "version {drive} (Google as a recipient of purchase data, the record of purchases, the request "
+                     "to rate the app and the app's technical cookie) and already applies; it concerns only a "
+                     "subscription bought through Google Play."},
+    "podminky": {"cs": "Koupit předplatné v aplikaci z Google Play umožňuje už předchozí verze {drive}: její "
+                       "ustanovení o tom platí už teď a vztahují se jen na předplatné koupené přes Google Play "
+                       "(platbu, obnovení a zrušení řídí Google Play, smazání účtu předplatné nezruší, při "
+                       "odstoupení vrátíme peníze přes Google Play).",
+                 "en": "Buying the subscription in the app from Google Play is already possible under the previous "
+                       "version {drive}: its provisions on this already apply, and only to a subscription bought "
+                       "through Google Play (Google Play handles payment, renewal and cancellation, deleting the "
+                       "account does not cancel it; a withdrawal is refunded through Google Play)."},
+}
 # The stamp's key for such a change: the last day its notice is told (the
 # bar, the e-mail). Its presence is what marks the change as in force
 # already for every reader of the stamp (Upominky, simtegen.js, posun_tick).
@@ -815,14 +879,38 @@ def _bez_lhuty(dokument: str, drive: str | None, casti) -> bool:
     An empty `casti` is no answer here (vydani passes None for it): it
     would leave out every row about a part, so an exempt row about the
     whole document would decide alone."""
-    if casti is not None and not casti:
-        casti = None
+    recene = _recene(dokument, drive, casti)
+    return bool(recene) and all((dokument, r[0]) in _BEZ_LHUTY for r in recene)
+
+
+def _recene(dokument: str, drive: str | None, casti) -> list[tuple]:
+    """The substantive rows since `drive` this customer is told of: a part
+    among `casti`, or one about the whole document (None or empty = all)."""
     def receno(radek: tuple) -> bool:
         shrnuti = _shrnuti(radek)
-        return shrnuti is None or casti is None or any(c.get("cast") is None or c["cast"] in casti
-                                                       for c in shrnuti)
-    recene = [r for r in _radky_od(dokument, drive) if r[2] == "vecna" and receno(r)]
-    return bool(recene) and all((dokument, r[0]) in _BEZ_LHUTY for r in recene)
+        return shrnuti is None or not casti or any(c.get("cast") is None or c["cast"] in casti for c in shrnuti)
+    return [r for r in _radky_od(dokument, drive) if r[2] == "vecna" and receno(r)]
+
+
+# Substantive changes bound to a day of their own — something outside us
+# changes then — instead of "as soon as the notice allows". The stamp's day
+# is the LATER of the two: published early, the change waits for its day;
+# published too late (less than _lhuta() days before), the customer still
+# gets the whole notice and the change comes later. Only later, never
+# earlier, so no term is shortened. Row by row like _BEZ_LHUTY, and only
+# for a customer who is told that row: another change of the same document
+# at a product the row does not concern keeps its own day.
+_PEVNY_DEN = {
+    # Google Play's marketplace model in the EEA. To hold from this very
+    # day the stamp has to be made by 22. 1. 2027 (22. 1. + 38 days).
+    ("podminky", "2.10"): "2027-03-01",
+}
+
+
+def _pevny_den(dokument: str, drive: str | None, casti) -> str | None:
+    """The latest day of _PEVNY_DEN among the rows told, or None."""
+    return max((_PEVNY_DEN[(dokument, r[0])] for r in _recene(dokument, drive, casti)
+                if (dokument, r[0]) in _PEVNY_DEN), default=None)
 
 
 # The 30 days are promised from the customer's e-mail, which goes out the
@@ -957,6 +1045,16 @@ _CASTI = {
     "ukonceni_play": {"podminky": (r"<h2>\d+\. Ukončení smlouvy</h2>\s*<p>(?=(?:(?!</p>).)*?Google)(?:(?!</p>).)*</p>",
                                    r"<h2>\d+\. Ending the contract</h2>\s*<p>(?=(?:(?!</p>).)*?Google)"
                                    r"(?:(?!</p>).)*</p>")},
+    # What the terms say of a subscription bought in Google Play besides
+    # čl. 4 and 9: all its paragraphs of čl. 3 (_play_predplatne) and the
+    # one of čl. 5 (_play_vady). Two places, one part: _pasaz joins every
+    # match.
+    "prodejce_play": {"podminky": (r"<p><strong>Předplatné v aplikaci z Google Play\.</strong>.*?"
+                                   r"(?=\s*<p>Změna ceny se nedotkne)"
+                                   r"|<p><strong>Služba koupená přes Google Play\.</strong>.*?</p>",
+                                   r"<p><strong>Subscription in the app from Google Play\.</strong>.*?"
+                                   r"(?=\s*<p>A price change does not affect)"
+                                   r"|<p><strong>The service bought through Google Play\.</strong>.*?</p>")},
 }
 
 
@@ -990,6 +1088,23 @@ def _shrnuti(radek: tuple) -> tuple | None:
 _PLATI_HNED = {"cs": "; platí hned.", "en": "; it applies right away."}
 
 
+# Čl. 9 (2.8) was announced for 27. 1. 2027 to customers whose new notice
+# puts it off to the day of 2.10. That notice has to say plainly that both
+# hold together from its day — otherwise a customer has two notices with two
+# days. The sentence opens the summary, right after the day in the bar and in
+# the e-mail ("nové znění od 1. 3. 2027: Od tohoto dne …"), and names no day
+# itself: a stamp made after 22. 1. has a later one. Only where exactly these
+# two are told ("obě"), which is what Pneusklad and Kusovník get: both were
+# told 27. 1. for čl. 9, and no other live product has that row still to tell.
+_SPOLECNE = ["prodejce_play", "ukonceni_play"]
+_SPOLECNE_VETA = {"cs": "Od tohoto dne platí obě změny společně; článek 9 měl původně platit už od 27. 1. 2027.",
+                  "en": "Both changes apply together from this day; article 9 was first to apply from 27 January 2027."}
+# (a sentence about invoiced accounts, the 2.10 row's own short one): with
+# the first in the same notice the second would only repeat it.
+_FAKTURA_ZNOVU = {"cs": ("U účtů placených na fakturu se nic nemění.", " Účtů na fakturu se to netýká."),
+                  "en": ("Nothing changes for accounts paid by invoice.", " Invoiced accounts: no change.")}
+
+
 def zmena_textu(dokument: str, drive: str | None, casti=None, az: str | None = None,
                 ceka: bool = False) -> dict | None:
     """What changes since `drive`, the version the customer had: the
@@ -1007,7 +1122,8 @@ def zmena_textu(dokument: str, drive: str | None, casti=None, az: str | None = N
     own words (_PLAY_ZMENA): it holds from the publication even under a
     notice that waits, so it keeps saying so. It may be all there is: the
     Play notice of a product whose versions since `drive` are editorial
-    (or none — `drive` is the page's own version, az = drive)."""
+    (or none — `drive` is the page's own version, az = drive). _PLAY_UZ is
+    the same for provisions the previous wording has already."""
     radky = _radky_od(dokument, drive)
     if az is not None:
         verze = [r[0] for r in radky]
@@ -1017,7 +1133,12 @@ def zmena_textu(dokument: str, drive: str | None, casti=None, az: str | None = N
             radky = []
         else:
             return None
-    play = isinstance(casti, (list, tuple, set)) and _PLAY in casti and dokument in _PLAY_ZMENA
+    play = None
+    if isinstance(casti, (list, tuple, set)) and dokument in _PLAY_ZMENA:
+        if _PLAY in casti:
+            play = _PLAY_ZMENA[dokument]
+        elif _PLAY_UZ in casti:
+            play = {j: t.format(drive=drive) for j, t in _PLAY_UZ_ZMENA[dokument].items()}
     vecne = [r for r in radky if r[2] == "vecna"]
     shrnuti = [_shrnuti(r) for r in vecne]
     if (not vecne and not play) or None in shrnuti:
@@ -1026,11 +1147,13 @@ def zmena_textu(dokument: str, drive: str | None, casti=None, az: str | None = N
     if not platne and not play:
         return None
     text = {j: " ".join(c[j].strip() for c in platne) for j in ("cs", "en")}
+    if ceka and sorted(c.get("cast") or "" for c in platne) == _SPOLECNE:
+        text = {j: f"{_SPOLECNE_VETA[j]} {t}" for j, t in text.items()}
     if ceka:
         text = {j: t.replace(_PLATI_HNED[j], ".") for j, t in text.items()}
     if play:
-        text = {j: f"{t} {_PLAY_ZMENA[dokument][j]}".strip() for j, t in text.items()}
-    return text
+        text = {j: f"{t} {play[j]}".strip() for j, t in text.items()}
+    return {j: t.replace(_FAKTURA_ZNOVU[j][1], "") if _FAKTURA_ZNOVU[j][0] in t else t for j, t in text.items()}
 
 
 # Editorial changes the comparison must not read as a change of wording
@@ -1113,15 +1236,15 @@ def _bez_dic(text: str) -> str:
 
 def _pasaz(dokument: str, cast: str, html: str | None, en: bool = False) -> str | None:
     """The words of passage `cast` in a page (the English one with `en`),
-    or None when it has none."""
+    every place it has there, or None when it has none."""
     vzory = _CASTI[cast].get(dokument)
     if vzory is None or html is None:
         return None
     vzor = vzory[1 if en else 0]
     if re.fullmatch(r"_[A-Z_]+", vzor):
         vzor = re.escape(globals()[vzor].strip())
-    nalez = re.search(vzor, html, re.S)
-    return _text_stranky(nalez.group(0)) if nalez else None
+    nalezy = [nalez.group(0) for nalez in re.finditer(vzor, html, re.S)]
+    return _text_stranky(" ".join(nalezy)) if nalezy else None
 
 
 def rozdil_textu(dokument: str, stary: str | None, novy: str | None, en: bool = False) -> tuple | None:
@@ -1435,10 +1558,12 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
                 chyby.append(f"{dokument}: chybí předchozí znění {cesta.as_posix()} — oznámení změny bez něj "
                              "neplatí")
             casti = b.get("casti")
-            if casti is not None and (not isinstance(casti, list) or not set(casti) <= set(_CASTI) | {_PLAY}):
+            if casti is not None and (not isinstance(casti, list) or not set(casti) <= set(_CASTI) | {_PLAY, _PLAY_UZ}):
                 chyby.append(f"{dokument}: části shrnutí {casti!r} — razítko píše SimteGen")
                 casti = None
-            zmena = zmena_textu(dokument, str(b["drive"]), casti)
+            # As the bar and the e-mail tell it (vykresli_zmenu): a waiting
+            # notice may open with _SPOLECNE_VETA, which counts to the limit.
+            zmena = zmena_textu(dokument, str(b["drive"]), casti, ceka=_OZNAMIT_DO not in b)
             if not zmena:
                 chyby.append(f"{dokument}: věcná změna od verze {b['drive']} nemá shrnutí změny (zmena cs/en "
                              "ve VERZE_DOKUMENTU šablony) — oznámení musí říct, co se mění")
@@ -1979,8 +2104,10 @@ def _zpracovatel_radek(s: dict) -> tuple[str, str, str, str]:
 # items through (GateLog, build 32). Taking it out where it stood
 # (Pneusklad, Kusovník) is editorial: dpa 2.7.
 # Nor among our processors anywhere else (the firm's lawyer, build 32,
-# 20. 12. 2026, on the same answer of 18. 12.): Google Commerce Limited
-# sells as an independent controller, so the policy (cs and en) and the
+# 20. 12. 2026, on the same answer of 18. 12.): Google handles the purchase
+# as an independent controller — until 28. 2. 2027 also as the seller in the
+# EEA and the UK, from 1. 3. 2027 only the shop and the payment; its role towards the
+# data is the same — so the policy (cs and en) and the
 # record of processing (A.3, B) list it as a recipient of purchase data
 # (_play_prijemce_cs/_en, A.2), and the policy's sentence that the listed
 # processors are based in the USA stays true (_sidlo_cs/_en).
@@ -2022,9 +2149,10 @@ def _sidlo_en(manifest: dict) -> str:
 
 
 # Google as the recipient of purchase data (the lawyer, 18. 12. 2026: for a
-# purchase through Google Play we are the controller and Google Commerce
-# Limited, the seller, an independent one). What we exchange with Google and
-# keep is what play_nakupy.js does: the purchase token (verify, acknowledge,
+# purchase through Google Play we are the controller and Google an
+# independent one). Who SELLS is dated in the text: Google Commerce Limited
+# in the EEA and the UK until 28. 2. 2027, we from 1. 3. 2027 (podminky 2.10). What we
+# exchange with Google and keep is what play_nakupy.js does: the purchase token (verify, acknowledge,
 # the weekly recheck), the product, the end of the paid period, the state,
 # the time of the check, and that Google voided the purchase (a refund or a
 # chargeback, kontrolaVracenych) with until when we ended access for it
@@ -2057,8 +2185,10 @@ def _play_prijemce_cs(manifest: dict) -> str:
     if not _play(manifest):
         return ""
     return """
-  <p><strong>Nákup přes Google Play.</strong> Předplatné koupené v aplikaci z Google Play prodává
-  Google Commerce Limited a údaje o nákupu zpracovává Google
+  <p><strong>Nákup přes Google Play.</strong> Předplatné v aplikaci z Google Play prodává
+  zákazníkům v Evropském hospodářském prostoru a ve Spojeném království do 28. února 2027 Google Commerce
+  Limited; od 1. března 2027 uzavíráte smlouvu o něm přímo s námi a Google zajišťuje jen distribuci
+  aplikace, platbu a technickou správu předplatného. Údaje o nákupu před tímto dnem i po něm zpracovává Google
   (Google Ireland Limited / Google Commerce Limited, Irsko) podle svých podmínek a zásad jako
   samostatný správce — není naším zpracovatelem.
   Platební údaje zadáváte jen Googlu, my je nevidíme. Google je příjemcem údajů o nákupu: abychom nákup
@@ -2073,10 +2203,12 @@ def _play_prijemce_en(manifest: dict) -> str:
     if not _play(manifest):
         return ""
     return """
-  <p><strong>Buying through Google Play.</strong> A subscription bought in the app from Google Play is
-  sold by Google Commerce Limited, and Google (Google Ireland Limited / Google Commerce Limited, Ireland)
-  processes the purchase data under its own terms and policy as an independent controller — it is not our
-  processor. You give your payment details to Google only; we do not see them. Google is a recipient of
+  <p><strong>Buying through Google Play.</strong> Until 28 February 2027 the subscription in the app
+  from Google Play is sold to customers in the European Economic Area and the United Kingdom by Google Commerce
+  Limited; from 1 March 2027 you conclude the contract for it directly with us, and Google provides only
+  the distribution of the app, the payment and the technical administration of the subscription. Before that day and after it, Google
+  (Google Ireland Limited / Google Commerce Limited, Ireland) processes the purchase data under its own terms
+  and policy as an independent controller — it is not our processor. You give your payment details to Google only; we do not see them. Google is a recipient of
   purchase data: to verify and acknowledge the purchase and switch the subscription on, we exchange the
   purchase token with Google, and from Google we receive and store the purchase token, the product, the
   end of the paid period, the subscription state, the time of the check, and that Google voided the
@@ -2564,9 +2696,11 @@ def _play_uz_ted(manifest: dict, dokument: str, *, en: bool = False) -> str:
     """Under the version line while the document waits for its day and its
     notice tells the newly added Google Play purchase (_PLAY in the stamp's
     "casti", _PLAY_BEZ_LHUTY): that part holds from the publication, the
-    rest from the day. Nothing once the document holds, nor where Play was
-    there before (no _PLAY: its text was in the earlier wording already)."""
-    if not _predchozi(manifest, dokument) or _vydano_hned(manifest, dokument) or not _play(manifest):
+    rest from the day. Nothing once the document holds, nor where the
+    previous wording has Play already (_PLAY_UZ, or no mark at all): "from
+    the publication" would put the change that waits in force early."""
+    drive = _predchozi(manifest, dokument)
+    if not drive or _vydano_hned(manifest, dokument) or not _play(manifest):
         return ""
     casti = manifest[_VYDANI][dokument].get("casti")
     if not isinstance(casti, list) or _PLAY not in casti:
@@ -2749,19 +2883,48 @@ def _play_predplatne(manifest: dict) -> str:
     one and the same on the web and in the app."""
     if not _play(manifest):
         return ""
-    return """  <p><strong>Předplatné v aplikaci z Google Play.</strong> Toto ustanovení se vztahuje jen
+    neplatce = (" Údaj, že poskytovatel není plátcem DPH, se týká cen a faktur předplatného objednaného\n"
+                "  na webu, ne ceny a dokladu v Google Play." if _neplatce(manifest) else "")
+    return f"""  <p><strong>Předplatné v aplikaci z Google Play.</strong> Toto ustanovení se vztahuje jen
   na předplatné koupené přes Google Play; předplatného objednaného na webu a placeného na fakturu
-  se netýká. V aplikaci nainstalované z Google Play se předplatné kupuje výhradně přes Google Play: platbu přijímá a zpracovává
-  Google podle podmínek Google Play, cena v měně a s daněmi podle země zákazníka, délka
+  se netýká. V aplikaci nainstalované z Google Play se předplatné kupuje výhradně přes Google Play: platba probíhá platebním
+  systémem Google Play, cena v měně a s daněmi podle země zákazníka, délka
   období a automatické obnovení jsou vidět v nabídce před nákupem. Předplatné se
   <strong>obnovuje automaticky</strong> na další období, dokud ho zákazník nezruší; zrušit
-  ho lze kdykoli v Google Play (Platby a předplatná → Předplatná) a zaplacené období doběhne.
+  ho lze kdykoli v Google Play (Platby a předplatná → Předplatná), nejpozději před koncem
+  zaplaceného období, a zaplacené období doběhne.
   Zaplacené období platí stejně v aplikaci i na webu. Při změně ceny se u předplatného
   z Google Play postupuje podle pravidel Google Play, která zákazníka o změně předem
   informují. <strong>Smazáním účtu se předplatné v Google Play nezruší</strong> — Google ho
   účtuje dál, dokud ho zákazník nezruší v Google Play. Když se předplatné obnovuje, aplikace
   na to před smazáním upozorní a po potvrzení účet smaže.</p>
+  <p><strong>S kým zákazník uzavírá smlouvu o předplatném z Google Play.</strong> Od <strong>1. března
+  2027</strong> ji uzavírá vždy přímo s poskytovatelem ({_esc(_provozovatel(manifest))}), i když předplatné
+  objednává a platí přes Google Play. Společnost Google jako provozovatel Google Play zajišťuje
+  jen technickou distribuci aplikace, zprostředkování a zpracování plateb a technickou správu
+  předplatného podle svých podmínek; není smluvní stranou této smlouvy ani poskytovatelem služby.
+  U předplatného koupeného do 28. února 2027 platí totéž od jeho prvního obnovení po tomto dni.
+  Do 28. února 2027 prodává předplatné v aplikaci z Google Play zákazníkům v Evropském hospodářském
+  prostoru a ve Spojeném království Google Commerce Limited podle podmínek Google Play; povinnosti
+  poskytovatele podle těchto podmínek platí i v této době.</p>
+  <p><strong>Cena, daně a doklad v Google Play.</strong> Ceny předplatného zakoupeného prostřednictvím
+  služby Google Play jsou uváděny jako konečné, včetně případných příslušných daní. Zpracování platby,
+  výběr a odvod případné DPH a vystavení platebního či daňového dokladu za nákup v aplikaci zajišťuje
+  společnost Google v souladu s podmínkami služby Google Play. Poskytovatel k takovému nákupu vlastní
+  fakturu nevystavuje, ani podnikateli.{neplatce}</p>
 """
+
+
+def _play_vady(manifest: dict) -> str:
+    """Who answers for defects of the service bought in Google Play (čl. 5).
+    We, before 1. 3. 2027 too; "only we" from that day, when Google stops
+    being the seller."""
+    if not _play(manifest):
+        return ""
+    return """
+  <p><strong>Služba koupená přes Google Play.</strong> Za funkčnost služby, její aktualizace a vyřízení vad
+  a reklamací odpovídá i u předplatného koupeného přes Google Play poskytovatel, od 1. března 2027 výhradně
+  on, nikoli Google. Takovou vadu zákazník oznámí přímo poskytovateli.</p>"""
 
 
 # The withdrawal function (§ 1830a obč. zák. from 1. 1. 2027, Art. 11a of
@@ -2799,8 +2962,10 @@ def _play_odstoupeni(manifest: dict) -> str:
         return ""
     return """  <p><strong>Předplatné koupené přes Google Play:</strong> výslovnou žádost o zahájení služby
   před uplynutím lhůty (§ 1824a odst. 3 občanského zákoníku) nákup přes Google Play nevyžaduje,
-  právo odstoupit do 14 dnů proto trvá v plném rozsahu. Odstoupit můžete tlačítkem v aplikaci,
-  nebo nám napsat na kontaktní adresu; vrátíme celou zaplacenou částku, a to přes Google Play. Pomůže, když připojíte číslo objednávky z potvrzení
+  právo odstoupit do 14 dnů proto trvá v plném rozsahu. Odstoupit můžete přímo u nás: tlačítkem v aplikaci,
+  nebo nám napište na kontaktní adresu. Vrátíme <strong>celou zaplacenou částku</strong>, poměrnou část
+  si neponecháme, a to přes Google Play; není-li to přes Google Play technicky možné, vrátíme ji
+  přímo my. Pomůže, když připojíte číslo objednávky z potvrzení
   od Google Play (začíná „GPA.“) — podle něj nákup v Google Play dohledáme.</p>
 """
 
@@ -2951,7 +3116,7 @@ def vykresli_podminky(manifest: dict) -> str:
   Tato práva nelze předem omezit ani vyloučit a nedotýká se jich nic, co je v těchto
   podmínkách uvedeno o dostupnosti nebo o omezení odpovědnosti. Vadu stačí oznámit
   e-mailem na kontaktní adresu.</p>
-  </div>
+  </div>{_play_vady(manifest)}
   <p>Pro zákazníky-podnikatele platí, že poskytovatel negarantuje nepřetržitou dostupnost
   služby, není-li dohodnuto jinak.</p>
 
@@ -4215,20 +4380,47 @@ def vykresli_privacy(manifest: dict) -> str | None:
 def _play_predplatne_en(manifest: dict) -> str:
     if not _play(manifest):
         return ""
-    return """  <p><strong>Subscription in the app from Google Play.</strong> This provision applies only to a
+    neplatce = (" The statement that the provider\n  is not a VAT payer concerns the prices and invoices of a "
+                "subscription ordered on the web, not the price\n  and the receipt in Google Play."
+                if _neplatce(manifest) else "")
+    return f"""  <p><strong>Subscription in the app from Google Play.</strong> This provision applies only to a
   subscription bought through Google Play; it does not concern a subscription ordered on the web and paid by
   invoice. In the app installed from Google Play the
-  subscription is bought only through Google Play: Google takes and processes the payment under the Google
-  Play terms; the price in the customer's currency and with the taxes of their country, the length of the
+  subscription is bought only through Google Play: the payment goes through the Google Play payment
+  system; the price in the customer's currency and with the taxes of their country, the length of the
   period and the automatic renewal are shown in the offer before buying. The subscription
   <strong>renews automatically</strong> for another period until the customer cancels it; it can be
-  cancelled at any time in Google Play (Payments &amp; subscriptions → Subscriptions) and the paid period
-  runs to its end. The paid period applies equally in the app and on the web. A price change of a Google Play
+  cancelled at any time in Google Play (Payments &amp; subscriptions → Subscriptions), at the latest before
+  the paid period ends, and the paid period runs to its end. The paid period applies equally in the app and on the web. A price change of a Google Play
   subscription follows the Google Play rules, which tell the customer in advance. <strong>Deleting the
   account does not cancel the Google Play subscription</strong> — Google keeps charging for it until the
   customer cancels it in Google Play. While the subscription renews, the app warns of this before the
   deletion and deletes the account once the customer confirms.</p>
+  <p><strong>Who the contract for a Google Play subscription is with.</strong> From <strong>1 March
+  2027</strong> the customer always concludes it directly with the provider ({_esc(_provozovatel(manifest))}),
+  even though they order and pay for the subscription through Google Play. Google, as the
+  operator of Google Play, provides only the technical distribution of the app, the intermediation and
+  processing of payments and the technical administration of the subscription under its own terms; it is
+  neither a party to this contract nor the provider of the service. For a subscription bought on or before
+  28 February 2027, the same applies from its first renewal after that day. Until 28 February 2027 the
+  subscription in the app from Google Play is sold to customers in the European Economic Area and the United
+  Kingdom by Google Commerce Limited under the Google Play terms; the provider's obligations under
+  these terms apply during that time as well.</p>
+  <p><strong>Price, taxes and receipt in Google Play.</strong> Prices of a subscription bought through Google
+  Play are stated as final, including any applicable taxes. Google processes the payment, collects and remits
+  any VAT and issues the payment or tax receipt for the purchase in the app, in accordance with the Google Play
+  terms. The provider issues no invoice of its own for such a purchase, not even to a business.{neplatce}</p>
 """
+
+
+def _play_vady_en(manifest: dict) -> str:
+    if not _play(manifest):
+        return ""
+    return """
+  <p><strong>The service bought through Google Play.</strong> The provider is responsible for the service
+  working, for its updates and for handling defects and complaints also where the subscription was bought
+  through Google Play; from 1 March 2027 only the provider, not Google. The customer reports such a defect
+  directly to the provider.</p>"""
 
 
 def _play_odstoupeni_en(manifest: dict) -> str:
@@ -4236,8 +4428,10 @@ def _play_odstoupeni_en(manifest: dict) -> str:
         return ""
     return """  <p><strong>Subscription bought through Google Play:</strong> a purchase through Google Play does not ask
   for the express request to start the service within the withdrawal period (Section 1824a(3) of the Civil
-  Code), so the right of withdrawal applies in full. Use the button in the app or write to us at the
-  contact address; we refund the whole amount paid, through Google Play. It helps if you include the
+  Code), so the right of withdrawal applies in full. Withdraw directly with us: use the button in
+  the app or write to us at the contact address. We refund <strong>the whole amount paid</strong>, keeping no
+  proportionate part, through Google Play; where that is not technically possible, we refund it to you
+  ourselves. It helps if you include the
   order number from Google Play's receipt (it starts with “GPA.”) — we find the purchase by it.</p>
 """
 
@@ -4330,7 +4524,7 @@ def vykresli_terms(manifest: dict) -> str | None:
   time, to a reasonable price reduction and, for a material defect, to withdraw from the contract. These
   rights cannot be limited or excluded in advance and nothing in these terms about availability or limitation
   of liability affects them. It is enough to report the defect by e-mail.</p>
-  </div>
+  </div>{_play_vady_en(manifest)}
   <p>For business customers the provider does not guarantee uninterrupted availability unless agreed
   otherwise.</p>
 
@@ -4696,10 +4890,49 @@ def archivy(nove: dict, cti) -> tuple[dict, list[str]]:
     return soubory, chybi
 
 
-def stare_archivy(nove: dict) -> list[Path]:
+# In an archive the stamp points at no more, but a notice already sent does:
+# the last day of that notice (stare_archivy keeps the file until then).
+# In the file, not in the stamp: main then shows only the new notice, and
+# the next stamped run has nothing else to know it from.
+_DRZI_DO = re.compile(r"<!-- ARCHIV-DRZI-DO (\d{4}-\d{2}-\d{2}) -->\n?")
+
+
+def archivy_bezicich(stare: dict, nove: dict, dnes: str, cti) -> dict:
+    """{archive path: text} of the wordings linked by a notice that still
+    runs on main (stamp `stare`, told until _OZNAMIT_DO) and that `nove`
+    replaces by a notice from another version: its e-mail is out, so its
+    links have to work until its end (the review of #500: GateLog's terms
+    2.6, told until 27. 1. 2027). A waiting notice needs none of this — the
+    one that replaces it keeps its "drive" (vydani). The line in the archive
+    says what replaced it; "the new wording" there is by now a previous one
+    too, so its link goes to that archive."""
+    soubory = {}
+    for dokument, zaznam in stare.items():
+        if dokument not in _STRANKY_OZNAMENI or not isinstance(zaznam, dict) or not zaznam.get("drive"):
+            continue
+        konec, drive = str(zaznam.get(_OZNAMIT_DO) or ""), str(zaznam["drive"])
+        nyni = (nove.get(dokument) or {}).get("drive")
+        if not _DEN.fullmatch(konec) or konec <= dnes or nyni == drive:
+            continue
+        for stranka in _STRANKY_OZNAMENI[dokument]:
+            cesta = archiv(stranka, drive)
+            text = cti(cesta.as_posix())
+            if not text:
+                continue
+            if nyni and cti(stranka.as_posix()):
+                text = _POZNAMKA_ARCHIVU.sub(lambda m: m.group(0).replace(
+                    f'href="{stranka.name}"', f'href="{archiv(stranka, str(nyni)).name}"'), text, count=1)
+            text = _DRZI_DO.sub("", text)
+            soubory[cesta] = re.sub(r"(<body[^>]*>\n?)", lambda m: f"{m.group(1)}<!-- ARCHIV-DRZI-DO {konec} -->\n",
+                                    text, count=1)
+    return soubory
+
+
+def stare_archivy(nove: dict, dnes: str = "") -> list[Path]:
     """Previous wordings no notice of the stamp `nove` points at any more:
     their day has come (vydani dropped "drive"), they go at the next
-    stamped run (the review of #419, 8). Only our own names
+    stamped run (the review of #419, 8) — but not before the end of a
+    replaced notice that links them (_DRZI_DO). Only our own names
     <stem>-<version>.html beside the pages with notice."""
     drzet = set(soubory_archivu(nove))
     stare = []
@@ -4707,7 +4940,9 @@ def stare_archivy(nove: dict) -> list[Path]:
         for stranka in stranky:
             for cesta in sorted(stranka.parent.glob(f"{stranka.stem}-*{stranka.suffix}")):
                 if re.fullmatch(re.escape(stranka.stem) + r"-\d+(?:\.\d+)+\.html", cesta.name) and cesta not in drzet:
-                    stare.append(cesta)
+                    drzi = _DRZI_DO.search(cesta.read_text(encoding="utf-8"))
+                    if not (drzi and drzi.group(1) > dnes):
+                        stare.append(cesta)
     return stare
 
 
@@ -4864,6 +5099,7 @@ def main() -> int:
             print(f"ZASTAVENO: předchozí znění {', '.join(stojici)} na main chybí — změnu nejde oznámit. "
                   "Nic nezapsáno.")
             return ZASTAVENO
+        soubory.update(archivy_bezicich(stav[0], nove, dnes, z_main))
         for cesta, text in soubory.items():
             cesta.parent.mkdir(parents=True, exist_ok=True)
             cesta.write_text(text, encoding="utf-8", newline="\n")
@@ -4871,7 +5107,7 @@ def main() -> int:
             # SimteGen (repo.spust_skript) reads it and tells the owner once:
             # the names only — the words stay in the product's pages.
             print(f"{_MIMO_CASTI} {dokument} {VERZE_DOKUMENTU[dokument][-1][0]}")
-        for cesta in stare_archivy(nove):
+        for cesta in stare_archivy(nove, dnes):
             cesta.unlink()
         if manifest.get(_VYDANI) != nove:
             manifest[_VYDANI] = nove
