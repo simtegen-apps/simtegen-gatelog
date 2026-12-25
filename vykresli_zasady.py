@@ -214,7 +214,18 @@ VERZE_DOKUMENTU = {
                ("2.10", "22. 12. 2026", "redakcni", "8424c10318f496b49ad764a6e6cf6b6f06bb7ebf1aa85f5490ecd5e554e22d9f",
                 "odstavec o nákupu přes Google Play uvádí s daty, kdo předplatné prodává: do 28. 2. 2027 v EHP "
                 "a ve Spojeném království Google Commerce Limited, od 1. 3. 2027 my (podmínky 2.10); "
-                "Google zůstává příjemcem týchž údajů a samostatným správcem — zpracování, údaje, příjemci ani práva se nemění")),
+                "Google zůstává příjemcem týchž údajů a samostatným správcem — zpracování, údaje, příjemci ani práva se nemění"),
+               # In force from its publication (_BEZ_LHUTY), also under a
+               # notice that waits for its day (_HNED_POD_CEKAJICI): the
+               # summary says so itself.
+               ("2.11", "24. 12. 2026", "vecna", "b482b46ae760e5bee000c8df4e49087915595c748e7ff79c55344d9d16ac9ea2",
+                ({"cast": "schranka",
+                  "cs": "Zásady nově popisují e-maily na podporu: schránku u Resendu, šifrovanou kopii u GitHubu, uložení "
+                        "u právních nároků až 3 roky a že je první čte asistent s umělou inteligencí; platí od "
+                        "zveřejnění.",
+                  "en": "The policy now covers e-mails to support: our Resend mailbox, an encrypted copy at GitHub, "
+                        "storage up to 3 years for legal claims, and an AI assistant reading them first; it applies "
+                        "from publication."},))),
     "podminky": (("2.2", "9. 12. 2026", "vecna", "718bf5ac276a40f70df1ddaaf5a4317ccfdfb0667d81d77eb62e9b7e2e5ceece",
                   ({"cast": "ai",
                     "cs": "Podmínky nově upravují pomocníka AI: návrh zkontrolujete, za uložené údaje "
@@ -396,13 +407,23 @@ VERZE_DOKUMENTU = {
                 ("2.6", "16. 12. 2026", "redakcni", "8b3864e2d84143e5acfd77feb6431f55f7f7cf371676e2f2a0bbc9406c2430c5",
                  "co zůstává po smazání účtu říká stejnou větou jako zásady a jejich tabulka — dřív jen doklady; "
                  "co a jak dlouho uchováváme, se nemění. U předplatného z Google Play: účet lze smazat i za "
-                 "jeho běhu, aplikace upozorní a po potvrzení smaže (tak to dělá už od 13. 12. 2026)")),
+                 "jeho běhu, aplikace upozorní a po potvrzení smaže (tak to dělá už od 13. 12. 2026)"),
+                # No notice binds this page or the record (_S_OZNAMENIM): the
+                # policy 2.11 tells the customers.
+                ("2.7", "24. 12. 2026", "vecna", "3ad3ea059f6c8b71b9cb608a96a72debf6ce422bfcbb01186d5a090d6e140a95",
+                 "komunikace s podporou: nejvýš 12 měsíců, ve firemní schránce u právních nároků nejdéle 3 roky; "
+                 "e-maily na podporu ani jejich šifrovaná kopie u GitHubu se smazáním účtu samy nemažou — stejně jako "
+                 "zásady 2.11 (advokát 24. 12. 2026)")),
     "zaznam": (("2.2", "9. 12. 2026", "vecna", "8df0733980a13b0094a888fb8a37ce9aafa0f99206109720b46a1e3b09e93c0c"),
                ("2.3", "9. 12. 2026", "redakcni", "aed6d3729d8001db12a02aa7a675bbdcc027847287a100359e1abac916c6970d",
                 "jen kód: řádek s verzí se počítá pro každý dokument zvlášť, záznam beze změny"),
                ("2.4", "20. 12. 2026", "redakcni", "daf584d5c1f0d95170171f58ca535cbf077dd7e8fc8e5a7af5319638c0998fd2",
                 "Google u nákupu přes Google Play je v A.2 mezi příjemci jako samostatný správce, ne v A.3 a části B "
-                "mezi zpracovateli (advokát 18. 12. 2026) — vlastní evidence správce, zpracování se nemění")),
+                "mezi zpracovateli (advokát 18. 12. 2026) — vlastní evidence správce, zpracování se nemění"),
+               ("2.5", "24. 12. 2026", "vecna", "96b7f12232169e15d1fc6c8e0a98fbe2a13b2cf2fa4f00af49c893c91776df4c",
+                "příjem pošty na adresu podpory: účel u Resendu, GitHubu (šifrovaná kopie) a Anthropicu, doba nejvýš "
+                "12 měsíců a u právních nároků nejdéle 3 roky s jejich právním základem — stejně jako zásady 2.11 "
+                "(advokát 24. 12. 2026)")),
 }
 # The renderers behind each document: its fingerprint covers them and
 # everything they reach in this file (otisk_dokumentu).
@@ -630,7 +651,7 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
                 # stands (the review of #447, round 2).
                 konec = str(zaznam.get(_OZNAMIT_DO) or "")
                 if not _DEN.fullmatch(konec) or date.fromisoformat(konec) <= dnes:
-                    for klic in ("drive", "casti", _OZNAMIT_DO, _OZNAMENO, _VLASTNI):
+                    for klic in _KLICE_OZNAMENI:
                         nove[dokument].pop(klic, None)
                 continue
             if zaznam.get("drive") and _DEN.fullmatch(str((posun or {}).get(dokument) or "")) \
@@ -638,8 +659,7 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
                     and (date.fromisoformat(platne_od) > dnes or dokument in drzet):
                 nove[dokument].update(od=str(posun[dokument]), vydano=dnes.isoformat())
             elif zaznam.get("drive") and date.fromisoformat(platne_od) <= dnes and dokument not in drzet:
-                del nove[dokument]["drive"]
-                for klic in ("casti", _OZNAMENO, _VLASTNI):
+                for klic in _KLICE_OZNAMENI:
                     nove[dokument].pop(klic, None)
             continue
         drive = zaznam.get("verze") or (predchozi or {}).get(dokument)
@@ -715,8 +735,12 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
         # about the whole document would carry such a change in at once
         # (the firm's lawyer, task 13). None = all rows, as without pages.
         hned = bool(vecna) and not ceka and _bez_lhuty(dokument, drive, casti or None)
-        od = dnes + timedelta(days=_lhuta()) if vecna and not hned else dnes
-        if vecna and not hned and (pevny := _pevny_den(dokument, drive, casti or None)):
+        # Joins a waiting notice and holds from its own publication: the day
+        # already announced stays (below, never earlier). Not once that day
+        # has passed (a held notice): then the full term, as for any change.
+        nezdrzi = bool(ceka) and vecna and platne_od > dnes.isoformat() and _nezdrzi(dokument, zaznam, casti)
+        od = dnes + timedelta(days=_lhuta()) if vecna and not hned and not nezdrzi else dnes
+        if vecna and not hned and not nezdrzi and (pevny := _pevny_den(dokument, drive, casti or None)):
             od = max(od, date.fromisoformat(pevny))
         if platne_od and date.fromisoformat(platne_od) > od:
             od = date.fromisoformat(platne_od)
@@ -734,6 +758,11 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
                 nove[dokument][_VLASTNI] = zaznam[_VLASTNI]
             if ceka and not vecna:
                 nove[dokument][_OZNAMENO] = str(zaznam.get(_OZNAMENO) or zaznam["verze"])
+                if _DEN_OZNAMEN in zaznam:
+                    nove[dokument][_DEN_OZNAMEN] = zaznam[_DEN_OZNAMEN]
+            if nezdrzi:
+                nove[dokument][_DEN_OZNAMEN] = str(zaznam.get(_DEN_OZNAMEN) or zaznam.get(_OZNAMENO)
+                                                   or zaznam["verze"])
             # Main's own waiting notice told the Play part (_PLAY): it is
             # not a passage the comparison finds, so it would drop out of
             # "casti" here — and with it the page's word that Play holds
@@ -743,12 +772,12 @@ def vydani(manifest: dict, dnes, predchozi: dict | None = None, posun: dict | No
             # words along and they are told on, not cut short — as what the
             # previous wording has already (_uz_plati), not as new. So does
             # the right to object (Pneusklad until 24. 1. 2027), unless this
-            # version changes that passage again and tells it itself.
+            # version changes that passage again and tells it itself, and
+            # the mail to the support address.
             if (ceka or bezi) and isinstance(nove[dokument].get("casti"), list):
                 rekli = set(zaznam["casti"] if isinstance(zaznam.get("casti"), list) else ())
                 dal = _uz_plati(dokument, rekli) if bezi else rekli & {_PLAY, *_UZ_ZMENA}
-                if "namitka" in nove[dokument]["casti"]:
-                    dal = dal - {_NAMITKA_UZ}
+                dal -= {_UZ_ZNACKA[c] for c in ("namitka", _SCHRANKA) if c in nove[dokument]["casti"]}
                 if dal:
                     nove[dokument]["casti"] = sorted(set(nove[dokument]["casti"]) | dal)
     for dokument, zmena in (vlastni or {}).items():
@@ -813,7 +842,22 @@ _BEZ_LHUTY = {
     # the policy binds no customer, it only describes a right the law
     # gives anyway; told all the same.
     ("zasady", "2.6"): "advokát 13. 12. 2026: zásady zákazníka nezavazují, širší námitka platí hned",
+    # The mail to the support address: the mailbox has run since 24. 12. 2026,
+    # the processors stay the same, and 38 days of a policy that does not say
+    # what happens with that mail would be worse than no term (Art. 13 GDPR).
+    ("zasady", "2.11"): "advokát 24. 12. 2026: zásady jen dohánějí stávající provoz schránky, platí hned",
 }
+# The parts of such changes that hold from the publication also where the
+# document waits for the day of another change, because the page says so under
+# its version line (_schranka_uz_ted). Joining a waiting notice, they are told
+# in it under a new version — a new e-mail — and leave its day alone (vydani,
+# _nezdrzi). The day was announced under an earlier version; the stamp names
+# it, for as long as the notice waits, so that SimteGen measures the day by
+# that rollout and not by the new e-mail's (manifest_pr.posun_tick): a rollout
+# begun today would put the promised day off.
+_SCHRANKA = "schranka"
+_HNED_POD_CEKAJICI = (_SCHRANKA,)
+_DEN_OZNAMEN = "den_oznamen"
 # The other road to "in force at once": a live product that newly sells in
 # the Google Play app (its own Play module — stavitel.PLAY_MANIFEST, the
 # maintenance build of aplikace_tick — not a row of the template). Without
@@ -888,6 +932,8 @@ _PLAY_UZ_ZMENA = {
 # — _BEZ_LHUTY): Pneusklad tells it until 24. 1. 2027, and a change that waits
 # for its day must not end that notice without a word (the review of #524, 5).
 _NAMITKA_UZ = "namitka_uz_drive"
+# And for the mail to the support address (zasady 2.11).
+_SCHRANKA_UZ = "schranka_uz_drive"
 # mark in "casti" → {document: words}: what a replaced running notice told and
 # the previous wording has already.
 _UZ_ZMENA = {
@@ -897,8 +943,14 @@ _UZ_ZMENA = {
                          "už předchozí verze {drive} a platí už teď.",
                    "en": "The right to object to any processing based on our legitimate interest is already described "
                          "in the previous version {drive} and already applies."}},
+    _SCHRANKA_UZ: {
+        "zasady": {"cs": "E-maily na podporu (schránku u společnosti Resend, šifrovanou kopii u GitHubu, dobu uložení "
+                         "a čtení asistentem s umělou inteligencí) popisuje už předchozí verze {drive} a platí už teď.",
+                   "en": "E-mails to support (our mailbox at Resend, the encrypted copy at GitHub, how long they are "
+                         "kept and that an AI assistant reads them) are already described in the previous version {drive}, which already applies to "
+                         "them."}},
 }
-_UZ_ZNACKA = {_PLAY: _PLAY_UZ, "namitka": _NAMITKA_UZ, **{znacka: znacka for znacka in _UZ_ZMENA}}
+_UZ_ZNACKA = {_PLAY: _PLAY_UZ, "namitka": _NAMITKA_UZ, _SCHRANKA: _SCHRANKA_UZ, **{znacka: znacka for znacka in _UZ_ZMENA}}
 
 
 def _uz_plati(dokument: str, casti) -> set:
@@ -930,6 +982,8 @@ _OD_ZVEREJNENI = "od_zverejneni"
 # starts again would move the day. A new substantive change, or a part the
 # e-mail did not name, is a new notice: no key.
 _OZNAMENO = "oznameno"
+# The stamp's keys that belong to a notice and go with it.
+_KLICE_OZNAMENI = ("drive", "casti", _OZNAMIT_DO, _OZNAMENO, _DEN_OZNAMEN, "vlastni")
 
 
 def _jak_bylo_oznameno(zaznam: dict, casti) -> bool:
@@ -950,6 +1004,23 @@ def _bez_lhuty(dokument: str, drive: str | None, casti) -> bool:
     whole document would decide alone."""
     recene = _recene(dokument, drive, casti)
     return bool(recene) and all((dokument, r[0]) in _BEZ_LHUTY for r in recene)
+
+
+def _nezdrzi(dokument: str, zaznam: dict, casti) -> bool:
+    """May this version join main's waiting notice (`zaznam`) and leave its
+    day alone? Only when all it adds to what that notice told are parts of
+    _HNED_POD_CEKAJICI, each by a row exempt from the term: anything else is
+    new to the customer and gets the full one. `casti` as in vydani (None =
+    no pages to compare, every part)."""
+    recene = _recene(dokument, zaznam["verze"], casti)
+    if not recene or not all((dokument, r[0]) in _BEZ_LHUTY for r in recene):
+        return False
+    rekli = zaznam.get("casti")
+    nove = {c.get("cast") for r in recene for c in _shrnuti(r) or ({},)
+            if casti is None or c.get("cast") is None or c["cast"] in casti}
+    if casti is not None:
+        nove |= set(casti) - set(rekli if isinstance(rekli, list) else casti)
+    return nove <= set(_HNED_POD_CEKAJICI)
 
 
 def _recene(dokument: str, drive: str | None, casti) -> list[tuple]:
@@ -1106,6 +1177,10 @@ _CASTI = {
     # told again.
     "namitka": {"zasady": (r"<li><strong>Právo vznést námitku</strong>.*?</li>",
                            r"<li><strong>Right to object</strong>.*?</li>")},
+    # The mail to the support address (2.11): the section on support, whole.
+    # What the version says of it elsewhere (the purposes, the period) comes
+    # with it.
+    _SCHRANKA: {"zasady": ("_PODPORA_AI_CS", "_PODPORA_AI_EN")},
     # The terms' čl. 9, its first paragraph: how the customer ends the
     # contract (_ukonceni_cs). 2.8 says there how a Google Play subscription
     # ends. Only where the paragraph speaks of Google Play: a product without
@@ -1658,7 +1733,8 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
                               or (_OZNAMIT_DO in b and not _DEN.fullmatch(str(b[_OZNAMIT_DO] or "")))
                               or (_OD_ZVEREJNENI in b and b[_OD_ZVEREJNENI] is not True)
                               or (_VLASTNI in b and not (_vlastni_ok(b[_VLASTNI]) and b.get("drive")))
-                              or (_OZNAMENO in b and _zaklad_verze(b[_OZNAMENO]) not in [r[0] for r in radky])):
+                              or any(k in b and _zaklad_verze(b[k]) not in [r[0] for r in radky]
+                                     for k in (_OZNAMENO, _DEN_OZNAMEN))):
             chyby.append(f"{dokument}: razítko neodpovídá verzi {verze} šablony")
             continue
         if main is None:
@@ -1731,6 +1807,9 @@ def vydani_nesedi(manifest: dict, dnes=None, main: tuple[dict, dict] | None = No
         elif b.get(_OZNAMENO) != cekane.get(_OZNAMENO):
             chyby.append(f"{dokument}: oznámeno pod verzí {b.get(_OZNAMENO)} — z vydání {b['vydano']} a main "
                          f"vychází {cekane.get(_OZNAMENO)} (zákazníci by dostali oznámení dvakrát, nebo vůbec)")
+        elif b.get(_DEN_OZNAMEN) != cekane.get(_DEN_OZNAMEN):
+            chyby.append(f"{dokument}: den účinnosti oznámen pod verzí {b.get(_DEN_OZNAMEN)} — z main vychází "
+                         f"{cekane.get(_DEN_OZNAMEN)}")
         elif porovnej is not None and b.get("casti") != cekane.get("casti"):
             chyby.append(f"{dokument}: části shrnutí {b.get('casti')} — změna textu produktu proti main dává "
                          f"{cekane.get('casti')}")
@@ -1771,16 +1850,17 @@ def _vyvoj_razitka(m: dict, b: dict, dnes) -> bool:
         # In force already: the only change is its notice ending (vydani);
         # the mark _OD_ZVEREJNENI stays, so b keeps it like main.
         konec = str(m.get(_OZNAMIT_DO) or "")
-        return (b == {k: v for k, v in m.items() if k not in ("drive", "casti", _OZNAMIT_DO, _OZNAMENO, _VLASTNI)}
+        return (b == {k: v for k, v in m.items() if k not in _KLICE_OZNAMENI}
                 and (not _DEN.fullmatch(konec) or date.fromisoformat(konec) <= dnes))
-    if b == {k: v for k, v in m.items() if k not in ("drive", "casti", _OZNAMENO, _VLASTNI)}:
+    if b == {k: v for k, v in m.items() if k not in _KLICE_OZNAMENI}:
         return date.fromisoformat(m["od"]) <= dnes
     try:
         vydano = date.fromisoformat(str(b.get("vydano")))
     except ValueError:
         return False
     return (set(b) == set(m) and b.get("drive") == m["drive"] and b.get("verze") == m.get("verze")
-            and b.get(_OZNAMENO) == m.get(_OZNAMENO) and b.get(_VLASTNI) == m.get(_VLASTNI)
+            and b.get(_OZNAMENO) == m.get(_OZNAMENO) and b.get(_DEN_OZNAMEN) == m.get(_DEN_OZNAMEN)
+            and b.get(_VLASTNI) == m.get(_VLASTNI)
             and _DEN.fullmatch(str(b.get("od") or "")) is not None and b["od"] > max(m["od"], dnes.isoformat())
             and str(b["vydano"]) > str(m.get("vydano") or "")
             and dnes - timedelta(days=_CERSTVE_RAZITKO_DNI) <= vydano <= dnes + timedelta(days=1))
@@ -2564,6 +2644,17 @@ def dorovnani_sedi(dorovnani: dict, koren: Path | str = ".") -> bool:
 # template itself adds; a manifest may still say otherwise for its product.
 RETENCE_LOGY = "30 dní"
 RETENCE_PODPORA = "12 měsíců"
+# The mail to the support address (the lawyer, 24. 12. 2026): since that day
+# it goes into the firm's mailbox at Resend, where what a claim needs stays
+# until it is time-barred. The firm's own fact, not a product's: a product's
+# retence_podpora sets the first period only.
+_RETENCE_SCHRANKA = "; ve firemní schránce u reklamací, odstoupení od smlouvy či jiných právních nároků nejdéle 3 roky"
+
+
+def _retence_podpory(manifest: dict) -> str:
+    return f"nejvýš {manifest.get('retence_podpora') or RETENCE_PODPORA}{_RETENCE_SCHRANKA}"
+
+
 BALANCNI_TEST = "proveden 24. 11. 2026 (dokument vede správce, na vyžádání jej předloží)"
 
 # Processors the template itself brings. A product adds its own via
@@ -2601,6 +2692,49 @@ _ANTHROPIC = {
             "vyřizuje člověk",
     "dpa": "https://www.anthropic.com/legal/data-processing-addendum",
 }
+
+
+# What three processors do with the mail customers send to the support address
+# (the wording the lawyer approved 24. 12. 2026): (Czech, English), added to
+# the purpose where it is printed — in the policy and the record. Not a
+# manifest's purpose: products word Resend's their own way (Pneusklad's
+# preparation list, Gatelog's reminders), a refresh writing into it would
+# overwrite them or stop at the owner as new processing, and the DPA prints
+# the same purposes. The DPA does not say it: that mail is our own agenda as
+# the controller, no data the customer entrusted to us (the same answer).
+_POSTA_RESEND = ("; příjem a uchování firemní pošty (e-maily, které nám pošlete na adresu podpory, včetně příloh; "
+                 "přijde-li zpráv mimořádně mnoho, uložíme z nich jen kopii textu bez příloh, u velmi dlouhých zpráv "
+                 "zkrácenou)",
+                 "; receiving and keeping our company's mail (the e-mails you send to our support address, including "
+                 "attachments; if an exceptional number of messages arrives, we keep only a copy of their text without "
+                 "attachments, shortened for very long messages)")
+# GitHub (the lawyer's second answer of the same day): the copy the firm's
+# mail Worker stores carries the sender's address, so the words "no e-mail,
+# no name" beside it must be read of the reports from the app only.
+_POSTA_GITHUB = ("; dále zašifrovaná kopie e-mailů, které nám pošlete na adresu podpory (odesílatel, předmět a text, bez "
+                 "příloh); GitHub z ní vidí jen nečitelný blok",
+                 "; also an encrypted copy of the e-mails you send to our support address (sender, subject and text, "
+                 "without attachments); GitHub sees only an unreadable block of it")
+_JEN_HLASENI = ((re.compile(r"; (?=bez (?:e-mailu a jména|údajů o účtu)\))"), "; u hlášení z aplikace "),
+                (re.compile(r"; (?=no e-mail, no name\))"), "; for reports from the app "))
+_POSTA_ANTHROPIC = ("; u e-mailu jeho předmět a text", "; for an e-mail its subject and text")
+# Where the sentence on what the model reads ends in _ANTHROPIC and its English.
+_POSTA_ZA = ("sami do textu nenapíšete", "into the text yourself")
+
+
+def _s_postou(s: dict, ucel: str, en: bool = False) -> str:
+    """The purpose of processor `s` with what it does with the mail to the
+    support address."""
+    i, nazev = 1 if en else 0, s.get("nazev")
+    if nazev == "Resend":
+        return ucel + _POSTA_RESEND[i]
+    if nazev == "GitHub":
+        vzor, uvod = _JEN_HLASENI[i]
+        return vzor.sub(uvod, ucel) + _POSTA_GITHUB[i]
+    if nazev == _ANTHROPIC["nazev"]:
+        pred, za, konec = ucel.partition(_POSTA_ZA[i])
+        return pred + za + _POSTA_ANTHROPIC[i] + konec
+    return ucel
 
 
 def _sluzby(manifest: dict) -> list[dict]:
@@ -3118,8 +3252,9 @@ def _play_prijemce_en(manifest: dict) -> str:
   only as an aggregate count, not linked to you. Nothing from accounts paid by invoice goes to Google.</p>"""
 
 
-def _radky_sluzby(manifest: dict) -> str:
-    """The processors (_zpracovatele) as the Czech policy and DPA list them."""
+def _radky_sluzby(manifest: dict, navic=None) -> str:
+    """The processors (_zpracovatele) as the Czech policy and DPA list them.
+    `navic` (service, purpose): the purpose as the policy says it (_s_postou)."""
     rows = []
     for s in _zpracovatele(manifest):
         plny, _, kde, dpa = _zpracovatel_radek(s)
@@ -3135,6 +3270,8 @@ def _radky_sluzby(manifest: dict) -> str:
         # review of 1. 12. 2026 asked for it among the processors; the
         # product's own wording of the hosting purpose stays as it is.
         ai_txt = "; také AI brána pomocníka AI" if s.get("nazev") == "Cloudflare" and _ai(manifest) else ""
+        if navic is not None:
+            ucel = navic(s, ucel)
         rows.append(f"    <li><strong>{_esc(plny)}</strong> — {_esc(ucel)}{ai_txt}{kde_txt}{odkaz}</li>")
     return "\n".join(rows)
 
@@ -3358,10 +3495,12 @@ def _ukladame(manifest: dict) -> list[dict]:
         "entita": "podpora a komunikace",
         "ucel": "vyřízení dotazu nebo požadavku podpory",
         "pole": "e-mailová adresa a obsah komunikace",
-        "zaklad": "plnění smlouvy, u nezákazníků oprávněný zájem",
-        "zaklad_cl": "čl. 6/1/b, u nezákazníků čl. 6/1/f",
+        "zaklad": "plnění smlouvy, u nezákazníků oprávněný zájem; u právních nároků oprávněný zájem určit a hájit "
+                  "právní nároky (čl. 6 odst. 1 písm. f) GDPR)",
+        "zaklad_cl": "čl. 6/1/b, u nezákazníků čl. 6/1/f; u právních nároků čl. 6/1/f — oprávněný zájem určit a hájit "
+                     "právní nároky",
         "subjekty": "zákazníci, zájemci",
-        "retence": manifest.get("retence_podpora") or RETENCE_PODPORA,
+        "retence": _retence_podpory(manifest),
     })
     rows.append({
         "entita": "účetní a daňové doklady",
@@ -3433,21 +3572,21 @@ def _role_odstavec_en(manifest: dict) -> str:
 # (web/simtegen.js sg.hlaseni.ai) and the signature of every answer the
 # agent writes (SimteGen podpora.py).
 _PODPORA_AI_CS = """  <h2>Podpora a umělá inteligence</h2>
-  <p>Hlášení a dotazy, které nám pošlete z aplikace, nejprve přečte náš <strong>asistent s umělou
+  <p>Hlášení a dotazy, které nám pošlete z aplikace nebo e-mailem, nejprve přečte náš <strong>asistent s umělou
   inteligencí</strong> (model společnosti Anthropic). Hlášení roztřídí a na běžné dotazy odpoví sám
   z popisu aplikace; každá jeho odpověď je tak označená. Chyby, přání, složitější a právní věci
   (odstoupení, vrácení peněz, žádosti o údaje) vyřizuje člověk. Asistent nerozhoduje o vašich právech
-  ani o vašem účtu. Asistent vidí text hlášení a technické údaje o stránce, ne váš e-mail ani jméno —
-  pokud je sami do textu nenapíšete; nepište proto do hlášení osobní údaje svých zákazníků.</p>
+  ani o vašem účtu. Asistent vidí text hlášení a technické údaje o stránce, u e-mailu jeho předmět
+  a text, ne vaši e-mailovou adresu ani jméno — pokud je sami do textu nenapíšete; nepište proto do hlášení osobní údaje svých zákazníků.</p>
 """
 
 _PODPORA_AI_EN = """  <h2>Support and artificial intelligence</h2>
-  <p>Reports and questions you send us from the app are first read by our <strong>artificial
+  <p>Reports and questions you send us from the app or by e-mail are first read by our <strong>artificial
   intelligence assistant</strong> (a model by Anthropic). It sorts the reports and answers ordinary
   questions by itself from the description of the app; each of its answers is marked as such. Bugs,
   wishes, more complex and legal matters (withdrawal, refunds, data requests) are handled by a person. The
   assistant does not decide about your rights or your account. It sees the text of the report and
-  technical details of the page, not your e-mail or name — unless you write them into the text yourself;
+  technical details of the page, and for an e-mail its subject and text, not your e-mail address or name — unless you write them into the text yourself;
   so please do not put your own customers' personal data into a report.</p>
 """
 
@@ -3632,6 +3771,29 @@ def _play_uz_ted(manifest: dict, dokument: str, *, en: bool = False) -> str:
   na fakturu se nic nemění.</p>"""
 
 
+def _schranka_uz_ted(manifest: dict, *, en: bool = False) -> str:
+    """Under the version line while the policy waits for its day and its
+    notice tells the mail to the support address (_HNED_POD_CEKAJICI): that
+    description holds from the publication, the rest from the day. Nothing
+    once the policy holds."""
+    if not _predchozi(manifest, "zasady") or _vydano_hned(manifest, "zasady"):
+        return ""
+    casti = manifest[_VYDANI]["zasady"].get("casti")
+    if isinstance(casti, list) and _SCHRANKA not in casti:
+        return ""
+    den = _verze(manifest, "zasady")[1]
+    if en:
+        return f"""
+  <p class="uz-ted">Our mailbox for e-mails to support is already in use. What this policy says of these
+  e-mails (receiving and keeping them at Resend, their encrypted copy at GitHub, how long we keep them, and that an artificial
+  intelligence assistant reads them first) therefore applies from its publication, not only from
+  {_en_datum(den)}.</p>"""
+    return f"""
+  <p class="uz-ted">Firemní schránku pro e-maily na podporu už používáme. Co tyto zásady o těchto e-mailech
+  říkají (příjem a uchování u společnosti Resend, zašifrovaná kopie u GitHubu, doba uložení a to, že je nejprve čte asistent s umělou
+  inteligencí), proto platí už od jejich zveřejnění, ne až od {den}.</p>"""
+
+
 def vykresli_zasady(manifest: dict) -> str:
     produkt = _produkt(manifest)
     rows = "\n".join(
@@ -3641,7 +3803,7 @@ def vykresli_zasady(manifest: dict) -> str:
     )
     return f"""{_hlava(f"Zásady zpracování údajů — {produkt}")}
   <h1>Zásady zpracování údajů</h1>
-{_meta(manifest, "zasady")}{_tlacitko_uz_ted(manifest)}{_play_uz_ted(manifest, "zasady")}
+{_meta(manifest, "zasady")}{_tlacitko_uz_ted(manifest)}{_play_uz_ted(manifest, "zasady")}{_schranka_uz_ted(manifest)}
 
   <p>Služba <strong>{_esc(produkt)}</strong>, provozovatel a správce údajů
   {_identita_html(manifest, plna=False)}.{" Nejsme plátci DPH." if _neplatce(manifest) else ""} S dotazy k údajům nás kontaktujte na uvedeném e-mailu.</p>
@@ -3676,7 +3838,7 @@ def vykresli_zasady(manifest: dict) -> str:
   Kategoriemi příjemců jsou dále {_dalsi_prijemci(manifest)}v nezbytném
   rozsahu orgány veřejné moci, ukládá-li nám to zákon.</p>
   <ul>
-{_radky_sluzby(manifest)}
+{_radky_sluzby(manifest, _s_postou)}
   </ul>{_play_prijemce_cs(manifest)}
 
 {_PODPORA_AI_CS}
@@ -3711,7 +3873,7 @@ def vykresli_zasady(manifest: dict) -> str:
     (Účet → Smazat účet), postup i bez aplikace je na stránce
     <a href="smazani-uctu.html">Smazání účtu</a>. Z provozní databáze se údaje smažou okamžitě, ze zabezpečených
     záloh nejpozději do 30 dnů, kdy se zálohy přepíší. {_HLASENI_GITHUB_CS}
-    {_zustava(manifest)}</li>
+    {_zustava(manifest)} {_kopie_posty(manifest)}</li>
     <li>Máte také právo na <strong>opravu</strong>, <strong>omezení zpracování</strong>
     a <strong>přenositelnost</strong> údajů — napište nám na kontaktní e-mail výše.</li>
     <li><strong>Právo vznést námitku</strong> (čl. 21 GDPR): proti jakémukoli zpracování
@@ -4353,7 +4515,8 @@ def vykresli_zaznam(manifest: dict) -> str:
     for s in _zpracovatele(manifest):
         plny, zeme, kde, _ = _zpracovatel_radek(s)
         zaruky = "standardní smluvní doložky EK (čl. 46/2/c), případně rámec EU–USA pro ochranu údajů"
-        zprac.append(f"| {plny}{f' ({zeme})' if zeme else ''} | {s.get('ucel', '')} | {kde or '—'} | {zaruky} |")
+        zprac.append(f"| {plny}{f' ({zeme})' if zeme else ''} | {_s_postou(s, s.get('ucel', ''))} | "
+                     f"{kde or '—'} | {zaruky} |")
     zpracovatele_jmena = "; ".join(_zpracovatel_radek(s)[0] for s in _zpracovatele(manifest))
     entity_b = [u for u in manifest.get("ukladame") or [] if _role_zpracovatel(u)]
     radky_b = "\n".join(f"| {u.get('entita', '')} | {u.get('ucel', '')} | {u.get('pole', '')} | {u.get('retence', '')} |"
@@ -4405,6 +4568,8 @@ v rozsahu, v jakém to ukládá zákon. Údaje se neprodávají ani nepředávaj
 {chr(10).join(zprac)}
 
 Kopie záruk: uloženy u správce, na žádost poskytovány subjektům údajů.
+
+{_kopie_posty(manifest)}
 
 ### A.4 Technická a organizační opatření (obecný popis, čl. 30 odst. 1 písm. g)
 
@@ -4582,7 +4747,7 @@ def _zustava(manifest: dict, *, en: bool = False) -> str:
     and the deletion page, from the same facts as the policy's table (they
     said "only accounting documents" beside a table that lists more). Each
     item only where the product keeps it."""
-    podpora = manifest.get("retence_podpora") or RETENCE_PODPORA
+    podpora = _retence_podpory(manifest)
     if en:
         polozky = ["accounting and tax documents (invoices) for as long as the law requires"]
         if _ma_odstoupeni(manifest):
@@ -4601,6 +4766,38 @@ def _zustava(manifest: dict, *, en: bool = False) -> str:
         veta += (" otisk vaší e-mailové adresy (ne adresu samotnou) a datum vzniku účtu 12 měsíců od smazání účtu, "
                  "aby nové přihlášení nedávalo novou zkušební dobu,")
     return f"{veta} a e-mailovou komunikaci s podporou {_esc(podpora)}."
+
+
+# The encrypted copy of an e-mail to support (the lawyer, 24. 12. 2026, his
+# wording; in two sentences, so that the note on GitHub's history covers the
+# deletion after the period as well): as long as the correspondence itself,
+# never "while we keep the records there" — with our key it is personal data.
+def _kopie_posty(manifest: dict, *, en: bool = False) -> str:
+    doba = manifest.get("retence_podpora") or RETENCE_PODPORA
+    if en:
+        return (f"We keep the encrypted copy of an e-mail you sent to our support address at GitHub for the same time as "
+                f"the correspondence with support (at most {_esc(_en_cas(doba))}, for legal claims for no longer than "
+                "3 years); at your request we delete it earlier. Deleting means that we replace its text with a "
+                "deletion notice; the earlier encrypted form may remain in GitHub's edit history, but it cannot be "
+                "read without our key.")
+    return ("Zašifrovanou kopii e-mailu, který jste nám poslali na adresu podpory, uchováváme u GitHubu po stejnou dobu "
+            f"jako komunikaci s podporou (nejvýš {_esc(doba)}, u právních nároků nejdéle 3 roky); na vaši žádost ji "
+            "smažeme dříve. Smazání znamená, že její text nahradíme větou o smazání; starší zašifrovaná podoba může "
+            "zůstat v historii úprav GitHubu, bez našeho klíče ji však přečíst nelze.")
+
+
+def _posta_po_smazani(manifest: dict, *, en: bool = False) -> str:
+    """The deletion page, right after what happens to the reports: the same
+    must not be read of the e-mails (the same answer). "You can ask", not
+    "we delete": an e-mail a legal claim needs may be kept (Art. 17(3)(e))."""
+    doba = manifest.get("retence_podpora") or RETENCE_PODPORA
+    if en:
+        return ("E-mails you sent to our support address are not deleted with the account, nor is their encrypted copy at "
+                f"GitHub: we keep them for at most {_esc(_en_cas(doba))}, for legal claims for no longer than 3 years; you "
+                "can ask us to delete them sooner.")
+    return ("E-maily, které jste nám poslali na adresu podpory, se smazáním účtu samy nesmažou, ani jejich zašifrovaná "
+            f"kopie u GitHubu: uchováváme je nejvýš {_esc(doba)}, u právních nároků nejdéle 3 roky; o dřívější "
+            "smazání nás můžete požádat.")
 
 
 def vykresli_smazani(manifest: dict) -> str:
@@ -4649,6 +4846,7 @@ def vykresli_smazani(manifest: dict) -> str:
     chyb se z provozní databáze smažou <strong>okamžitě</strong>, ze zabezpečených záloh
     nejpozději do 30 dnů.</li>
     <li>{_HLASENI_GITHUB_CS}</li>
+    <li>{_posta_po_smazani(manifest)}</li>
     <li>{_zustava(manifest)}</li>
     <li>Souhrnné počty bez vazby na účet (např. kolik lidí službu navštívilo) nejsou
     osobní údaje a zůstávají.</li>
@@ -4674,6 +4872,7 @@ def vykresli_smazani(manifest: dict) -> str:
     <li>The account, all data you entered, sign-in records and bug reports are deleted from
     the live database <strong>immediately</strong> and from secured backups within 30 days.</li>
     <li>{_HLASENI_GITHUB_EN}</li>
+    <li>{_posta_po_smazani(manifest, en=True)}</li>
     <li>{_zustava(manifest, en=True)}</li>
     <li>Aggregate counts not linked to any account (such as how many people visited) are not
     personal data and stay.</li>
@@ -4768,8 +4967,10 @@ _EN_UPOMINKY_RECENZE = ("and so that the request to rate the app in Google Play 
 # Standard legal bases as the template writes them.
 _EN_ZAKLAD = {
     "plnění smlouvy": "performance of the contract",
-    "plnění smlouvy, u nezákazníků oprávněný zájem": "performance of the contract; legitimate interest for "
-                                                      "non-customers",
+    "plnění smlouvy, u nezákazníků oprávněný zájem; u právních nároků oprávněný zájem určit a hájit "
+    "právní nároky (čl. 6 odst. 1 písm. f) GDPR)": "performance of the contract; legitimate interest for non-customers; "
+                                                   "for legal claims our legitimate interest in establishing and "
+                                                   "defending legal claims (Article 6(1)(f) GDPR)",
     "oprávněný zájem — vyhodnocení účinnosti propagace": "legitimate interest — measuring how well our "
                                                          "promotion works",
     "oprávněný zájem — funkční a bezpečná služba": "legitimate interest — a working and secure service",
@@ -4784,6 +4985,10 @@ _EN_ZAKLAD = {
 # Retention as the template and products usually write it: the fixed
 # phrases, then "N <unit>". Whatever stays Czech is marked.
 _EN_CAS_FRAZE = (
+    # The support mail (_retence_podpory), before the units change its words.
+    (_RETENCE_SCHRANKA, "; in our company mailbox, for complaints, withdrawals from the contract or other legal claims, "
+                        "for no longer than 3 years"),
+    ("nejvýš", "at most"),
     ("do smazání účtu zákazníkem", "until the customer deletes the account"),
     # The template's own "zdroj příchodu" row (25. 11. 2026: it stayed Czech,
     # marked, in every English policy).
@@ -5173,6 +5378,7 @@ def vykresli_privacy(manifest: dict) -> str | None:
     sluzby = []
     for s in _zpracovatele(manifest):
         plny, ucel, kde = _sluzba_en(s)
+        ucel = _s_postou(s, ucel, en=True)
         odkaz = f' (<a href="{_esc(s["dpa"])}">data processing agreement</a>)' if s.get("dpa") else ""
         sluzby.append(f"    <li><strong>{_esc(plny)}</strong> — {_esc(ucel)}{f' ({_esc(kde)})' if kde else ''}{odkaz}</li>")
     cookies = []
@@ -5181,7 +5387,7 @@ def vykresli_privacy(manifest: dict) -> str | None:
         cookies.append(f"    <li><code>{_esc(c.get('nazev', ''))}</code> — {_esc(ucel)}; valid for {_esc(trvani)}.</li>")
     return f"""{_hlava_en(f"Privacy policy — {produkt}")}
   <h1>Privacy policy</h1>
-{_meta_en(manifest, "zasady", "zasady.html")}{_tlacitko_uz_ted(manifest, en=True)}{_play_uz_ted(manifest, "zasady", en=True)}
+{_meta_en(manifest, "zasady", "zasady.html")}{_tlacitko_uz_ted(manifest, en=True)}{_play_uz_ted(manifest, "zasady", en=True)}{_schranka_uz_ted(manifest, en=True)}
 
   <p>The service <strong>{_esc(produkt)}</strong> is operated by, and your data is controlled by,
   {_identita_en(manifest, plna=False)}.{" We are not VAT payers." if _neplatce(manifest) else ""} Contact us at that e-mail with any question about your data.</p>
@@ -5249,7 +5455,7 @@ def vykresli_privacy(manifest: dict) -> str | None:
     steps, also without the app, are on the page <a href="smazani-uctu.html">Deleting your account</a>.
     Data is deleted from the live database immediately and from secured backups within 30 days, when the
     backups are overwritten. {_HLASENI_GITHUB_EN}
-    {_zustava(manifest, en=True)}</li>
+    {_zustava(manifest, en=True)} {_kopie_posty(manifest, en=True)}</li>
     <li>You also have the right to <strong>rectification</strong>, <strong>restriction of
     processing</strong> and <strong>data portability</strong> — write to the contact e-mail above.</li>
     <li><strong>Right to object</strong> (Article 21 GDPR): you may object at any time, at the contact
