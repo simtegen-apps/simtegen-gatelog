@@ -33,6 +33,7 @@ import contextlib
 import gzip
 import http.server
 import json
+import math
 import os
 import re
 import shutil
@@ -1419,11 +1420,24 @@ _GRAFIKA = (1024, 500, """<div class="sgk" style="width:1024px;height:500px;--te
 _TELEFON_SNIMEK = (360, 720, 3.0)
 _TABLET_SNIMEK = (1180, 820, 1380 / 1180)
 
+# The sentence is measured in its own font. A page written by document.write
+# says "complete" with its stylesheets still on the way, and until they are in
+# there is no font to wait for: fonts.ready is resolved at once. A busy machine
+# then measured the fallback font and put the device elsewhere (review of
+# #548, 27. 12. 2026). So: the stylesheets first, then each text's font by
+# name. Returns how much of the screen the picture shows, as a multiple of
+# the screen's width — the picture's edge cuts the rest off.
 _DOPLN = r"""
 (async (st, ti, src) => {
   document.getElementById('st').textContent = st;
   const titulek = document.getElementById('ti');
   titulek.textContent = ti;
+  for (const styl of document.querySelectorAll('link'))
+    if (!styl.sheet) await new Promise((hotovo) => { styl.onload = styl.onerror = hotovo; setTimeout(hotovo, 10000); });
+  for (const e of document.querySelectorAll('.sgk *')) {
+    const s = getComputedStyle(e), text = e.textContent.trim();
+    if (text) await document.fonts.load(s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily, text);
+  }
   await document.fonts.ready;
   // A one- or two-line sentence leaves room: the device moves up under it
   // (never below the designed position), so more of the screen shows.
@@ -1435,12 +1449,60 @@ _DOPLN = r"""
   const img = document.getElementById('img');
   if (img && src) { img.src = src; try { await img.decode(); } catch (e) {} }
   await document.fonts.ready;
-  return true;
+  const obrazovka = img.getBoundingClientRect();
+  return (document.querySelector('.sgk').getBoundingClientRect().bottom - obrazovka.top) / obrazovka.width;
 })(%s, %s, %s)
 """
 
 
+# A screen is photographed settled: no request on the way, its fonts and
+# pictures in, for a moment on end. The fixed waits below are enough on an
+# idle machine; on a busy one the API answers later than that, and half a
+# list is another picture. The counter goes in before the page's scripts.
+_POCITEJ_DOTAZY = """
+(() => {
+  const puvodni = window.fetch;
+  window.__sgDotazy = 0;
+  window.fetch = function (...a) {
+    window.__sgDotazy++;
+    return puvodni.apply(this, a).finally(() => { window.__sgDotazy--; });
+  };
+})()
+"""
+_USTALENO = """
+(async () => {
+  const konec = performance.now() + 10000;
+  let od = performance.now();
+  while (performance.now() < konec && performance.now() - od < 300) {
+    await new Promise((dal) => setTimeout(dal, 50));
+    if (document.readyState !== 'complete' || window.__sgDotazy || document.fonts.status !== 'loaded'
+        || [...document.images].some((o) => !o.complete && o.loading !== 'lazy'))
+      od = performance.now();
+  }
+  return true;
+})()
+"""
+
+
+def _ustal(dt: _DevTools) -> None:
+    for pokus in range(3):
+        try:
+            dt.js(_USTALENO)
+            return
+        except RuntimeError:
+            # A click may open another page, and the wait dies with the old
+            # one: wait on the new. A page that keeps leaving is a fault.
+            if pokus == 2:
+                raise
+            time.sleep(0.5)
+
+
 def _nacti_aplikaci(dt: _DevTools, url: str) -> None:
+    # A load event of the page before (about:blank, the composition written
+    # into the page) must not pass for this one's; the empty script first
+    # reads whatever still waits in the socket.
+    dt.js("0")
+    dt._udalosti.clear()
     dt.volej("Page.navigate", url=url)
     dt.cekej_na("Page.loadEventFired", 20)
     konec = time.monotonic() + 5
@@ -1517,25 +1579,55 @@ _BEZ_DATA = r"""
 """
 
 
-def _vyfot_obrazovku(dt: _DevTools, url: str, snimek: dict, rozmer: tuple) -> tuple[bytes, bytes]:
+# The template's bars (days of the trial, a price or legal change, the
+# reason for leaving) speak to one account at one time, not to somebody
+# choosing an app: on 27. 12. 2026 the notice of new terms covered the whole
+# phone in every store picture of GateLog, live on Google Play. The bars come
+# after /api/ja and a further fetch, some later than the first shot, and a
+# click may load another page — so the rule goes in before any page's script
+# and holds for whatever is inserted later. A constructed sheet, because the
+# product's CSP does not apply to it. Only for the store: the check itself
+# (zkontroluj) and the personas must see the bars as the customer does.
+# With them go what the shot's own clicks leave behind: a toast longer than
+# the wait below (Pneusklad's "Vrátit" lay over the main button) and the
+# focus ring — the clicks are scripted, so the browser takes them for a
+# keyboard and frames the heading the app moved focus to; a finger never
+# sees that. The caret blinks, so it would also move the fingerprint.
+_BEZ_PRUHU = """
+(() => {
+  const styl = new CSSStyleSheet();
+  styl.replaceSync('.sg-pruhy, .sg-ukazka-pruh, .toast { display: none !important; }'
+    + ' :focus-visible { outline: none !important; } * { caret-color: transparent !important; }');
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, styl];
+})()
+"""
+
+
+def _vyfot_obrazovku(dt: _DevTools, url: str, snimek: dict, rozmer: tuple,
+                     videt: float | None = None) -> tuple[bytes, bytes]:
     """One app screen as the customer sees it: fresh load (the previous
     screen's clicks must not leak in), the screen shown, its clicks done.
 
     Returns the picture and what the fingerprint takes for it: the same
-    screen with its dates reduced to their shape (_BEZ_DATA) — the very
-    same bytes when it shows none, so a screen without dates costs no
-    second picture."""
+    screen with its dates reduced to their shape (_BEZ_DATA), and only the
+    part the store picture shows (`videt`, from _DOPLN; None = all of it).
+    What the frame cuts off is on no picture: GateLog's random label code
+    below the tablet's edge gave every release a new fingerprint and a new
+    review by Google (27. 12. 2026)."""
     sirka, vyska, meritko = rozmer
     dt.volej("Emulation.setDeviceMetricsOverride", width=sirka, height=vyska,
              deviceScaleFactor=meritko, mobile=sirka < TELEFON_DO)
     _nacti_aplikaci(dt, url)
+    _ustal(dt)
     if snimek.get("obrazovka"):
         dt.js(_UKAZ % json.dumps(snimek["obrazovka"]))
         time.sleep(0.4)
+        _ustal(dt)
     for selektor in snimek.get("kliky") or []:
         dt.js("(() => { const e = document.querySelector(%s); if (e) e.click(); return !!e; })()"
               % json.dumps(selektor))
         time.sleep(0.6)
+        _ustal(dt)
     if snimek.get("kliky"):
         # A click often ends in a confirmation toast ("Kusovník uložen") —
         # photographed, it covers the very thing the shot is about.
@@ -1543,24 +1635,33 @@ def _vyfot_obrazovku(dt: _DevTools, url: str, snimek: dict, rozmer: tuple) -> tu
     dt.js("window.scrollTo(0, %d)" % int(snimek.get("posun") or 0))
     time.sleep(0.4)
     obraz = base64.b64decode(dt.volej("Page.captureScreenshot", format="jpeg", quality=92)["data"])
-    if not dt.js(_BEZ_DATA):
+    if dt.js(_BEZ_DATA):
+        dt.js("window.scrollTo(0, %d)" % int(snimek.get("posun") or 0))
+        time.sleep(0.2)
+    elif videt is None:
         return obraz, obraz
-    dt.js("window.scrollTo(0, %d)" % int(snimek.get("posun") or 0))
-    time.sleep(0.2)
-    return obraz, base64.b64decode(dt.volej("Page.captureScreenshot", format="jpeg", quality=92)["data"])
+    vyrez = {}
+    if videt is not None:
+        # The clip counts from the top of the page, not of the window.
+        vyrez["clip"] = {"x": 0, "y": dt.js("window.scrollY"), "width": sirka,
+                         "height": min(vyska, math.ceil(sirka * videt)), "scale": 1}
+    return obraz, base64.b64decode(dt.volej("Page.captureScreenshot", format="jpeg", quality=92, **vyrez)["data"])
 
 
-def _sloz(dt: _DevTools, zaklad: str, sablona: tuple, stitek: str, titulek: str, obrazek: bytes | None) -> bytes:
+def _sloz(dt: _DevTools, sablona: tuple, stitek: str, titulek: str,
+          obrazek: bytes | None) -> tuple[bytes, float]:
+    """The store picture around a screen (None = the frame alone), and how
+    much of the screen it shows (_DOPLN). Written over whatever page of the
+    app is open: only its origin is needed, so one load serves them all."""
     sirka, vyska, telo = sablona
     dt.volej("Emulation.setDeviceMetricsOverride", width=sirka, height=vyska, deviceScaleFactor=1, mobile=False)
-    _nacti_aplikaci(dt, zaklad + "/index.html")
     dt.js("document.open(); document.write(%s); document.close(); true" % json.dumps(_KOMPOZICE % telo))
     src = ("data:image/jpeg;base64," + base64.b64encode(obrazek).decode("ascii")) if obrazek else ""
-    dt.js(_DOPLN % (json.dumps(stitek), json.dumps(titulek), json.dumps(src)))
+    videt = dt.js(_DOPLN % (json.dumps(stitek), json.dumps(titulek), json.dumps(src)))
     time.sleep(0.3)
     data = dt.volej("Page.captureScreenshot", format="jpeg", quality=92,
                     clip={"x": 0, "y": 0, "width": sirka, "height": vyska, "scale": 1})["data"]
-    return base64.b64decode(data)
+    return base64.b64decode(data), float(videt)
 
 
 def obchod(root: Path, vystup: Path) -> list[str]:
@@ -1569,10 +1670,14 @@ def obchod(root: Path, vystup: Path) -> list[str]:
     A product with a database runs on its real API with the demo data
     (play/ukazka.json) logged in as the demo account — the same machinery
     as the acceptance tests — so the screenshots show work, not a login
-    wall. Each shot in aplikace.snimky becomes a phone picture with its
-    sentence; the ones marked `tablet` also a tablet picture; the feature
-    graphic carries aplikace.hlavni_veta. Without aplikace.snimky (a product
-    from before the listing), the screens are taken as they are.
+    wall. Every shot has an account of its own with the demo data untouched:
+    the shots' clicks really save, and in Pneusklad (27. 12. 2026) the Czech
+    round left the tablet and the English pictures an import already done —
+    "Save 0 sets" under "Print all the labels in one go". Each shot in
+    aplikace.snimky becomes a phone picture with its sentence; the ones
+    marked `tablet` also a tablet picture; the feature graphic carries
+    aplikace.hlavni_veta. Without aplikace.snimky (a product from before
+    the listing), the screens are taken as they are.
 
     Raises on anything that would upload a broken listing — a browser that
     will not start, demo data that fails — so the release fails loudly.
@@ -1581,10 +1686,10 @@ def obchod(root: Path, vystup: Path) -> list[str]:
     them: the release uploads them only when it differs from the last
     upload's — every listing change of a live app goes to Google review,
     and a release follows every deploy. It is made of what each picture is
-    made of: the screen as taken, with its dates reduced to their shape
-    (_BEZ_DATA), and the picture without the screen (label, sentence,
-    frame, the product's fonts and colour), plus the icon and the
-    composition's markup — not of the repo: until 21. 12. 2026 it hashed
+    made of: the screen as taken — the part the frame shows, with its dates
+    reduced to their shape (_BEZ_DATA) — and the picture without the screen
+    (label, sentence, frame, the product's fonts and colour), plus the icon
+    and the composition's markup — not of the repo: until 21. 12. 2026 it hashed
     the product's sources, and each template refresh (a script for
     purchases, a stamp of the template's version, a legal notice) re-shot
     all the pictures of both languages with not a pixel different. Not
@@ -1615,36 +1720,80 @@ def obchod(root: Path, vystup: Path) -> list[str]:
     log = os.fdopen(fd, "wb")
     proces, dt = None, None
     soubory: list[str] = []
+    uctu = 0
 
-    def uloz(jmeno: str, sablona: tuple, stitek: str, titulek: str, foto: tuple[bytes, bytes]) -> None:
-        obraz, pro_otisk = foto
-        (vystup / jmeno).write_bytes(_sloz(dt, zaklad, sablona, stitek, titulek, obraz))
-        # In the fingerprint the screen and what is around it go apart: the
-        # screen as taken, and the picture once more without it (label,
-        # sentence, frame, the product's fonts and colour). The browser
-        # scales a screen into a small frame a pixel differently from run to
-        # run on a busy machine (the feature graphic, 21. 12. 2026), so the
-        # finished picture itself would move with nothing changed.
-        ramec = _sloz(dt, zaklad, sablona, stitek, titulek, None)
-        otisk.update(b"\0" + jmeno.encode("utf-8") + b"\0" + hashlib.sha256(ramec).digest()
-                     + hashlib.sha256(pro_otisk).digest())
-        soubory.append(jmeno)
+    def cisty_ucet() -> None:
+        """The browser as somebody who just got the demo data: a new account
+        (cheap — a new database would start wrangler again) and nothing the
+        previous shot left in the browser's storage."""
+        nonlocal uctu
+        dt.volej("Page.navigate", url="about:blank")
+        dt.volej("Storage.clearDataForOrigin", origin=zaklad, storageTypes="all")
+        if not s_daty:
+            return
+        uctu += 1
+        klient = uat_kontrola.Klient(zaklad, "ukazka")
+        jmeno, _, domena = uat_kontrola.UKAZKOVY_UCET.partition("@")
+        chyba = klient.prihlas(f"{jmeno}{uctu if uctu > 1 else ''}@{domena}")
+        chyby = [chyba] if chyba else uat_kontrola.spust_ukazku(root, klient)
+        if chyby:
+            raise RuntimeError("ukázková data: " + "; ".join(chyby))
+        jmeno, _, hodnota = klient.cookie.partition("=")
+        dt.volej("Network.setCookie", name=jmeno, value=hodnota, url=zaklad + "/", path="/")
+
+    def obrazky(slozka: str, adresa: str, slova: list[dict], nazev: str, veta: str) -> list[tuple]:
+        """One language — the phones, the tablets, the feature graphic —
+        as (file, composition, label, sentence, the shot to take or the file
+        whose screen it shows again)."""
+        dvojice = list(zip(snimky, slova))
+        return [
+            *((f"{slozka}telefon-{i}.jpg", _TELEFON, f"{i:02d} — {w.get('stitek', '')}", str(w.get("titulek") or ""),
+               (adresa, s, _TELEFON_SNIMEK)) for i, (s, w) in enumerate(dvojice, 1)),
+            *((f"{slozka}tablet-{i}.jpg", _TABLET, str(w.get("stitek") or ""), str(w.get("titulek") or ""),
+               (adresa, s, _TABLET_SNIMEK))
+              for i, (s, w) in enumerate([d for d in dvojice if d[0].get("tablet")][:MAX_TABLETU], 1)),
+            # The graphic shows less of the first screen than its phone
+            # picture does, so that shot's part of the fingerprint covers it.
+            (f"{slozka}grafika.jpg", _GRAFIKA, nazev, veta, f"{slozka}telefon-1.jpg")]
+
+    def vyfot(seznam: list[tuple], fotky: dict) -> None:
+        """The frames first — each says how much of its screen will be seen
+        — then the screens, then the pictures: the compositions share one
+        load of the app instead of two for every picture, which pays for the
+        demo data of every shot (measured 27. 12. 2026)."""
+        cisty_ucet()
+        _nacti_aplikaci(dt, url)
+        ramce = [_sloz(dt, sablona, stitek, titulek, None) for _, sablona, stitek, titulek, _ in seznam]
+        for (jmeno, *_, zdroj), (_, videt) in zip(seznam, ramce):
+            if isinstance(zdroj, str):
+                fotky[jmeno] = fotky[zdroj]
+            else:
+                cisty_ucet()
+                fotky[jmeno] = _vyfot_obrazovku(dt, *zdroj, videt)
+        _nacti_aplikaci(dt, url)
+        for (jmeno, sablona, stitek, titulek, _), (ramec, _) in zip(seznam, ramce):
+            obraz, pro_otisk = fotky[jmeno]
+            (vystup / jmeno).parent.mkdir(exist_ok=True)
+            (vystup / jmeno).write_bytes(_sloz(dt, sablona, stitek, titulek, obraz)[0])
+            # In the fingerprint the screen and what is around it go apart:
+            # the screen as taken, and the picture without it (label,
+            # sentence, frame, the product's fonts and colour). The browser
+            # scales a screen into a small frame a pixel differently from run
+            # to run on a busy machine (the feature graphic, 21. 12. 2026), so
+            # the finished picture itself would move with nothing changed.
+            otisk.update(b"\0" + jmeno.encode("utf-8") + b"\0" + hashlib.sha256(ramec).digest()
+                         + hashlib.sha256(pro_otisk).digest())
+            soubory.append(jmeno)
 
     with contextlib.ExitStack() as zasobnik:
-        cookie = None
-        if (root / "db").exists() and (root / "play" / "ukazka.json").exists():
+        s_daty = (root / "db").exists() and (root / "play" / "ukazka.json").exists()
+        if s_daty:
             import uat_kontrola
 
             npx = shutil.which("npx")
             if npx is None:
                 raise RuntimeError("ukázková data potřebují Node.js (npx) — na stroji chybí")
             zaklad = zasobnik.enter_context(uat_kontrola.api_produktu(root, npx))
-            klient = uat_kontrola.Klient(zaklad, "ukazka")
-            chyba = klient.prihlas(uat_kontrola.UKAZKOVY_UCET)
-            chyby = [chyba] if chyba else uat_kontrola.spust_ukazku(root, klient)
-            if chyby:
-                raise RuntimeError("ukázková data: " + "; ".join(chyby))
-            cookie = klient.cookie
         else:
             server = _server(root / "web")
             zasobnik.callback(server.server_close)
@@ -1656,55 +1805,36 @@ def obchod(root: Path, vystup: Path) -> list[str]:
             dt.volej("Emulation.setEmulatedMedia", features=[
                 {"name": "prefers-color-scheme", "value": "light"},
                 {"name": "prefers-reduced-motion", "value": "reduce"}])
-            if cookie:
-                jmeno, _, hodnota = cookie.partition("=")
-                dt.volej("Network.setCookie", name=jmeno, value=hodnota, url=zaklad + "/", path="/")
+            dt.volej("Page.addScriptToEvaluateOnNewDocument", source=_BEZ_PRUHU)
+            dt.volej("Page.addScriptToEvaluateOnNewDocument", source=_POCITEJ_DOTAZY)
             url = zaklad + "/index.html"
 
+            veta = str(aplikace.get("hlavni_veta") or aplikace.get("popis") or nazev)
             if not snimky:
+                cisty_ucet()
                 dt.volej("Emulation.setDeviceMetricsOverride", width=360, height=640, deviceScaleFactor=3, mobile=True)
                 _nacti_aplikaci(dt, url)
                 obrazovky = [o for o in (dt.js(_OBRAZOVKY) or [None]) if "nacitani" not in (o or "")]
-                prvni = None
+                fotky = {}
                 for poradi, obrazovka in enumerate(obrazovky[:MAX_SNIMKU_OBCHODU], 1):
+                    cisty_ucet()
                     foto = _vyfot_obrazovku(dt, url, {"obrazovka": obrazovka}, _TELEFON_SNIMEK)
-                    prvni = prvni or foto
+                    fotky[f"telefon-{poradi}.jpg"] = foto
                     (vystup / f"telefon-{poradi}.jpg").write_bytes(foto[0])
                     otisk.update(f"\0telefon-{poradi}.jpg\0".encode("utf-8") + foto[1])
                     soubory.append(f"telefon-{poradi}.jpg")
+                vyfot([("grafika.jpg", _GRAFIKA, nazev, veta, "telefon-1.jpg")], fotky)
             else:
-                telefony = [_vyfot_obrazovku(dt, url, s, _TELEFON_SNIMEK) for s in snimky]
-                tablety = [(s, _vyfot_obrazovku(dt, url, s, _TABLET_SNIMEK))
-                           for s in snimky if s.get("tablet")][:MAX_TABLETU]
-                prvni = telefony[0]
-                for poradi, (s, foto) in enumerate(zip(snimky, telefony), 1):
-                    uloz(f"telefon-{poradi}.jpg", _TELEFON, f"{poradi:02d} — {s.get('stitek', '')}",
-                         str(s.get("titulek") or ""), foto)
-                for poradi, (s, foto) in enumerate(tablety, 1):
-                    uloz(f"tablet-{poradi}.jpg", _TABLET, str(s.get("stitek") or ""),
-                         str(s.get("titulek") or ""), foto)
-            veta = str(aplikace.get("hlavni_veta") or aplikace.get("popis") or nazev)
-            uloz("grafika.jpg", _GRAFIKA, nazev, veta, prvni)
-            # The English listing: the same screens and clicks, the app
-            # switched to English (?jazyk=en, as the visual check does), the
-            # words from aplikace.en. Only with a word for every shot — a
-            # half-English set would be worse than none.
-            if en and snimky and len(en_snimky) == len(snimky):
-                vystup_en = vystup / "en-US"
-                vystup_en.mkdir(exist_ok=True)
-                url_en = url + "?jazyk=en"
-                telefony_en = [_vyfot_obrazovku(dt, url_en, s, _TELEFON_SNIMEK) for s in snimky]
-                for poradi, (s, slova, foto) in enumerate(zip(snimky, en_snimky, telefony_en), 1):
-                    uloz(f"en-US/telefon-{poradi}.jpg", _TELEFON, f"{poradi:02d} — {slova.get('stitek', '')}",
-                         str(slova.get("titulek") or ""), foto)
-                tablety_en = [(slova, _vyfot_obrazovku(dt, url_en, s, _TABLET_SNIMEK))
-                              for s, slova in zip(snimky, en_snimky) if s.get("tablet")][:MAX_TABLETU]
-                for poradi, (slova, foto) in enumerate(tablety_en, 1):
-                    uloz(f"en-US/tablet-{poradi}.jpg", _TABLET, str(slova.get("stitek") or ""),
-                         str(slova.get("titulek") or ""), foto)
-                nazev_en = str(en.get("nazev") or nazev)
-                veta_en = str(en.get("hlavni_veta") or en.get("popis") or nazev_en)
-                uloz("en-US/grafika.jpg", _GRAFIKA, nazev_en, veta_en, telefony_en[0])
+                seznam = obrazky("", url, snimky, nazev, veta)
+                # The English listing: the same screens and clicks, the app
+                # switched to English (?jazyk=en, as the visual check does), the
+                # words from aplikace.en. Only with a word for every shot — a
+                # half-English set would be worse than none.
+                if en and len(en_snimky) == len(snimky):
+                    nazev_en = str(en.get("nazev") or nazev)
+                    seznam += obrazky("en-US/", url + "?jazyk=en", en_snimky, nazev_en,
+                                      str(en.get("hlavni_veta") or en.get("popis") or nazev_en))
+                vyfot(seznam, {})
             ikona = root / "web" / "ikona-512.png"
             if ikona.exists():
                 shutil.copy(ikona, vystup / "ikona.png")
