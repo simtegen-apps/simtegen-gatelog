@@ -6098,6 +6098,10 @@ def _drzet() -> set:
     return {d for d in data if d in _S_OZNAMENIM} if isinstance(data, list) else set()
 
 
+# The paragraphs of _tlacitko_uz_ted, _play_uz_ted and _schranka_uz_ted.
+_UZ_TED = '<p class="uz-ted">'
+
+
 def vykresli_zmenu(manifest: dict) -> str | None:
     """web/pravni-zmena.json for the app's notice bar (simtegen.js): which
     documents change, from when, where the new and the previous wording
@@ -6118,6 +6122,15 @@ def vykresli_zmenu(manifest: dict) -> str | None:
             # In force already (_BEZ_LHUTY): the bar and the e-mail tell it
             # until this day and say the new wording holds now.
             polozka[_OZNAMIT_DO] = zaznam[_OZNAMIT_DO]
+        if _UZ_TED in _NOVE_STRANKY[dokument](manifest):
+            # A part of the waiting document holds already: the bar's short
+            # line names one day and would say nothing changes until then
+            # (the review of #549). Read off the page itself, so the bar and
+            # the page cannot differ; not a helper the page would call — its
+            # source is in the document's digest (_otisk), and no word of it
+            # changed. The e-mail (Upominky) carries the whole summary and
+            # does not read this.
+            polozka["cast_hned"] = True
         zmena = zmena_textu(dokument, drive, zaznam.get("casti"), ceka=_OZNAMIT_DO not in zaznam,
                             vlastni=zaznam.get(_VLASTNI))
         # Without it, or longer than the bar and the e-mail take, CI fails

@@ -875,9 +875,14 @@ def api_produktu(root: Path, npx: str, stav: Path | None = None):
 
         port = _volny_port()
         log = open(prac / "server.log", "wb")
+        # One machine, many accounts: on the Linux runner wrangler sends
+        # CF-Connecting-IP (on Windows it does not), so the ten sign-ins an
+        # hour per address counted here too, and the store pictures — an
+        # account for every shot — ended with 429 and no listing (GateLog,
+        # 27. 12. 2026). Only this local run; production sets nothing.
         server = _spust([npx, "--yes", WRANGLER, "pages", "dev", "web", "--ip", "127.0.0.1",
                          "--port", str(port), "--show-interactive-dev-session=false",
-                         "--binding", "VYVOJ=ano", *trvale], kopie, env, log)
+                         "--binding", "VYVOJ=ano", "--binding", "LIMIT_PRIHLASENI_IP=1000", *trvale], kopie, env, log)
         zaklad = f"http://127.0.0.1:{port}"
         konec = time.monotonic() + 90
         while True:

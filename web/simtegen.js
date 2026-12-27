@@ -128,6 +128,9 @@
       "sg.pravni.dpa": "smlouva o zpracování osobních údajů",
       "sg.pravni.nove": "Nové znění: {co}",
       "sg.pravni.drive": "předchozí znění",
+      "sg.pravni.kratce": "nové znění od {datum}",
+      "sg.pravni.kratce_cast": "nové znění od {datum}, část už od zveřejnění",
+      "sg.pravni.kratce_hned": "nové znění platí od zveřejnění",
       "sg.pravni.sbalit": "Sbalit",
       "sg.pravni.rozbalit": "Zobrazit celé",
       "sg.objednavka.mimo_play": "Objednávka na fakturu je zatím jen pro zákazníky v Česku. Předplatné si koupíte v aplikaci pro Android (Google Play).",
@@ -279,6 +282,9 @@
       "sg.pravni.dpa": "data processing agreement",
       "sg.pravni.nove": "New wording: {co}",
       "sg.pravni.drive": "previous wording",
+      "sg.pravni.kratce": "new wording from {datum}",
+      "sg.pravni.kratce_cast": "new wording from {datum}, part of it since publication",
+      "sg.pravni.kratce_hned": "new wording in force since publication",
       "sg.pravni.sbalit": "Collapse",
       "sg.pravni.rozbalit": "Show all",
       "sg.objednavka.mimo_play": "Invoice orders are only available to customers in Czechia for now. You can subscribe in the Android app (Google Play).",
@@ -1452,11 +1458,15 @@
         var smlouva = ceka.some(function (x) { return x.dokument !== "zasady"; });
         // One column, each document a block with its own links: side by side
         // (flex-wrap) the links of one document ended up beside the summary
-        // of the other on a tablet (the review of GateLog's build 32). The
-        // words stay whole and on the screen — they are the notice the
-        // terms promise; on a phone the customer may fold the summaries
-        // away themselves (not stored, like "Rozumím"), never the page for him.
-        var p = prvek("div", "sg-pruh sg-pruh--zmena sg-pruh--dokumenty");
+        // of the other on a tablet (the review of GateLog's build 32).
+        // On a phone (styl.css, 767 px) it starts folded: the whole notice
+        // covered the screen at every load until its day, for weeks, since
+        // "Rozumím" is not stored (the owner, 27. 12. 2026). Folded it still
+        // says what the terms promise — which document, from when, both
+        // wordings one tap away, and word for word the right to terminate;
+        // the summaries and the full header wait for "Zobrazit celé".
+        // Wider screens never see the short form.
+        var p = prvek("div", "sg-pruh sg-pruh--zmena sg-pruh--dokumenty sg-pruh--sbaleno");
         p.setAttribute("role", "status");
         var hlava = prvek("div", "sg-pruh-hlava");
         hlava.appendChild(prvek("p", "sg-pruh-text", tr(ceka.length ? "sg.pravni.oznameni" : "sg.pravni.hned", { co: co })
@@ -1464,12 +1474,23 @@
         var sbal = prvek("button", "tlacitko tiche sg-pruh-sbalit", tr("sg.pravni.sbalit"));
         sbal.type = "button";
         sbal.setAttribute("aria-expanded", "true");
+        var kratce = prvek("div", "sg-pruh-kratce");
+        var rozbal = prvek("button", "tlacitko tiche sg-pruh-rozbalit", tr("sg.pravni.rozbalit"));
+        rozbal.type = "button";
+        rozbal.setAttribute("aria-expanded", "false");
+        // Two buttons, one for each form, and the focus goes with them: the
+        // text opens above the short form's button, which would leave the
+        // reader at its end — and a hidden button loses the focus.
+        rozbal.addEventListener("click", function () {
+          p.classList.remove("sg-pruh--sbaleno");
+          sbal.focus();
+        });
         sbal.addEventListener("click", function () {
-          var sbaleno = p.classList.toggle("sg-pruh--sbaleno");
-          sbal.setAttribute("aria-expanded", sbaleno ? "false" : "true");
-          sbal.textContent = tr(sbaleno ? "sg.pravni.rozbalit" : "sg.pravni.sbalit");
+          p.classList.add("sg-pruh--sbaleno");
+          rozbal.focus();
         });
         hlava.appendChild(sbal);
+        p.appendChild(kratce);
         p.appendChild(hlava);
         zmeny.forEach(function (x) {
           var nove = en && stranka.test(String(x.stranka_en || "")) ? x.stranka_en : x.stranka;
@@ -1479,17 +1500,27 @@
           blok.appendChild(prvek("p", "sg-pruh-text sg-pruh-shrnuti", tr(hned(x) ? "sg.pravni.dokument_hned" : "sg.pravni.dokument", {
             co: nazev.charAt(0).toUpperCase() + nazev.slice(1), datum: datum(denIso(x.od).getTime(), { rok: true }),
             verze: String(x.verze), zmena: shrnuti(x) })));
-          var radek = prvek("p", "sg-pruh-text sg-pruh-odkazy");
-          var a = prvek("a", "", tr("sg.pravni.nove", { co: tr("sg.pravni." + x.dokument) }));
-          a.href = nove;
-          var b = prvek("a", "", tr("sg.pravni.drive"));
-          b.href = drive;
-          radek.appendChild(a);
-          radek.appendChild(doc.createTextNode(" · "));
-          radek.appendChild(b);
-          blok.appendChild(radek);
+          var odkazy = function (radek, text) {
+            var a = prvek("a", "", text);
+            a.href = nove;
+            var b = prvek("a", "", tr("sg.pravni.drive"));
+            b.href = drive;
+            radek.appendChild(a);
+            radek.appendChild(doc.createTextNode(" · "));
+            radek.appendChild(b);
+            return radek;
+          };
+          blok.appendChild(odkazy(prvek("p", "sg-pruh-text sg-pruh-odkazy"),
+            tr("sg.pravni.nove", { co: tr("sg.pravni." + x.dokument) })));
           p.appendChild(blok);
+          // No day for a change that holds since its publication (above);
+          // "cast_hned": the document's own page says a part holds already.
+          kratce.appendChild(odkazy(prvek("p", "sg-pruh-text", nazev.charAt(0).toUpperCase() + nazev.slice(1) + ": "),
+            hned(x) ? tr("sg.pravni.kratce_hned")
+              : tr(x.cast_hned === true ? "sg.pravni.kratce_cast" : "sg.pravni.kratce", { datum: datum(denIso(x.od).getTime(), { rok: true }) })));
         });
+        if (smlouva) kratce.appendChild(prvek("p", "sg-pruh-text", tr("sg.pravni.vypoved").trim()));
+        p.appendChild(rozbal);
         var k = prvek("button", "tlacitko vedlejsi", tr("sg.rozumim"));
         k.type = "button";
         k.addEventListener("click", function () { if (p.parentNode) p.parentNode.removeChild(p); });

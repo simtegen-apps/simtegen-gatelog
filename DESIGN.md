@@ -643,7 +643,8 @@ věta, pod ní telefon s obrazovkou aplikace, který jde přes spodní okraj.
   obrazovka a jedna věta (titulek 8–40 znaků), štítek do 24 znaků, `kliky`
   otevřou obrazovku s daty (např. první zakázku), `tablet: true` ji vyfotí
   i na tabletu. Web bez `.obrazovka` (jedna stránka) místo obrazovky
-  posune stránku (`posun` v px). Pořadí vypráví práci zákazníka od začátku
+  posune stránku (`posun` v px). Každý snímek začíná s čerstvými ukázkovými
+  daty: co uložily kliky předchozího, na něm není. Pořadí vypráví práci zákazníka od začátku
   do výsledku; má-li produkt nástroj, jeho výkres je první snímek.
 - **Ukázková data**: produkt s databází má `play/ukazka.json` — kroky přes
   vlastní API, které vytvoří věrohodný, ale vymyšlený obsah. Žádné skutečné
