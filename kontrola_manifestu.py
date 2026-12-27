@@ -251,19 +251,32 @@ def _zkontroluj_vydani(manifest: dict) -> list[str]:
         print("Upozornění: razítko vydání: main produktu tu není (git) — porovnání s main přeskočeno.")
     # What the template's change does to the product's wording: main's
     # wording against this generator over main's manifest and pages (the
-    # review of #419, C and round 3, 1) — the product's own change on the
-    # branch is no notice, as the generator decided.
+    # review of #419, C and round 3, 1). What the product's own manifest
+    # changes on the branch is a separate question (vlastni_proti_main): it
+    # has its own number and notice.
     porovnej = None
+    vlastni, dorovnani = {}, None
     if main is not None:
         stranky = generator.stranky_ze_sablony()
         if stranky is None:
             return ["razítko vydání: znění z main nejde vykreslit generátorem šablony (git archive) — "
                     "bez porovnání kontrola razítka neprojde; spusť CI znovu."]
         porovnej = generator.porovnani(generator.z_main, stranky.__getitem__)
+        vlastni = generator.vlastni_proti_main(manifest)
+        if vlastni is None:
+            return ["razítko vydání: manifest z main nejde přečíst (git) — bez porovnání kontrola razítka "
+                    "neprojde; spusť CI znovu."]
+        na_main = json.loads(generator.z_main("data-manifest.json") or "{}")
+        dorovnani = generator.dorovnani_vetve(na_main, manifest) if isinstance(na_main, dict) else None
+        klic = generator._DOROVNANI_KLIC
+        if dorovnani is None and manifest.get(klic) and manifest[klic] != na_main.get(klic):
+            return [f"data-manifest.json: {klic} patří jen jednorázovému dorovnání jednoho produktu "
+                    "(píše ho SimteGen) — smaž ho."]
     # The product's own Google Play purchase, new on this branch, is told
     # from its publication (vykresli_zasady._PLAY_BEZ_LHUTY).
     return generator.vydani_nesedi(manifest, main=main, porovnej=porovnej,
-                                   play_novy=main is not None and generator.play_pridan(manifest))
+                                   play_novy=main is not None and generator.play_pridan(manifest),
+                                   vlastni=vlastni, dorovnani=dorovnani)
 
 
 def _upozorni_na_dic(manifest: dict) -> None:
