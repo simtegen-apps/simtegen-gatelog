@@ -221,7 +221,7 @@ jobs:
         run: |
           sha256sum --check --strict <<'OTISKY'
           5dcde391e07dabebfaec12a674e69dff6332064657c9b5e695a936900a2499f3  .github/nastroje/over_pokyn.py
-          34fd422d0e9f184351f8c21a2e5a92fc54621d2155fee3ebb00f78d9464b9b9f  .github/nastroje/vydani.py
+          cfc9acaa64eefbc2f87d2f4c51a44fc2919dea4b0d542958cfcefb1240e92c8a  .github/nastroje/vydani.py
           19b5377296db550a1b568b7ad0321cbc6fec6d5af98a1ad12574cea1f3111be1  .github/nastroje/knihovny_play.txt
           5ddbbe949e45c334f07c5130d6e90dcd6a7f1730d04b55c6bfb3130c8f8d7f19  .github/nastroje/bubblewrap.package.json
           0214866024dc6a8f3b107832a947bef4dea16ccf83a43b95c2e5a9a0599198f4  .github/nastroje/bubblewrap.lock.json
@@ -539,7 +539,11 @@ jobs:
             elif [ "$NAHRANO" = "success" ] && [ "$STAV" = "v_kontrole" ]; then
               echo "- Google Play: **nenahráno** — Google teď kontroluje předchozí změny aplikace (typicky první produkční vydání). Web je v aplikaci nový i tak; SimteGen to zkusí znovu zítra."
             elif [ "$NAHRANO" = "success" ]; then
-              echo "- Google Play: nahráno na interní kanál (${STAV:-completed}). Do produkce jde samo (job produkce), když se změnil obal aplikace a aplikace už v produkci je."
+              KAM="Do produkce jde samo (job produkce), když se změnil obal aplikace a aplikace už v produkci je."
+              if [ "$STAV" = "zamitnuto" ]; then
+                KAM="Ke kontrole se nic neodeslalo: Google první vydání zamítl a znovu ho odesílá majitel z Play Console."
+              fi
+              echo "- Google Play: nahráno na interní kanál (${STAV:-completed}). $KAM"
               if [ "$ZAZNAM_PLAY" = "1" ]; then
                 echo "- Záznam v obchodě: aktuální v Google Play (česky, a anglicky, má-li produkt angličtinu). Nahrálo se jen to, co se změnilo — seznam je v logu kroku Nahrani."
               elif [ "$ZAZNAM_PLAY" = "0" ]; then
@@ -636,7 +640,7 @@ jobs:
         run: |
           sha256sum --check --strict <<'OTISKY'
           5dcde391e07dabebfaec12a674e69dff6332064657c9b5e695a936900a2499f3  .github/nastroje/over_pokyn.py
-          34fd422d0e9f184351f8c21a2e5a92fc54621d2155fee3ebb00f78d9464b9b9f  .github/nastroje/vydani.py
+          cfc9acaa64eefbc2f87d2f4c51a44fc2919dea4b0d542958cfcefb1240e92c8a  .github/nastroje/vydani.py
           19b5377296db550a1b568b7ad0321cbc6fec6d5af98a1ad12574cea1f3111be1  .github/nastroje/knihovny_play.txt
           OTISKY
 
