@@ -3,8 +3,11 @@
   stahni <vetev>   for every released app (vydani/*.json in the metriky
                    branch checkout): Android vitals (crash and ANR rates,
                    Play Developer Reporting API), new reviews (Android
-                   Publisher API) and the fingerprint of the key Google signs
-                   the app with (generatedApks) → play/<projekt>.json in the
+                   Publisher API), the fingerprint of the key Google signs
+                   the app with (generatedApks) and where its production
+                   release stands (one word, vydani.stav_produkce: a
+                   rejection must not wait for the next release to be
+                   noticed) → play/<projekt>.json in the
                    same checkout. Without the service account it records only
                    "not connected", so SimteGen can say so instead of
                    guessing.
@@ -115,6 +118,20 @@ def _v_play(session, balicek: str) -> dict | None:
     return {"kod": kod, "otisk": next((o for o in otisky if o), None)}
 
 
+def _produkce(session, balicek: str) -> str | None:
+    """vydani.stav_produkce, or None when Google would not say. The reason
+    goes to the log: the file is on a public branch."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import vydani
+
+    try:
+        stav = vydani.stav_produkce(session, balicek)
+    except (Exception, SystemExit) as e:  # noqa: BLE001 — reviews and vitals do not depend on it
+        print(f"::warning::{balicek}: {vydani.jeden_radek(e)}")
+        return None
+    return stav if stav in vydani.STAVY_PRODUKCE else None
+
+
 def _recenze(session, balicek: str) -> list[dict]:
     data = _ok(session.get(f"{_PUBLISHER}/{balicek}/reviews", params={"maxResults": 50}), "reviews")
     vystup = []
@@ -164,7 +181,7 @@ def stahni(vetev: Path) -> int:
         if not kandidati:
             continue
         zaznam = {"cas": ted, "balicek": kandidati[-1], "v_play": False, "kod": None, "otisk": None,
-                  "vitals": None, "recenze": [], "chyba": None}
+                  "vitals": None, "recenze": [], "produkce_stav": None, "chyba": None}
         try:
             for balicek in kandidati:
                 info = _v_play(session, balicek)
@@ -177,6 +194,7 @@ def stahni(vetev: Path) -> int:
                     json.dumps(zaznam, ensure_ascii=False, indent=1), encoding="utf-8")
                 print(f"{projekt}: Google Play aplikaci zatím nezná.")
                 continue
+            zaznam["produkce_stav"] = _produkce(session, balicek)
             # A new app has no vitals yet and Google answers 404. That used
             # to fail the whole app, reviews included — vitals and reviews
             # are separate questions.

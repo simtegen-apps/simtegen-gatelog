@@ -347,8 +347,16 @@ def shrnuti_sedi(z: dict, manifest: dict) -> bool:
     razitko = manifest.get("pravni_vydani") if isinstance(manifest.get("pravni_vydani"), dict) else {}
     zaznam = razitko.get(z["dokument"]) if isinstance(razitko.get(z["dokument"]), dict) else {}
     casti = zaznam.get("casti") if isinstance(zaznam.get("casti"), list) else None
+    # What the product's own manifest changes: records in the stamp
+    # (pravni_vydani.vlastni) the generator puts into sentences. CI held them
+    # to the difference of the two manifests before the merge; a shape it
+    # does not know gives no summary, so nothing is sent. The name in the
+    # brackets above is also how a product's generator tells that its copy
+    # of this script is new enough (vykresli_zasady.umi_rozeslat).
+    vlastni = zaznam.get("vlastni")
     def sedi(ceka: bool) -> bool:
-        ocekavane = _vykresli_zasady().zmena_textu(z["dokument"], z["drive"], casti, az=z["verze"], ceka=ceka)
+        ocekavane = _vykresli_zasady().zmena_textu(z["dokument"], z["drive"], casti, az=z["verze"], ceka=ceka,
+                                                    **({} if vlastni is None else {"vlastni": vlastni}))
         return bool(ocekavane) and all(" ".join(str(ocekavane[j]).split()) == _shrnuti(z, j) for j in ("cs", "en"))
     try:
         # A waiting notice: also the row's own words ("; platí hned"), which
