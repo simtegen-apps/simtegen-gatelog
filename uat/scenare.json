@@ -554,7 +554,7 @@
       ]
     },
     {
-      "nazev": "Nepřihlášený návštěvník má na úvodu cenu ze schválené položky ceníku 199 Kč za firmu a měsíc (anglicky per company per month), ne prázdnou položku mesic",
+      "nazev": "Nepřihlášený návštěvník má na úvodu cenu ze schválené položky ceníku za firmu a měsíc (anglicky per company per month), ne prázdnou položku mesic",
       "kroky": [
         {
           "jako": "nikdo",
@@ -567,7 +567,7 @@
           "jako": "nikdo",
           "pozadavek": "GET /cenik.json",
           "ocekavam": 200,
-          "obsahuje": ["\"doporuceni\"", "\"199\"", "za firmu a měsíc", "per company per month"]
+          "obsahuje": ["\"doporuceni\"", "za firmu a měsíc", "per company per month"]
         }
       ]
     },

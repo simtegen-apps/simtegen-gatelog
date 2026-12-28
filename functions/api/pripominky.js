@@ -64,7 +64,7 @@ const LIMITY = {
 };
 // An opt-out link works for a year after the reminder it came in.
 const PLATNOST_ODKAZU_S = 365 * DEN_S;
-const BARVA = "#a84300";
+const BARVA = "#2b5bd7";
 const BEZ_ODESLANI = /@(?:[\w-]+\.)*example\.(?:cz|com)$|\.invalid$/i;
 const MESICE_EN = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 

@@ -1,1 +1,1 @@
-Na pomalém připojení se vrata ani klient neuloží dvakrát. Číslo v Termínech teď přesně říká, kolika vrat se připomínky k odeslání týkají. Když se údaje firmy nepodaří načíst, aplikace to napíše a uložené údaje zůstanou.
+Drobná údržba. Ovládání, vaše data, termíny i připomínky zůstávají stejné. E-maily s připomínkou servisu mají stejnou barvu jako aplikace.
