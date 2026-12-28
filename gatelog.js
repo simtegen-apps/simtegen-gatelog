@@ -52,6 +52,12 @@ export function lzePoslat(r) {
   return Boolean(r.email) && Number(r.posilat_pripominky) === 1 && !r.pripomenuto;
 }
 
+// The invented addresses of the sample data: a reminder to them is only
+// recorded, no e-mail leaves — so there is nothing for the firm to sign.
+export function vymyslenaAdresa(email) {
+  return /@(?:[\w-]+\.)*example\.(?:cz|com)$|\.invalid$/i.test(String(email || ""));
+}
+
 // Free text that goes into an e-mail to someone who is not our customer (the
 // reminder's subject, body and signature): one line, no links, no e-mail
 // addresses, no bare domains — a firm name like "Vaše banka: ověřte účet na

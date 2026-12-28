@@ -6,7 +6,7 @@ Dvě drobné opravy hotového Gatelogu. E-mail s připomínkou servisu má modro
 Platí se dál za evidenci vrat, historii servisů a hlídání ročních prohlídek s připomínkami klientům; záznamů a termínů přibývá s každým klientem, proto firma předplatné obnovuje. Tato údržba na placené hodnotě nic nemění.
 
 ## Design (obrazovky, navigace, stavy)
-Návrhový systém v4 zůstává. Obrazovky, navigace, texty ani vzhled aplikace se nemění.
+Návrhový systém v4, barvy a rozložení obrazovek zůstávají.
 
 BARVA PRODUKTU
 - Modrá #2b5bd7, v tmavém režimu #7fa2ff. Určuje ji majitel a je zapsaná ve web/produkt.css; stejnou mají web/manifest.webmanifest a web/offline.html.
@@ -17,14 +17,14 @@ E-MAIL S PŘIPOMÍNKOU
 - Text i odkaz na odhlášení jsou téměř černé (#141414) na bílé a na barvě nezávisí.
 - Kontrast modré s bílou je 5,9:1 a na papíře #f6f4ef 5,3:1. Požadavek je aspoň 4,5:1, takže by obstálo i případné budoucí tlačítko s bílým textem.
 
-OBRAZOVKY (všechny beze změny)
+OBRAZOVKY (beze změny až na panel připomínky, viz Doplněno po nezávislé recenzi)
 - Úvod s přihlášením, přehled: cena z web/cenik.json, hlavní akce „Poslat přihlašovací odkaz“.
 - Termíny, přehled: hlavní akce „Odeslat připomínky“.
 - Vrata s detailem a Účet, přehledy.
 - Navigace: Termíny, Vrata, Účet. Rozložení na tabletu a notebooku i prázdný, načítací a chybový stav zůstávají.
 
 ## Plán
-1. BARVA E-MAILU (functions/api/pripominky.js): konstanta BARVA je #2b5bd7 podle web/produkt.css. Nic jiného se v souboru nemění.
+1. BARVA E-MAILU (functions/api/pripominky.js): konstanta BARVA je #2b5bd7 podle web/produkt.css.
 2. TEST CENÍKU (uat/scenare.json): částka je pryč z názvu scénáře o ceně na úvodu i z kontroly GET /cenik.json. Dál se kontroluje položka doporuceni a jednotka „za firmu a měsíc“ a „per company per month“.
 3. OSTATNÍ SCÉNÁŘE: cena předplatného v Kč, EUR ani USD v nich není.
 4. DOKUMENTACE: SPEC.md, číslo buildu v README.md a play/co_je_noveho.txt.
@@ -32,9 +32,20 @@ OBRAZOVKY (všechny beze změny)
 
 DATOVÝ MODEL: beze změny. Žádná nová tabulka, pole, migrace ani retence. Nepřibývá zpracování údajů ani příjemce, takže se nemění manifest, zásady ani podmínky.
 
+## Doplněno po nezávislé recenzi
+Modeloví zákazníci nedokončili odeslání připomínky na ukázkových datech: panel po nich chtěl název a telefon firmy, které neměli.
+- Kde se akce spouští: Vrata → Garáž 1 → „Odeslat připomínku“, potvrzení „Odeslat 1 připomínku“. Všem najednou v Termínech „Odeslat připomínky“.
+- Mají-li všichni příjemci vymyšlenou adresu (např. @example.cz), panel firmu nechce a napíše „Ukázková data: připomínka se jen zapíše, e-mail neodejde.“ Platí to v každém účtu a do údajů firmy se nic neuloží.
+- Je-li mezi příjemci skutečná adresa, název a telefon firmy jsou povinné jako dosud. Hlídá to i server.
+- Druhé odeslání pro stejný termín: „Odeslat připomínku“ v detailu ukáže, kdy připomínka odešla, a tlačítko k odeslání v panelu není.
+- Na telefonu se při otevřeném panelu skryje spodní menu, které panel zakrýval. Po zavření se vrátí. Na tabletu a notebooku zůstává.
+
 ## Soubory
-- functions/api/pripominky.js (konstanta BARVA)
-- uat/scenare.json (částka pryč z názvu scénáře i z kontroly GET /cenik.json; spouští ho uat_kontrola.py v CI)
+- functions/api/pripominky.js (konstanta BARVA; firma povinná jen u skutečných adres)
+- gatelog.js, functions/api/terminy.js, functions/api/vrata/[id].js (rozpoznání vymyšlené adresy a údaj bez_odeslani pro panel)
+- web/aplikace.js, web/texty.js (panel připomínky, skrytí menu na telefonu, jedna věta česky a anglicky)
+- napoveda.json (věta o ukázkových klientech; web/napoveda.html z ní vykreslí vykresli_napovedu.py)
+- uat/scenare.json (částka pryč z názvu scénáře i z kontroly GET /cenik.json, nový scénář o připomínce bez firmy; spouští ho uat_kontrola.py v CI)
 - SPEC.md (popis této stavby)
 - README.md (číslo buildu)
 - play/co_je_noveho.txt (co se změnilo pro zákazníka)
@@ -49,6 +60,7 @@ NA TELEFONU (náhled stavby)
 1. Otevřete úvod bez přihlášení. Musí tam být cena s jednotkou „za firmu a měsíc“ a pole pro e-mail s tlačítkem „Poslat přihlašovací odkaz“, stejně jako dřív.
 2. Klepněte na „Vyzkoušet ukázku“ a projděte Termíny, Vrata a Účet. Vzhled i barva jsou stejné jako před stavbou.
 3. V Termínech klepněte na „Odeslat připomínky“ a odešlete. Číslo klesne na nulu. Z ukázky žádný e-mail neodejde.
+   Totéž pro jednoho klienta (v nové ukázce): Vrata → Garáž 1 → „Odeslat připomínku“ → „Odeslat 1 připomínku“. Panel firmu nechce. Klepněte na „Odeslat připomínku“ znovu: panel napíše, že už odešla jednou.
 
 V SOUBORECH
 4. V uat/scenare.json vyhledejte částky z web/cenik.json. Nesmí se najít žádná.

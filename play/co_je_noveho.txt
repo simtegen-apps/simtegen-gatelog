@@ -1,1 +1,1 @@
-Drobná údržba. Ovládání, vaše data, termíny i připomínky zůstávají stejné. E-maily s připomínkou servisu mají stejnou barvu jako aplikace.
+E-maily s připomínkou servisu mají stejnou barvu jako aplikace. Připomínku si na ukázkových datech vyzkoušíte hned, bez vyplňování údajů firmy. Vaše data a termíny zůstávají stejné.

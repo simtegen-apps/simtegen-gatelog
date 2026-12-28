@@ -122,6 +122,15 @@
     return zamkni(form.querySelector('[type="submit"]'));
   }
 
+  // On a phone the panel lies over the menu at the bottom: the menu goes while
+  // it is open, so no item stays there covered. The tablet's side menu stays.
+  function otevriPanel(id) {
+    var menu = $("navigace");
+    var panel = SimteGen.panel($(id), { priZavreni: function () { menu.style.visibility = ""; } });
+    if (window.matchMedia("(max-width: 767px)").matches) menu.style.visibility = "hidden";
+    return panel;
+  }
+
   function zavriPanel(el) {
     var panel = el && el.closest ? el.closest(".panel") : null;
     if (panel && panel.sgPanel) panel.sgPanel.zavri();
@@ -433,7 +442,7 @@
     odeslat.hidden = !emailu || Boolean(chyba);
     odeslat.disabled = odesila(odeslat);
     odeslat.textContent = t("pripominky.odeslat_n", { n: emailu });
-    panelPripominek = SimteGen.panel($("panel-pripominky"));
+    panelPripominek = otevriPanel("panel-pripominky");
   }
 
   function otevriPripominky() {
@@ -442,8 +451,10 @@
     var k = d.k_odeslani;
     var info = [];
     if (!k.emailu) info.push(t("pripominky.nic"));
+    else if (k.bez_odeslani) info.push(t("pripominky.bez_odeslani"));
     if (d.bez_emailu) info.push(t("pripominky.bez_emailu", { pocet: SimteGen.pocet(d.bez_emailu, "vrata_pocet") }));
-    var chybiFirma = !d.pruvodce.firma;
+    // Nobody signs what no e-mail carries (sample data): no company needed.
+    var chybiFirma = !k.bez_odeslani && !d.pruvodce.firma;
     (chybiFirma ? overFirmu() : Promise.resolve({ ok: true })).then(function (v) {
       if (!stav.prihlasen) return;
       ukazPanelPripominek(null, k.klienti.map(function (c) {
@@ -473,12 +484,14 @@
     if (!stav.detail) return;
     var v = stav.detail.vrata;
     var proc = procNejdePripomenout(v);
+    var podepise = !proc && !v.bez_odeslani;
     // The firm may still be on its way (a gate opened straight from a link).
-    (proc ? Promise.resolve({ ok: true }) : overFirmu()).then(function (r) {
+    (podepise ? overFirmu() : Promise.resolve({ ok: true })).then(function (r) {
       if (!stav.prihlasen || !stav.detail || stav.detail.vrata.id !== v.id) return;
       var f = stav.firma || {};
-      ukazPanelPripominek(v.id, [[v.klient.nazev, v.oznaceni]], proc, proc ? 0 : 1,
-        !proc && !(f.nazev && f.telefon), textNenacteneFirmy(r));
+      ukazPanelPripominek(v.id, [[v.klient.nazev, v.oznaceni]],
+        proc || (v.bez_odeslani ? t("pripominky.bez_odeslani") : ""), proc ? 0 : 1,
+        podepise && !(f.nazev && f.telefon), textNenacteneFirmy(r));
     });
   });
 
@@ -705,7 +718,7 @@
     $("pk-chyba").hidden = true;
     $("pk-nadpis").textContent = t(id ? "klient.titulek" : "klient.pridat");
     $("pk-smazat").hidden = !id;
-    panelKlient = SimteGen.panel($("panel-klient"));
+    panelKlient = otevriPanel("panel-klient");
   }
 
   var POLE_KLIENTA = { klient_nazev: "nazev", email_neplatny: "email", telefon_neplatny: "telefon" };
@@ -823,7 +836,7 @@
       } else {
         naplnKlienty(klient || (stav.klienti.length === 1 ? stav.klienti[0].id : null));
       }
-      panelVrata = SimteGen.panel($("panel-vrata"));
+      panelVrata = otevriPanel("panel-vrata");
     });
   }
 

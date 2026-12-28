@@ -42,7 +42,10 @@ zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
 - Ukázková data `play/ukazka.json`, akceptační scénáře `uat/scenare.json`,
   nápověda `napoveda.json`. Ukázkový účet (`ukazka-…@ukazka.invalid`, v kontrolách
   `ukazka@example.cz`) má v panelu připomínky předvyplněnou vymyšlenou firmu,
-  účet zákazníka nikdy (`ukazFirmuVPanelu` v `web/aplikace.js`).
+  účet zákazníka nikdy (`ukazFirmuVPanelu` v `web/aplikace.js`). Firmu panel chce,
+  jen když je mezi příjemci skutečná adresa: připomínka na vymyšlenou
+  (`vymyslenaAdresa` v `gatelog.js`, např. `@example.cz`) se jen zapíše, e-mail
+  neodejde. Na telefonu je při otevřeném panelu spodní menu skryté.
 
 # Šablona s pamětí (pravidla)
 
