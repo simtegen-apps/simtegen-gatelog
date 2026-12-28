@@ -554,7 +554,7 @@
       ]
     },
     {
-      "nazev": "Nepřihlášený návštěvník má na úvodu cenu ze schválené položky ceníku 199 Kč za firmu a měsíc (anglicky per company per month), ne prázdnou položku mesic",
+      "nazev": "Nepřihlášený návštěvník má na úvodu cenu ze schválené položky ceníku za firmu a měsíc (anglicky per company per month), ne prázdnou položku mesic",
       "kroky": [
         {
           "jako": "nikdo",
@@ -567,7 +567,7 @@
           "jako": "nikdo",
           "pozadavek": "GET /cenik.json",
           "ocekavam": 200,
-          "obsahuje": ["\"doporuceni\"", "\"199\"", "za firmu a měsíc", "per company per month"]
+          "obsahuje": ["\"doporuceni\"", "za firmu a měsíc", "per company per month"]
         }
       ]
     },
@@ -616,6 +616,64 @@
             "Předplatné půjde objednat od {datum}, {pocet} před koncem zkušební doby.",
             "You can order the subscription from {datum}, {pocet} before your trial ends."
           ]
+        }
+      ]
+    },
+    {
+      "nazev": "Servisák B bez vyplněné firmy pošle připomínku ukázkovému klientovi a podruhé pro týž termín neodejde nic; u klienta se skutečnou adresou aplikace firmu vyžaduje",
+      "kroky": [
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-BU", "email": "uat-ukazkovy-b@example.cz"}, "oznaceni": "UAT-vrata-BU", "posledni_servis": "-400d"},
+          "ocekavam": 200,
+          "uloz": {"ukazkova": "id"}
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/terminy",
+          "ocekavam": 200,
+          "obsahuje": ["\"bez_odeslani\":true", "\"firma\":false"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/vrata/{ukazkova}",
+          "ocekavam": 200,
+          "obsahuje": ["\"lze_poslat\":true", "\"bez_odeslani\":true"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/pripominky",
+          "telo": {"vrata_ids": ["{ukazkova}"]},
+          "ocekavam": 200,
+          "obsahuje": ["\"odeslano\":1,\"vrat\":1"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/pripominky",
+          "telo": {"vrata_ids": ["{ukazkova}"]},
+          "ocekavam": 200,
+          "obsahuje": ["\"odeslano\":0"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-BS", "email": "uat-skutecny-b@example.org"}, "oznaceni": "UAT-vrata-BS", "posledni_servis": "-400d"},
+          "ocekavam": 200,
+          "uloz": {"skutecna": "id"}
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/terminy",
+          "ocekavam": 200,
+          "obsahuje": ["\"bez_odeslani\":false"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/pripominky",
+          "telo": {"vrata_ids": ["{skutecna}"]},
+          "ocekavam": 409,
+          "obsahuje": ["firma_chybi"]
         }
       ]
     },

@@ -35,7 +35,8 @@ import "../../zamek.js";
 //
 // vrata_ids narrows it to those gates. Development mode (VYVOJ), the demo
 // account and the invented example.cz/.com addresses of the sample data are
-// recorded as sent without any e-mail leaving.
+// recorded as sent without any e-mail leaving. The firm's name and phone are
+// required only when a client with a real address is among the recipients.
 //
 // → {odeslano: e-mails, vrat: gates, selhalo, preskoceno, odhlaseno,
 //    omezeno?: "limit_zkusebni"|"limit_dne"|"limit_produktu" (stopped part-way), vyvoj?}
@@ -49,6 +50,7 @@ import { vLimitu, vyvoj } from "../../ochrana.js";
 import { htmlEmailu, PRILOHA_LOGA } from "../../email_obal.js";
 import {
   bezOdkazu, chyba, cisloId, ctiTelo, hraniceTerminu, lzePoslat, otiskAdresy, platnyTelefon, SQL_TERMINY,
+  vymyslenaAdresa,
 } from "../../gatelog.js";
 
 const MAX_EMAILU_DEN = 100;
@@ -64,8 +66,7 @@ const LIMITY = {
 };
 // An opt-out link works for a year after the reminder it came in.
 const PLATNOST_ODKAZU_S = 365 * DEN_S;
-const BARVA = "#a84300";
-const BEZ_ODESLANI = /@(?:[\w-]+\.)*example\.(?:cz|com)$|\.invalid$/i;
+const BARVA = "#2b5bd7";
 const MESICE_EN = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
 function datum(t, jazyk) {
@@ -135,9 +136,6 @@ export async function onRequestPost(context) {
     nazev: bezOdkazu(ulozena && ulozena.nazev, 120),
     telefon: ulozena && platnyTelefon(ulozena.telefon) ? String(ulozena.telefon).trim() : "",
   };
-  if (!firma.nazev || !firma.telefon) {
-    return chyba("firma_chybi", "Nejdřív vyplňte v Účtu název firmy a telefon — podepíší připomínku.", 409);
-  }
   const vyvojovy = vyvoj(env) || String(data.uzivatel.email || "").endsWith(".invalid");
   if (!vyvojovy && (!env.RESEND_API_KEY || !env.EMAIL_ODESILATEL)) {
     return chyba("pripominky_nejdou", "Odesílání připomínek teď nefunguje. Zkuste to prosím později.", 503);
@@ -160,6 +158,9 @@ export async function onRequestPost(context) {
     const k = podleKlienta.get(r.klient_id) || { id: r.klient_id, email: r.email, jazyk: r.jazyk, vrata: [] };
     k.vrata.push(r);
     podleKlienta.set(r.klient_id, k);
+  }
+  if (!(firma.nazev && firma.telefon) && [...podleKlienta.values()].some((k) => !vymyslenaAdresa(k.email))) {
+    return chyba("firma_chybi", "Nejdřív vyplňte v Účtu název firmy a telefon — podepíší připomínku.", 409);
   }
 
   // Recipients who opted out — from any firm's reminder — get nothing, and
@@ -212,7 +213,7 @@ export async function onRequestPost(context) {
   const vyvojoveTokeny = [];
   let odeslano = 0, vrat = 0, selhalo = 0, omezeno = null;
   for (const k of podleKlienta.values()) {
-    const bezOdeslani = vyvojovy || BEZ_ODESLANI.test(k.email);
+    const bezOdeslani = vyvojovy || vymyslenaAdresa(k.email);
     if (bezOdeslani && vyvoj(env)) {
       // Development mode: the link the e-mail would carry, for the tests.
       vyvojoveTokeny.push(await odkazOdhlaseni(k));

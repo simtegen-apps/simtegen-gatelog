@@ -1,8 +1,9 @@
 import "../../../zamek.js";
 // /api/vrata/:id — one gate with its client and service history.
 //
-// GET    → {vrata: {..., klient: {...}, pripomenuto, lze_poslat}, servisy: [{id, datum, druh, vysledek, technik}]}
-//          (pripomenuto = when the reminder for THIS term went; lze_poslat = it can go now)
+// GET    → {vrata: {..., klient: {...}, pripomenuto, lze_poslat, bez_odeslani}, servisy: [{id, datum, druh, vysledek, technik}]}
+//          (pripomenuto = when the reminder for THIS term went; lze_poslat = it can go now;
+//           bez_odeslani = the client's address is invented, a reminder is only recorded)
 // PUT    {klient_id?, oznaceni, druh, adresa, vyrobce_pohonu, model_pohonu,
 //         vyrobni_cislo, rok_montaze, interval_mesicu, posledni_servis?} → {vrata}
 // DELETE → soft delete; /api/vrata/:id/obnovit takes it back with its history.
@@ -11,6 +12,7 @@ import { json, ted } from "../../../spolecne.js";
 import { vyzadujPredplatne } from "../../../predplatne.js";
 import {
   chyba, cisloId, ctiTelo, hraniceTerminu, lzePoslat, nenalezeno, prepocitejTermin, vrataZTela,
+  vymyslenaAdresa,
 } from "../../../gatelog.js";
 
 async function nactiVrata(env, uzivatelId, id) {
@@ -46,6 +48,7 @@ export async function onRequestGet(context) {
     pristi_servis: v.pristi_servis, stitek_kod: v.stitek_kod, pripomenuto: v.pripomenuto || null,
     lze_poslat: Boolean(v.pristi_servis) && v.pristi_servis < hraniceTerminu()
       && lzePoslat({ email: v.klient_email, posilat_pripominky: v.klient_posilat, pripomenuto: v.pripomenuto }),
+    bez_odeslani: vymyslenaAdresa(v.klient_email),
     klient: { id: v.klient_id, nazev: v.klient_nazev, telefon: v.klient_telefon, email: v.klient_email,
       posilat_pripominky: v.klient_posilat, jazyk: v.klient_jazyk },
   };

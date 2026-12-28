@@ -1,1 +1,1 @@
-Na pomalém připojení se vrata ani klient neuloží dvakrát. Číslo v Termínech teď přesně říká, kolika vrat se připomínky k odeslání týkají. Když se údaje firmy nepodaří načíst, aplikace to napíše a uložené údaje zůstanou.
+E-maily s připomínkou servisu mají stejnou barvu jako aplikace. Připomínku si na ukázkových datech vyzkoušíte hned, bez vyplňování údajů firmy. Vaše data a termíny zůstávají stejné.

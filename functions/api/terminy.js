@@ -2,16 +2,18 @@ import "../../zamek.js";
 // GET /api/terminy — the main screen: whom to remind of a service now.
 //
 // → {po_terminu, tento_mesic, pristi_mesic: [radek], k_pripomenuti,
-//    k_odeslani: {emailu, vrat, klienti: [{nazev, vrat}]}, bez_emailu,
+//    k_odeslani: {emailu, vrat, klienti: [{nazev, vrat}], bez_odeslani}, bez_emailu,
 //    pruvodce: {firma, vrata, servis}, posledni_pripominky: [...]}
 // k_pripomenuti = the big number = k_odeslani.vrat: exactly the gates that
 // "Odeslat připomínky" covers, next month's included.
+// bez_odeslani = all of them have invented addresses (sample data): reminders
+// are only recorded, so the firm's details are not needed.
 // radek = {vrata_id, oznaceni, adresa, pristi_servis, klient_id, klient,
 //          telefon, ma_email, pripomenuto, lze_poslat}
 
 import { json } from "../../spolecne.js";
 import { vyzadujPredplatne } from "../../predplatne.js";
-import { hraniceTerminu, lzePoslat, SQL_TERMINY, zacatekMesice } from "../../gatelog.js";
+import { hraniceTerminu, lzePoslat, SQL_TERMINY, vymyslenaAdresa, zacatekMesice } from "../../gatelog.js";
 
 export async function onRequestGet(context) {
   const { env, data } = context;
@@ -26,7 +28,7 @@ export async function onRequestGet(context) {
   const dnesStart = Math.floor(Date.now() / 86400000) * 86400;
   const po = [], tento = [], pristi = [];
   const klienti = new Map();
-  let bezEmailu = 0;
+  let bezEmailu = 0, bezOdeslani = true;
   for (const r of radky) {
     const radek = {
       vrata_id: r.vrata_id, oznaceni: r.oznaceni, adresa: r.adresa, pristi_servis: r.pristi_servis,
@@ -40,6 +42,7 @@ export async function onRequestGet(context) {
       const k = klienti.get(r.klient_id) || { nazev: r.klient, vrat: 0 };
       k.vrat += 1;
       klienti.set(r.klient_id, k);
+      bezOdeslani = bezOdeslani && vymyslenaAdresa(r.email);
     } else if (!r.email && !r.pripomenuto) {
       bezEmailu += 1;
     }
@@ -61,7 +64,8 @@ export async function onRequestGet(context) {
     tento_mesic: tento,
     pristi_mesic: pristi,
     k_pripomenuti: vrat,
-    k_odeslani: { emailu: klienti.size, vrat, klienti: [...klienti.values()].slice(0, 50) },
+    k_odeslani: { emailu: klienti.size, vrat, klienti: [...klienti.values()].slice(0, 50),
+      bez_odeslani: bezOdeslani },
     bez_emailu: bezEmailu,
     pruvodce: {
       // Name and phone sign the reminder (pripominky.js needs both).
