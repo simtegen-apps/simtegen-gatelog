@@ -70,6 +70,9 @@ _STYL = """    body { font-family: system-ui, sans-serif; max-width: 40rem; marg
     .spotrebitel { border-left: 3px solid #2b6cb0; background: #eef5fb; padding: 0.6rem 0.9rem; }
     .formular { border: 1px solid #999; padding: 1rem 1.2rem; }"""
 
+# The part of the terms about the language versions (čl. 1, podminky 2.12).
+_JAZYKY = "jazyky"
+
 # The legal text's own version and effective date. The clauses live in this
 # file, so their version belongs to the template, not to a product: a
 # manifest's old "verze_dokumentu"/"ucinnost_od" (Kusovník carried "2.0"
@@ -353,7 +356,21 @@ VERZE_DOKUMENTU = {
                  ("2.11", "24. 12. 2026", "redakcni", "a8ef02f756cff82949327eda4d5628df061d931f84d356019047a802b08adc6c",
                   "jen u produktu s modulem Play: čl. 5 u předplatného koupeného do 28. 2. 2027 uvádí stejný den "
                   "jako čl. 3 a oznámení verze 2.10 — první obnovení po tomto dni; sladění znění, které ještě "
-                  "neplatí (advokát 24. 12. 2026), povinnosti ani práva se nemění")),
+                  "neplatí (advokát 24. 12. 2026), povinnosti ani práva se nemění"),
+                 # Čl. 1: the coming German and Polish versions are for
+                 # businesses only, in the lawyer's words (29. 12. 2026) and
+                 # in every product, also before it speaks them. Substantive:
+                 # it narrows who may use the service. The live products'
+                 # notice of 2.10 waits for 1. 3. 2027 and this one takes its
+                 # day over (vydani: never earlier than a day announced) as
+                 # long as it is stamped by 22. 1. 2027; a later stamp moves
+                 # the Google Play change with it. No row of _PEVNY_DEN: by
+                 # itself the change is bound to no day. The e-mail goes
+                 # again, to every account: 2.10 did not tell this.
+                 ("2.12", "29. 12. 2026", "vecna", "5293b10de95bacf5e9a38e6ee38e10219189f06fe6a1075f76f471e527e548ad",
+                  ({"cast": _JAZYKY,
+                    "cs": "Článek 1 nově vyhrazuje německou a polskou verzi (ne českou a anglickou) jen podnikatelům.",
+                    "en": "Article 1 now limits the German and Polish versions (not Czech or English) to businesses."},))),
     "dpa": (("2.2", "9. 12. 2026", "vecna", "ca35f108c92aa952b0deff53ee399363852da19beec4bd78bacb55631e590a74",
              ({"cast": "ai",
                "cs": "Smlouva nově stanoví, že pomocník AI zpracuje jen text vložený uživatelem a jen k návrhu, "
@@ -1189,6 +1206,9 @@ _CASTI = {
     "ukonceni_play": {"podminky": (r"<h2>\d+\. Ukončení smlouvy</h2>\s*<p>(?=(?:(?!</p>).)*?Google)(?:(?!</p>).)*</p>",
                                    r"<h2>\d+\. Ending the contract</h2>\s*<p>(?=(?:(?!</p>).)*?Google)"
                                    r"(?:(?!</p>).)*</p>")},
+    # The terms' čl. 1, who the service is for (2.12).
+    _JAZYKY: {"podminky": (r"<p>Službu mohou užívat podnikatelé i spotřebitelé.*?</p>",
+                           r"<p>The service may be used by businesses and consumers.*?</p>")},
     # What the terms say of a subscription bought in Google Play besides
     # čl. 4 and 9: all its paragraphs of čl. 3 (_play_predplatne) and the
     # one of čl. 5 (_play_vady). Two places, one part: _pasaz joins every
@@ -1245,8 +1265,9 @@ _PLATI_HNED = {"cs": "; platí hned.", "en": "; it applies right away."}
 _SPOLECNE = ["prodejce_play", "ukonceni_play"]
 _SPOLECNE_VETA = {"cs": "Od tohoto dne platí obě změny společně; článek 9 měl původně platit už od 27. 1. 2027.",
                   "en": "Both changes apply together from this day; article 9 was first to apply from 27 January 2027."}
-# With a change of the product's own in the same notice there are more than
-# two, and they too hold from that day (_s_vlastni).
+# With a change of the product's own in the same notice (_s_vlastni), or with
+# the language versions (2.12), there are more than two, and they too hold
+# from that day.
 _SPOLECNE_VLASTNI = {"cs": ("platí obě změny", "platí všechny tyto změny"),
                      "en": ("Both changes apply", "All these changes apply")}
 # (a sentence about invoiced accounts, the 2.10 row's own short one): with
@@ -1306,8 +1327,10 @@ def zmena_textu(dokument: str, drive: str | None, casti=None, az: str | None = N
     if not platne and not konce and not vlastni:
         return None
     text = {j: " ".join(c[j].strip() for c in platne) for j in ("cs", "en")}
-    if ceka and sorted(c.get("cast") or "" for c in platne) == _SPOLECNE:
-        veta = {j: v.replace(*_SPOLECNE_VLASTNI[j]) for j, v in _SPOLECNE_VETA.items()} if vlastni else _SPOLECNE_VETA
+    rekne = sorted(c.get("cast") or "" for c in platne)
+    if ceka and [c for c in rekne if c != _JAZYKY] == _SPOLECNE:
+        vic = vlastni or _JAZYKY in rekne
+        veta = {j: v.replace(*_SPOLECNE_VLASTNI[j]) for j, v in _SPOLECNE_VETA.items()} if vic else _SPOLECNE_VETA
         text = {j: f"{veta[j]} {t}" for j, t in text.items()}
     if ceka:
         text = {j: t.replace(_PLATI_HNED[j], ".") for j, t in text.items()}
@@ -4134,7 +4157,8 @@ def vykresli_podminky(manifest: dict) -> str:
   JavaScriptem a cookies a připojení k internetu; jiný hardware ani software není potřeba.
   {_aplikace_potreba_cs(manifest)}Náklady na připojení nese zákazník podle sazeb svého operátora — poskytovatel si
   za použití prostředků komunikace na dálku nic neúčtuje.</p>
-  <p>Službu mohou užívat podnikatelé i spotřebitelé. <strong>Spotřebitelem</strong> se rozumí
+  <p>Službu mohou užívat podnikatelé i spotřebitelé, s výjimkou německé a polské jazykové verze,
+  které jsou určeny výhradně podnikatelům. <strong>Spotřebitelem</strong> se rozumí
   člověk, který smlouvu uzavírá mimo rámec své podnikatelské činnosti. Ustanovení
   označená jako „pro spotřebitele“ platí jen pro ně; podnikatelů se netýkají.</p>
 
@@ -5582,7 +5606,8 @@ def vykresli_terms(manifest: dict) -> str | None:
   <p>An ordinary up-to-date browser (Chrome, Firefox, Safari, Edge) with JavaScript and cookies enabled and
   an internet connection are all that is needed. {_aplikace_potreba_en(manifest)}The customer bears the cost of the connection at their
   operator's rates — the provider charges nothing for the use of means of distance communication.</p>
-  <p>The service may be used by businesses and consumers. A <strong>consumer</strong> is a person who
+  <p>The service may be used by businesses and consumers, except for the German and Polish language
+  versions, which are intended for businesses only. A <strong>consumer</strong> is a person who
   concludes the contract outside their business. Provisions marked “for consumers” apply only to them.</p>
 
   <h2>2. Conclusion of the contract and the account</h2>

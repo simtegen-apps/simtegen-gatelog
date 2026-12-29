@@ -130,14 +130,20 @@ def vyhodnot(vysledek: dict) -> list[str]:
     return problemy
 
 
+def _program(jmeno: str) -> str | None:
+    import vizualni_kontrola as vk
+
+    return vk.najdi_program(jmeno)
+
+
 def _priprav(prac: Path) -> str | None:
     """Playwright and its WebKit in `prac`; None when ready, else why not."""
-    npm = shutil.which("npm")
-    if npm is None:
+    npm, node = _program("npm"), _program("node")
+    if npm is None or node is None:
         return "na stroji není npm"
     kroky = [[npm, "install", "--prefix", str(prac), f"playwright@{PLAYWRIGHT}", "--no-audit", "--no-fund",
               "--loglevel=error"],
-             ["node", str(prac / "node_modules" / "playwright" / "cli.js"), "install",
+             [node, str(prac / "node_modules" / "playwright" / "cli.js"), "install",
               *(["--with-deps"] if sys.platform.startswith("linux") else []), "webkit"]]
     for krok in kroky:
         try:
@@ -162,7 +168,7 @@ def spust(root: Path, prac: Path) -> dict:
                                    "stranky": stranky(root), "zarizeni": ZARIZENI,
                                    "kontrola": _KONTROLA}), encoding="utf-8")
         (prac / "safari.js").write_text(_SKRIPT, encoding="utf-8")
-        beh = subprocess.run(["node", str(prac / "safari.js"), str(cfg)], cwd=prac, capture_output=True,
+        beh = subprocess.run([_program("node") or "node", str(prac / "safari.js"), str(cfg)], cwd=prac, capture_output=True,
                              text=True, encoding="utf-8", errors="replace", timeout=LIMIT_BEHU_S)
         # Nothing on stdout (node killed, out of memory, a crash before the
         # first page) read as {} — "0 pages", a pass. It is no run at all.
@@ -186,6 +192,11 @@ def zkontroluj(root: Path | None = None) -> tuple[list[str], str]:
     root = Path(root or Path(__file__).resolve().parent)
     if not zapnuto():
         return [], "WebKit (Safari) se kontroluje jen v CI"
+    try:
+        import vizualni_kontrola  # noqa: F401 — serves the pages here and finds the programs
+    except ModuleNotFoundError:
+        return ["Safari nejde zkontrolovat: chybí vizualni_kontrola.py — je součást šablony "
+                "(stavitel ho obnovuje při stavbě)."], ""
     if not (root / "web").is_dir() or not stranky(root):
         return [], "žádné stránky k otevření"
     prac = Path(tempfile.mkdtemp(prefix="simtegen-webkit-"))
