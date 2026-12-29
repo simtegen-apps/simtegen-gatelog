@@ -44,6 +44,9 @@ ZAKLADNI_TABULKY = {"uzivatele", "prihlasovaci_odkazy", "relace"}
 # the privacy policy describes them on its own (vykresli_zasady), so the
 # product's manifest need not — but they are still held to "numbers only".
 SABLONOVE_AGREGATY = {"zdroje_navstev", "chyby_stranek", "odchody",
+                      # The steps before an account (0986), in counts: the
+                      # policy has a row of its own for it.
+                      "registrace_kroky",
                       # The Play module's (migration 0905): when the app last
                       # asked Google for refunds — a time, no account. Not in
                       # the policy: it describes nobody.

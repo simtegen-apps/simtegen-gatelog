@@ -11,7 +11,9 @@ import "../../zamek.js";
 //
 // What keeps this endpoint harmless:
 //   - it answers with aggregate integers only: no address, no id, no text,
-//     no time of any single event — nothing that identifies a customer;
+//     no time of any single event — nothing that identifies a customer (the
+//     steps before an account also carry the day the counting began and the
+//     label of the link people came by, as zdroje_navstev holds it);
 //   - the firm's own accounts (@ukazka.invalid: the check account, demo
 //     accounts) are left out, so they neither count nor can be counted;
 //   - the request is signed by the key that lives only on the firm's machine
@@ -105,6 +107,46 @@ async function zaDen(dotaz, t) {
   }
 }
 
+// How far people got before they had an account (migration 0986, counted by
+// _middleware.js): the last 30 whole UTC days, the web and the Android app
+// apart, and the web by link label. null until the first whole day is
+// counted — not measured is not zero.
+const KROKY = ["uvod", "aplikace", "email", "odkaz", "ucet"];
+const PLAY = "google-play";
+const ZDROJU = 10;
+
+async function kroky(env, t) {
+  const den = (k) => new Date((t - DEN_S * k) * 1000).toISOString().slice(0, 10);
+  try {
+    const zacatek = await env.DB.prepare("SELECT MIN(den) AS od FROM registrace_kroky").first();
+    const vcera = den(1);
+    if (!zacatek || !zacatek.od || zacatek.od > vcera) return null;
+    const { results } = await env.DB.prepare(
+      "SELECT krok, zdroj, SUM(pocet) AS n FROM registrace_kroky WHERE den >= ? AND den <= ? GROUP BY krok, zdroj"
+    ).bind(den(30), vcera).all();
+    const prazdne = () => Object.fromEntries(KROKY.map((k) => [k, 0]));
+    const web = prazdne(), play = prazdne(), zdroje = new Map();
+    for (const r of results || []) {
+      if (!KROKY.includes(r.krok)) continue;
+      const n = Number(r.n) || 0;
+      if (r.zdroj === PLAY || r.krok === "aplikace") {
+        play[r.krok] += n;
+        continue;
+      }
+      web[r.krok] += n;
+      if (!zdroje.has(r.zdroj)) zdroje.set(r.zdroj, { zdroj: r.zdroj, ...prazdne() });
+      zdroje.get(r.zdroj)[r.krok] += n;
+    }
+    // Accounts first: labels come from links anybody can write, and a pile
+    // of made-up ones must not push out the source that brings customers.
+    const poradi = [...zdroje.values()].filter((z) => KROKY.some((k) => z[k]))
+      .sort((a, b) => b.ucet - a.ucet || b.email - a.email || b.uvod - a.uvod);
+    return { od: zacatek.od, do: vcera, web, play, zdroje: poradi.slice(0, ZDROJU) };
+  } catch {
+    return null; // before migration 0986
+  }
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   // 404, not 503: the UAT check counts any 5xx as a crash of the endpoint,
@@ -175,5 +217,6 @@ export async function onRequestPost(context) {
     pocty: { odkazy, ucty: prvni(ucty), prihlaseni, hlaseni: prvni(hlaseni),
              chyby: prvni(chyby), navstevy: prvni(navstevy), strop_schranek },
     predtim: { ucty: zbytek(ucty), hlaseni: zbytek(hlaseni), chyby: zbytek(chyby), navstevy: zbytek(navstevy) },
+    registrace: await kroky(env, t),
   }, 200, { "Cache-Control": "no-store" });
 }
