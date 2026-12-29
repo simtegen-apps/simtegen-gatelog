@@ -2186,7 +2186,9 @@ def vlastni_zmeny(stary: dict, novy: dict, *, koncepty_stare=(), koncepty_nove=(
                   play_novy: bool = False) -> dict[str, dict]:
     """{document: {"vecna": bool, "zmeny": [records for the stamp]}} — what
     the product's own manifest changes of the printed pages, `stary` being
-    main's. A document that does not change is not there.
+    main's. A document that does not change is not there. With changed
+    stored data also "jmena": {entity: its name (Czech, English) as it is
+    now} — the record itself says the old one (_sloucit_vlastni).
 
     Substantive: a new, removed or changed item, a changed single value.
     Editorial (the number rises, nothing is announced): case, punctuation
@@ -2289,6 +2291,8 @@ def vlastni_zmeny(stary: dict, novy: dict, *, koncepty_stare=(), koncepty_nove=(
                     popis = _co_noveho(a["ucel"], b["ucel"], b.get("ucel_en", b.get("en.ucel", "")))
                 zapis((dokument,), True, zaznam(druh, "zmena", jmeno, n[jmeno] if druh != "ukladame" else s[jmeno],
                                                 {p.replace("en.", "").replace("_en", "") for p in pole}, popis))
+                if druh == "ukladame":
+                    vysledek[dokument].setdefault("jmena", {})[jmeno] = _jmeno_ven(druh, jmeno, n[jmeno])
         if [k for k in s if k in n] != [k for k in n if k in s]:
             zapis(vsude, False)
 
@@ -2311,10 +2315,17 @@ def vlastni_zmeny(stary: dict, novy: dict, *, koncepty_stare=(), koncepty_nove=(
     return vysledek
 
 
-def _sloucit_vlastni(drive: list, ted: list) -> list:
+def _sloucit_vlastni(drive: list, ted: list, jmena: dict[str, tuple[str, str]] | None = None) -> list:
     """The records of a waiting notice and of a new change as one list
     against the wording the customers have: added and then changed is still
-    added, added and then removed is told as removed (they heard of it)."""
+    added, added and then removed is told as removed (they heard of it).
+
+    Stored data are named by their purpose, so a changed purpose changes
+    the name, and the new record carries main's — a purpose that was only
+    ever announced. Still added = the name as it is now (`jmena`, from
+    vlastni_zmeny), or the notice would promise a purpose the policy does
+    not have (the firm's lawyer, 28. 12. 2026); anything else = the name
+    the customers know, the waiting record's."""
     vysledek = {(z["druh"], z["id"]): z for z in drive}
     for z in ted:
         klic = (z["druh"], z["id"])
@@ -2327,8 +2338,15 @@ def _sloucit_vlastni(drive: list, ted: list) -> list:
             z = {**z, "jak": "zmena", "pole": ["ucel"]}
         elif puvodni is not None and puvodni["jak"] == "zmena" and z["jak"] == "zmena":
             z = {**z, "pole": sorted({*puvodni.get("pole", ()), *z.get("pole", ())})}
-            if "popis_cs" in puvodni:  # two texts of one purpose: the page has the whole
+            # The new text counts from main's purpose, not from the one the
+            # customers know: after an earlier change of the purpose it would
+            # say "now also" of an old one that is gone. The page has the whole.
+            if "ucel" in puvodni.get("pole", ()):
                 z.pop("popis_cs", None), z.pop("popis_en", None)
+        if puvodni is not None and z["druh"] == "ukladame":
+            cs, en = (puvodni["cs"], puvodni["en"]) if z["jak"] != "nove" else (jmena or {}).get(
+                z["id"], (z["cs"], z["en"]))
+            z = {**z, "cs": cs, "en": en}
         vysledek[klic] = z
     return list(vysledek.values())
 
@@ -2466,7 +2484,7 @@ def _s_vlastni(dokument: str, novy: dict, zaznam: dict, ukazano: str, dnes, zmen
         vysledek["drive"] = novy["drive"]
         if "casti" in novy:
             vysledek["casti"] = novy["casti"]
-        vysledek[_VLASTNI] = _sloucit_vlastni(novy.get(_VLASTNI) or [], zmena["zmeny"])
+        vysledek[_VLASTNI] = _sloucit_vlastni(novy.get(_VLASTNI) or [], zmena["zmeny"], zmena.get("jmena"))
     else:
         rekli = novy["casti"] if novy.get("drive") and isinstance(novy.get("casti"), list) else ()
         vysledek.update(drive=ukazano, casti=sorted(_uz_plati(dokument, rekli)))
