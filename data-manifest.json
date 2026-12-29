@@ -493,16 +493,16 @@
       "den_oznamen": "2.9"
     },
     "podminky": {
-      "verze": "2.11",
+      "verze": "2.12",
       "od": "2027-03-01",
-      "vydano": "2026-12-27",
+      "vydano": "2026-12-29",
       "drive": "2.9",
       "casti": [
+        "jazyky",
         "odstoupeni",
         "play_uz_drive",
         "prodejce_play"
-      ],
-      "oznameno": "2.10"
+      ]
     },
     "dpa": {
       "verze": "2.8",

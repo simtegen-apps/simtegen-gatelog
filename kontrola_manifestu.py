@@ -560,11 +560,16 @@ def _zkontroluj_syntaxi() -> list[str]:
     rendered nothing for anyone. Syntax is not taste — a machine says it.
     Without node (never on CI, where wrangler needs it) the check is
     skipped, not failed: it must not block a builder's machine."""
-    import shutil
     import subprocess
     import tempfile
 
-    node = shutil.which("node")
+    try:
+        import vizualni_kontrola
+    except ModuleNotFoundError:
+        return ["syntaxi skriptů nejde zkontrolovat: chybí vizualni_kontrola.py — je součást šablony "
+                "(stavitel ho obnovuje při stavbě)."]
+
+    node = vizualni_kontrola.najdi_program("node")
     if not node:
         print("Kontrola syntaxe skriptů přeskočena: chybí node.")
         return []

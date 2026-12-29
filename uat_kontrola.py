@@ -354,7 +354,13 @@ def zkontroluj(root: Path | None = None, *, povinne: bool = False) -> tuple[list
     scenare, chyby = _zkontroluj_scenare(root)
     if chyby:
         return chyby, ""
-    npx = shutil.which("npx")
+    try:
+        import vizualni_kontrola
+    except ModuleNotFoundError:
+        return ["akceptační testy se nepovedlo spustit: chybí vizualni_kontrola.py — je součást šablony "
+                "(stavitel ho obnovuje při stavbě)."], ""
+
+    npx = vizualni_kontrola.najdi_program("npx")
     try:
         if npx is None:
             raise Prostredi("na stroji není Node.js (npx)")
@@ -438,7 +444,9 @@ def _prostredi_wrangleru(mimo: Path | None = None, domov: Path | None = None) ->
                 env[k] = os.pathsep.join(c for c in env[k].split(os.pathsep) if not _pod(c, mimo))
             elif any(_pod(c, mimo) for c in env[k].split(os.pathsep)):
                 del env[k]
-    env.update({"CI": "true", "WRANGLER_SEND_METRICS": "false", "NO_COLOR": "1"})
+    env.update({"CI": "true", "WRANGLER_SEND_METRICS": "false", "NO_COLOR": "1",
+                # npx, wrangler and what they start: programs from PATH only.
+                "NoDefaultCurrentDirectoryInExePath": "1"})
     return env
 
 
