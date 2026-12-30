@@ -380,7 +380,9 @@ Tvar řídí jazyk stránky: anglicky totéž volání napíše 12,345.5 · CZK 
 ## Jazyky a měny
 
 Aplikace se prodávají i v zahraničí (Google Play), proto mluví jazykem
-zákazníka a ceny ukazují v jeho měně. Umí češtinu a angličtinu.
+zákazníka a ceny ukazují v jeho měně. Umí češtinu a angličtinu. Seznam jazyků je
+`jazyky.json` ze šablony (neupravuj ho); další jazyk v něm je vypnutý, dokud ho
+nezapne SimteGen — do `simtegen-jazyky` ani do `texty.js` ho nepiš.
 
 **Jazyk.** Produkt to řekne v `<head>` a slova má ve `web/texty.js`:
 
