@@ -110,8 +110,10 @@ JEN_APLIKACE = {"texty_moc"}
 # the support agent answers from it. The app word limit on it could never be
 # met (a whole help page within 50 words) — build 18 spent six rounds on it
 # and tried to edit the generator (16. 11. 2026). Only the limit; overflow,
-# contrast and the rest still apply to it.
-TEXTOVE_STRANKY = {"napoveda.html"}
+# contrast and the rest still apply to it. The language pages
+# (vykresli_seo.STRANKY_JAZYKU) too: a shop window with the store's whole
+# description, for a reader who cannot see the app in their language yet.
+TEXTOVE_STRANKY = {"napoveda.html", "en.html"}
 
 
 # Programs come from PATH only (najdi_program) — for this process and,
@@ -761,15 +763,16 @@ _NEPRELOZENO = r"""
 
 
 def jazyky_stranky(stranka: Path) -> list[str]:
-    """What the page says it speaks (<meta name="simtegen-jazyky">), Czech
-    when it says nothing — the same reading as simtegen.js."""
+    """What the page says it speaks (<meta name="simtegen-jazyky">, or the
+    one language of a language page), Czech when it says nothing — the same
+    reading as simtegen.js."""
     import re
 
     try:
         html = stranka.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return ["cs"]
-    m = re.search(r'<meta\s+name=["\']simtegen-jazyky["\']\s+content=["\']([^"\']*)["\']', html)
+    m = re.search(r'<meta\s+name=["\']simtegen-(?:jazyky|jazyk-stranky)["\']\s+content=["\']([^"\']*)["\']', html)
     return [j for j in re.split(r"[\s,]+", m.group(1)) if j] if m else ["cs"]
 _AKTIVNI = r"""
 (() => { const o = [...document.querySelectorAll('.obrazovka[id]')].find((e) =>

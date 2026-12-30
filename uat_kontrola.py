@@ -30,6 +30,7 @@ Run alone:  python uat_kontrola.py [--povinne]
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -46,6 +47,13 @@ import urllib.request
 from pathlib import Path
 
 WRANGLER = "wrangler@3.114.17"
+# The lockfile the workflows install the same wrangler from: every package
+# below it at one version with its own hash, no install scripts. Pinned here
+# because this check also runs on the mini PC over a folder a model wrote —
+# a changed lock is refused before npm sees it. Line endings aside (git on
+# Windows). A new wrangler = a new lock, this hash and the workflows' one.
+WRANGLER_ZAMEK = "1d85c79d1b64c522d125c07ab8d6eea85f7e3eac60e8c308f4154a3725016b5d"
+_NASTROJE = Path(__file__).resolve().parent / ".github" / "nastroje"
 SCENARE = Path("uat") / "scenare.json"
 # bezpecnostni_kontrola's public list, plus /api/ja: it answers a stranger
 # 200 {"prihlasen": false} on purpose — that is how the page picks the
@@ -127,9 +135,75 @@ def _pohrbi(proces: subprocess.Popen) -> None:
         proces.wait()
 
 
-def _wrangler(npx: str, args: list[str], cwd: Path, env: dict, limit: int) -> tuple[int, str]:
+def _npm_cache() -> Path:
+    """Where npm keeps its cache when nothing names another place."""
+    if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
+        return Path(os.environ["LOCALAPPDATA"]) / "npm-cache"
+    return Path.home() / ".npm"
+
+
+def _balicky(env: dict) -> Path:
+    """node_modules with the locked wrangler. Installed once per lock, beside
+    npm's cache (npx kept its own there): a check must not download 100 MB
+    every time. In a folder of our own, never in the product's — npm reads
+    .npmrc from where it runs."""
+    zamek = {}
+    for jmeno in ("package", "lock"):
+        try:
+            zamek[jmeno] = (_NASTROJE / f"wrangler.{jmeno}.json").read_bytes().replace(b"\r\n", b"\n")
+        except OSError as e:
+            raise Prostredi(f"chybí zámek wrangleru: {e}") from e
+    if hashlib.sha256(zamek["lock"]).hexdigest() != WRANGLER_ZAMEK:
+        raise Prostredi("zámek wrangleru (.github/nastroje/wrangler.lock.json) není ten, který kontrola zná")
+    cache = next((v for k, v in env.items() if k.upper() == "NPM_CONFIG_CACHE" and v), None) or _npm_cache()
+    cil = Path(cache) / "simtegen-wrangler" / WRANGLER_ZAMEK[:16]
+    if (cil / "node_modules").is_dir():
+        return cil / "node_modules"
+    npm = _soused("vizualni_kontrola").najdi_program("npm")
+    if npm is None:
+        raise Prostredi("na stroji není npm (Node.js)")
+    cil.parent.mkdir(parents=True, exist_ok=True)
+    # Beside the target, then renamed: another check running at the same time
+    # sees the whole installation or none.
+    prac = Path(tempfile.mkdtemp(prefix="instalace-", dir=cil.parent))
+    try:
+        (prac / "package.json").write_bytes(zamek["package"])
+        (prac / "package-lock.json").write_bytes(zamek["lock"])
+        kod, vystup = _beh([npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund"], prac, env, 300)
+        if kod != 0:
+            raise Prostredi(f"wrangler se nepodařilo stáhnout: {vystup.strip()[-200:]}")
+        for _ in range(10):
+            try:
+                prac.rename(cil)
+            except OSError:
+                if (cil / "node_modules").is_dir():
+                    break  # somebody was faster
+                time.sleep(0.5)  # an antivirus still reads the new files
+            else:
+                break
+        else:
+            raise Prostredi(f"wrangler nejde uložit do {cil}")
+    finally:
+        shutil.rmtree(prac, ignore_errors=True)
+    return cil / "node_modules"
+
+
+def prikaz_wrangleru(env: dict, skript: str = "wrangler/bin/wrangler.js") -> list[str]:
+    """The start of a command line for the locked wrangler, or for a tool
+    installed with it (its path under node_modules)."""
+    node = _soused("vizualni_kontrola").najdi_program("node")
+    if node is None:
+        raise Prostredi("na stroji není Node.js")
+    return [node, str(_balicky(env) / skript)]
+
+
+def _wrangler(args: list[str], cwd: Path, env: dict, limit: int) -> tuple[int, str]:
+    return _beh([*prikaz_wrangleru(env), *args], cwd, env, limit)
+
+
+def _beh(argv: list[str], cwd: Path, env: dict, limit: int) -> tuple[int, str]:
     with tempfile.TemporaryFile() as log:
-        proces = _spust([npx, "--yes", WRANGLER, *args], cwd, env, log)
+        proces = _spust(argv, cwd, env, log)
         try:
             proces.wait(timeout=limit)
         except subprocess.TimeoutExpired:
@@ -432,9 +506,7 @@ def _prostredi_wrangleru(mimo: Path | None = None, domov: Path | None = None) ->
         puvodni_domov = Path.home()
         nazvy = {k.upper(): k for k in env}
         if "NPM_CONFIG_CACHE" not in nazvy:
-            env["NPM_CONFIG_CACHE"] = str(Path(os.environ["LOCALAPPDATA"]) / "npm-cache"
-                                          if os.name == "nt" and os.environ.get("LOCALAPPDATA")
-                                          else puvodni_domov / ".npm")
+            env["NPM_CONFIG_CACHE"] = str(_npm_cache())
         if "NPM_CONFIG_USERCONFIG" not in nazvy and (puvodni_domov / ".npmrc").is_file():
             env["NPM_CONFIG_USERCONFIG"] = str(puvodni_domov / ".npmrc")
         for k in [k for k in env if k.upper() in ("HOME", "USERPROFILE", "XDG_CONFIG_HOME", "HOMEDRIVE", "HOMEPATH")]:
@@ -512,8 +584,8 @@ _EXTERNI_SMI = re.compile(r"^(?:cloudflare:(?!workers)|node:|__STATIC_CONTENT_MA
 _PRAVIDLA_WRANGLERU = re.compile(r"\.(?:txt|html|bin|wasm)$", re.IGNORECASE)
 # wrangler 3.114.17 depends on exactly this esbuild ("esbuild": "0.17.19" in
 # its package.json). The gate asks the same version, or the answer is about
-# some other resolver; `npx -p WRANGLER esbuild` runs the one installed
-# with wrangler.
+# some other resolver; the one installed with the locked
+# wrangler runs.
 ESBUILD = "0.17.19"
 # How wrangler calls esbuild for Pages Functions (bundleWorker,
 # COMMON_ESBUILD_OPTIONS, DEFAULT_MODULE_RULES): .js as JSX, the module
@@ -531,15 +603,15 @@ _ESBUILD_MISTO = re.compile(r"^ {2,}(?P<soubor>\S.*?):(?P<radek>\d+):\d+:\s*$")
 _overeny_esbuild: set[str] = set()
 
 
-def _bezpecnostni_kontrola():
-    """The sibling bezpecnostni_kontrola.py, loaded by its path. Not
+def _soused(jmeno: str):
+    """A sibling module of the template, loaded by its path. Not
     `import`: this module is loaded by path too (stavitel, persony), and
     sys.path may then hold a product folder whose file of that name the
     model wrote — imported, it would run on the mini PC."""
     import importlib.util
 
-    cesta = Path(__file__).resolve().with_name("bezpecnostni_kontrola.py")
-    spec = importlib.util.spec_from_file_location("_uat_bezpecnostni_kontrola", cesta)
+    cesta = Path(__file__).resolve().with_name(f"{jmeno}.py")
+    spec = importlib.util.spec_from_file_location(f"_uat_{jmeno}", cesta)
     modul = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modul)
     return modul
@@ -680,7 +752,7 @@ def kod_mimo_produkt(root: Path) -> list[str]:
         # check after start (api_produktu) relies on it being absent.
         nalezy.append("web/cdn-cgi: složka vyhrazená Cloudflaru — produkt ji mít nesmí")
     try:
-        kontrola = _bezpecnostni_kontrola()
+        kontrola = _soused("bezpecnostni_kontrola")
     except OSError:
         # Fail closed, but as a finding: kontrola_manifestu reports the
         # missing file itself, and a crash here would swallow that report.
@@ -691,10 +763,11 @@ def kod_mimo_produkt(root: Path) -> list[str]:
     return list(dict.fromkeys(nalezy))
 
 
-def _esbuild(npx: str, args: list[str], cwd: Path, env: dict, vstup: str, limit: int) -> tuple[int, str]:
-    """esbuild of the pinned wrangler, `vstup` on stdin; (exit code, output)."""
+def _esbuild(args: list[str], cwd: Path, env: dict, vstup: str, limit: int) -> tuple[int, str]:
+    """esbuild of the locked wrangler, `vstup` on stdin; (exit code, output)."""
+    prikaz = prikaz_wrangleru(env, "esbuild/bin/esbuild")
     with tempfile.TemporaryFile() as log:
-        proces = _spust([npx, "--yes", "-p", WRANGLER, "esbuild", *args], cwd, env, log, stdin=subprocess.PIPE)
+        proces = _spust([*prikaz, *args], cwd, env, log, stdin=subprocess.PIPE)
         try:
             proces.communicate(vstup.encode("utf-8"), timeout=limit)
         except subprocess.TimeoutExpired:
@@ -745,7 +818,7 @@ def vstupy_bundlu_mimo(root: Path, npx: str, env: dict) -> list[str]:
     if not moduly:
         return []
     if npx not in _overeny_esbuild:
-        kod, vystup = _esbuild(npx, ["--version"], root, env, "", 300)
+        kod, vystup = _esbuild(["--version"], root, env, "", 300)
         if kod != 0 or vystup.strip().splitlines()[-1:] != [ESBUILD]:
             raise Prostredi(f"esbuild z {WRANGLER} nejde spustit nebo nemá verzi {ESBUILD}: {vystup.strip()[-200:]}")
         _overeny_esbuild.add(npx)
@@ -755,7 +828,7 @@ def vstupy_bundlu_mimo(root: Path, npx: str, env: dict) -> list[str]:
     vstup = "".join(f"import {json.dumps('./' + p.relative_to(root).as_posix())};\n" for p in moduly)
     with tempfile.TemporaryDirectory(prefix="simtegen-bundl-") as tmp:
         meta = Path(tmp) / "meta.json"
-        kod, vystup = _esbuild(npx, [*_ESBUILD_VOLBY, f"--metafile={meta}", f"--outfile={Path(tmp) / 'b.js'}"],
+        kod, vystup = _esbuild([*_ESBUILD_VOLBY, f"--metafile={meta}", f"--outfile={Path(tmp) / 'b.js'}"],
                                root, env, vstup, 180)
         if kod != 0 or not meta.is_file():
             return [f"bundler (esbuild z wrangleru) kód nepřeložil: {c}" for c in _chyby_esbuildu(vystup, root)[:5]]
@@ -874,12 +947,12 @@ def api_produktu(root: Path, npx: str, stav: Path | None = None):
         # Before wrangler runs at all, over exactly the tree it will serve:
         # first the static sieve, then what the bundler really loads.
         odmitni(kod_mimo_produkt(kopie))
-        kod, vystup = _wrangler(npx, ["--version"], kopie, env, 300)
+        kod, vystup = _wrangler(["--version"], kopie, env, 300)
         if kod != 0:
-            raise Prostredi(f"wrangler se nepodařilo stáhnout nebo spustit: {vystup.strip()[-200:]}")
+            raise Prostredi(f"wrangler se nepodařilo spustit: {vystup.strip()[-200:]}")
         odmitni(vstupy_bundlu_mimo(kopie, npx, env))
         trvale = ["--persist-to", str(stav)] if stav is not None else []
-        kod, vystup = _wrangler(npx, ["d1", "migrations", "apply", "uat-db", "--local", *trvale], kopie, env, 180)
+        kod, vystup = _wrangler(["d1", "migrations", "apply", "uat-db", "--local", *trvale], kopie, env, 180)
         if kod != 0:
             raise ApiNenabehlo(f"migrace databáze neprojdou ani lokálně: {vystup.strip()[-400:]}")
 
@@ -890,7 +963,7 @@ def api_produktu(root: Path, npx: str, stav: Path | None = None):
         # hour per address counted here too, and the store pictures — an
         # account for every shot — ended with 429 and no listing (GateLog,
         # 27. 12. 2026). Only this local run; production sets nothing.
-        server = _spust([npx, "--yes", WRANGLER, "pages", "dev", "web", "--ip", "127.0.0.1",
+        server = _spust([*prikaz_wrangleru(env), "pages", "dev", "web", "--ip", "127.0.0.1",
                          "--port", str(port), "--show-interactive-dev-session=false",
                          "--binding", "VYVOJ=ano", "--binding", "LIMIT_PRIHLASENI_IP=1000", *trvale], kopie, env, log)
         zaklad = f"http://127.0.0.1:{port}"

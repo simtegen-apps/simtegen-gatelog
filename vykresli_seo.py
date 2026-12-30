@@ -75,8 +75,20 @@ page's own `window.CENIK = { mesic: N, mena: "Kč" }` (the builder writes it
 from the approved price): the data then says exactly what the page says,
 and a product without it gets no offer rather than a stale one.
 
+One page per language (web/en.html, served at /en): the app switches its
+language by script, so whoever reads the file without running it — a search
+engine, a software catalogue, a link preview, an AI chat — found Czech at the
+product's only address (SaaSHub took a Czech description of all three apps,
+29. 12. 2026). The page is a short introduction with a button into the app,
+not a copy of it, and nobody writes it: the texts are the approved store
+entry (aplikace.<jazyk>), the price is web/cenik.json. It exists for a
+language of STRANKY_JAZYKU the product speaks (simtegen-jazyky on index.html)
+and has a store entry in; the index and every language page name each other
+by hreflang. A new language = one more row there, plus its words in
+web/simtegen.js — a language missing in either stays off.
+
 `zkontroluj(manifest)` is what CI runs (via kontrola_manifestu.py): the
-block and both files must equal what this script writes — a hand-edited
+block and the files must equal what this script writes — a hand-edited
 block is drift, exactly like a hand-edited privacy policy.
 
 Stdlib only; the same file lives in both templates and is refreshed into
@@ -90,6 +102,7 @@ import json
 import re
 import struct
 import sys
+from datetime import date
 from pathlib import Path
 
 try:
@@ -125,6 +138,51 @@ SDILENI_ROZMER = (1200, 630)
 # from growing by a whole film on every re-cut.
 VIDEO_JAZYKY = ("cs", "en")
 VIDEO_MAX = 20 * 1024 * 1024
+
+CENIK = WEB / "cenik.json"
+NAPOVEDA = Path("napoveda.json")
+# The first lines of a language page: SimteGen knows a generated file by them
+# (repo._GENEROVANO), and this script a page it may rewrite or remove.
+_NASE_STRANKA = "<!-- GENEROVANÝ SOUBOR — neupravuj ručně. Zdroj: data-manifest.json a web/cenik.json, " \
+                "generátor: vykresli_seo.py. -->"
+# The label of a visitor who came to a language page without one: SaaSHub and
+# AlternativeTo take no labelled links, so without it they would all be
+# "(bez označení)". web/simtegen.js gives it to the visit, the link to the app
+# carries it on to the account.
+ZDROJ_STRANKY = "stranka-{jazyk}"
+
+
+def _castka_en(castka: str, mena: str) -> str:
+    """As SimteGen.cena writes it in English (web/simtegen.js)."""
+    znak = {"EUR": "€", "USD": "US$", "CZK": "CZK\u00a0"}[mena]
+    cele, _, desetiny = castka.partition(".")
+    return znak + f"{int(cele):,}" + (f".{desetiny:0<2}" if desetiny.strip("0") else "")
+
+
+def _datum_en(den: str) -> str:
+    rok, mesic, d = (int(x) for x in den.split("-"))
+    return f"{d}\u00a0{'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()[mesic - 1]}\u00a0{rok}"
+
+
+# The languages that have a page of their own, with the page's words. The
+# first one is also x-default: what a search engine offers a reader whose
+# language has no page.
+STRANKY_JAZYKU: dict[str, dict] = {
+    "en": {
+        "jmeno": "English", "locale": "en_GB", "castka": _castka_en, "datum": _datum_en,
+        "otevrit": "Open the app", "co_dela": "What it does", "cena": "Price",
+        "cizi": "{usd} outside Europe, {czk} in Czechia.", "jina": "Or {cena}, depending on your country.",
+        "zdarma": "The first {dni} days are free.",
+        "zmena": "From {datum}: {cena}.", "a": ", ",
+        "ai": "AI assistant: {mesic} suggestions per subscription month.",
+        "ai_zkusebni": "AI assistant: {mesic} suggestions per subscription month, {zkusebni} during the whole trial.",
+        "predplatne": "Subscription", "zkusebni": "{dni}-day free trial",
+        "napoveda": "Help", "nahlasit": "Report a problem",
+        "zasady": ("Privacy policy", "privacy.html"), "podminky": ("Terms", "terms.html"),
+    },
+}
+_POLE_STRANKY = ("nazev", "popis", "hlavni_veta", "dlouhy_popis")
+_JAZYKY_META = re.compile(r'<meta\s+name=["\']simtegen-jazyky["\']\s+content=["\']([^"\']*)["\']', re.I)
 
 # The page's monthly price, as the builder writes it (stavitel _MODUL_UVOD).
 _CENIK = re.compile(r"""window\.CENIK\s*=\s*\{\s*["']?mesic["']?\s*:\s*(\d+)\s*,\s*["']?mena["']?\s*:\s*["']([^"']{1,8})["']""")
@@ -324,6 +382,20 @@ def _organizace(manifest: dict, firma: dict) -> dict:
     return data
 
 
+def _provozovatel(manifest: dict) -> dict | None:
+    nazev = _jednoradkove(manifest.get("provozovatel"))
+    if not nazev:
+        return None
+    org: dict = {"@type": "Organization", "name": nazev}
+    if _jednoradkove(manifest.get("ico")):
+        org["identifier"] = {"@type": "PropertyValue", "propertyID": "IČO", "value": _jednoradkove(manifest["ico"])}
+    if _jednoradkove(manifest.get("sidlo")):
+        org["address"] = _jednoradkove(manifest["sidlo"])
+    if _jednoradkove(manifest.get("kontakt_email")):
+        org["email"] = _jednoradkove(manifest["kontakt_email"])
+    return org
+
+
 def strukturovana_data(manifest: dict, index_text: str = "") -> dict | None:
     """schema.org WebApplication with its operator and, with a page price,
     its offers — or, on the firm's own web, its Organization. None without a
@@ -343,16 +415,8 @@ def strukturovana_data(manifest: dict, index_text: str = "") -> dict | None:
             data["image"] = f"{url}/{OBRAZEK}"
     data["inLanguage"] = "cs"
     data["operatingSystem"] = "Web, Android" if "aplikace" in manifest else "Web"
-    provozovatel = _jednoradkove(manifest.get("provozovatel"))
-    if provozovatel:
-        org: dict = {"@type": "Organization", "name": provozovatel}
-        if _jednoradkove(manifest.get("ico")):
-            org["identifier"] = {"@type": "PropertyValue", "propertyID": "IČO",
-                                 "value": _jednoradkove(manifest["ico"])}
-        if _jednoradkove(manifest.get("sidlo")):
-            org["address"] = _jednoradkove(manifest["sidlo"])
-        if _jednoradkove(manifest.get("kontakt_email")):
-            org["email"] = _jednoradkove(manifest["kontakt_email"])
+    org = _provozovatel(manifest)
+    if org:
         data["provider"] = org
     cena = _cena(index_text)
     if cena:
@@ -387,6 +451,7 @@ def blok(manifest: dict, index_text: str = "") -> str:
     if url:
         radky.append(f'<link rel="canonical" href="{url}/">')
     radky.append('<meta property="og:type" content="website">')
+    radky += _hreflang(manifest, stranky_jazyku(manifest, index_text))
     # Here, between two lines that never change: next to the description or
     # the JSON-LD, a refresh bringing this line conflicted with every open
     # branch that had changed the product's description.
@@ -424,6 +489,261 @@ def blok(manifest: dict, index_text: str = "") -> str:
     return "\n  ".join(radky)
 
 
+# ── One page per language ───────────────────────────────────────────────
+
+def stranka_jazyka(jazyk: str) -> Path:
+    return WEB / f"{jazyk}.html"
+
+
+def stranky_jazyku(manifest: dict, index_text: str) -> list[str]:
+    """The languages that get a page: one the product speaks and has a whole
+    store entry in. Never the firm's own web (`firma`): its web/en.html is a
+    page of its own, written by SimteGen."""
+    if "firma" in manifest:
+        return []
+    m = _JAZYKY_META.search(index_text or "")
+    mluvi = re.split(r"[\s,]+", m.group(1)) if m else []
+    aplikace = manifest.get("aplikace") if isinstance(manifest.get("aplikace"), dict) else {}
+    return [j for j in STRANKY_JAZYKU if j in mluvi and isinstance(aplikace.get(j), dict)
+            and all(isinstance(aplikace[j].get(k), str) and aplikace[j][k].strip() for k in _POLE_STRANKY)]
+
+
+def _hreflang(manifest: dict, jazyky: list[str]) -> list[str]:
+    """The same list on the index and on every language page: a search
+    engine believes the pair only when both sides say it."""
+    url = adresa(manifest)
+    if not url or not jazyky:
+        return []
+    return [f'<link rel="alternate" hreflang="{h}" href="{url}/{u}">'
+            for h, u in (("cs", ""), *((j, j) for j in jazyky), ("x-default", jazyky[0]))]
+
+
+def _cenik() -> dict:
+    """web/cenik.json (SimteGen writes it from the approved prices), or {}."""
+    try:
+        cenik = json.loads(CENIK.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return cenik if isinstance(cenik, dict) else {}
+
+
+def _polozka(polozky) -> dict | None:
+    """The one price the product shows on its landing page: the recommended
+    option. A variant is not offered everywhere, so none is named here."""
+    for p in polozky if isinstance(polozky, list) else []:
+        if isinstance(p, dict) and p.get("id") == "doporuceni" and isinstance(p.get("ceny"), dict):
+            ceny = {m: str(c) for m, c in p["ceny"].items()
+                    if m in ("EUR", "USD", "CZK") and re.fullmatch(r"\d+(?:\.\d{1,2})?", str(c))}
+            return {**p, "ceny": ceny} if ceny else None
+    return None
+
+
+def _cena_slovy(ceny: dict[str, str], t: dict) -> tuple[str, str]:
+    """(the main price, the sentence with the others). The euro is the main
+    one; the others by country, as simtegen.js chooses them (vyberMenu)."""
+    castky = {m: t["castka"](c, m) for m, c in ceny.items()}
+    if set(castky) == {"EUR", "USD", "CZK"}:
+        return castky["EUR"], t["cizi"].format(usd=castky["USD"], czk=castky["CZK"])
+    # A list without one of the three: the same prices, no word on who pays
+    # which — that rule holds only for the whole list.
+    hlavni, *jine = [castky[m] for m in ("EUR", "USD", "CZK") if m in castky]
+    return hlavni, t["jina"].format(cena=jine[0]) if jine else ""
+
+
+def _den(hodnota) -> str | None:
+    """A real day as RRRR-MM-DD, or None: a date nobody can read announces
+    nothing, and it must not stop the page either."""
+    try:
+        return date.fromisoformat(hodnota).isoformat() if re.fullmatch(r"\d{4}-\d{2}-\d{2}", hodnota) else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _karta_ceny(cenik: dict, jazyk: str) -> list[str]:
+    t, p = STRANKY_JAZYKU[jazyk], _polozka(cenik.get("polozky"))
+    if not p:
+        return []
+    hlavni, ostatni = _cena_slovy(p["ceny"], t)
+    jednotka = p.get("jednotka")
+    jednotka = _jednoradkove(jednotka.get(jazyk)) if isinstance(jednotka, dict) else ""
+    radky = [f'<span class="stitek">{_atr(t["cena"])}</span>', f'<strong class="titulek-cena">{_atr(hlavni)}</strong>']
+    radky += [f"<p>{_atr(jednotka)}</p>"] if jednotka else []
+    radky += [f'<p class="popisek">{_atr(ostatni)}</p>'] if ostatni else []
+    # An approved rise waiting for its day: the terms promise it is announced,
+    # and a page read without a script must not show the old price alone.
+    zmena = cenik.get("zmena") if isinstance(cenik.get("zmena"), dict) else {}
+    nova = _polozka(zmena.get("polozky"))
+    od = _den(zmena.get("od"))
+    if nova and od:
+        castky = [t["castka"](nova["ceny"][m], m) for m in ("EUR", "USD", "CZK") if m in nova["ceny"]]
+        radky.append("<p>" + _atr(t["zmena"].format(datum=t["datum"](od), cena=t["a"].join(castky))) + "</p>")
+    dni = cenik.get("zkusebni_dni")
+    dni = dni if type(dni) is int and dni > 0 else 0
+    if dni:
+        radky.append(f'<p>{_atr(t["zdarma"].format(dni=dni))}</p>')
+    # The helper's limit belongs to the price list (the terms say so).
+    ai = cenik.get("ai_limit") if isinstance(cenik.get("ai_limit"), dict) else {}
+    if type(ai.get("mesic")) is int and ai["mesic"] > 0:
+        veta = t["ai_zkusebni"] if dni and type(ai.get("zkusebni")) is int and ai["zkusebni"] > 0 else t["ai"]
+        radky.append(f'<p class="popisek">{_atr(veta.format(mesic=ai["mesic"], zkusebni=ai.get("zkusebni")))}</p>')
+    return ['<div class="karta vykres">', *(f"  {r}" for r in radky), "</div>"]
+
+
+def _odstavce(text: str) -> list[str]:
+    """The store's plain text as HTML: paragraphs, and its "• " lines as a
+    list. Everything escaped — the text is text."""
+    out: list[str] = []
+    seznam = False
+    for radek in text.replace("\r\n", "\n").split("\n"):
+        radek = radek.strip()
+        bod = radek[:1] in "•-–*" and radek[1:2] == " "
+        if seznam and not bod:
+            out.append("</ul>")
+        if bod and not seznam:
+            out.append("<ul>")
+        seznam = bod
+        if bod:
+            out.append(f"  <li>{_atr(radek[2:].strip())}</li>")
+        elif radek:
+            out.append(f"<p>{_atr(radek)}</p>")
+    return out + (["</ul>"] if seznam else [])
+
+
+def _data_jazyka(manifest: dict, jazyk: str, cenik: dict) -> dict:
+    """schema.org WebApplication of a language page: the page's own words and
+    the price in every currency the list has."""
+    t, a, url = STRANKY_JAZYKU[jazyk], manifest["aplikace"][jazyk], adresa(manifest)
+    data: dict = {"@context": "https://schema.org", "@type": "WebApplication",
+                  "name": _jednoradkove(a["nazev"]), "description": _jednoradkove(a["popis"])}
+    if url:
+        data["url"] = f"{url}/{jazyk}"
+        data["image"] = f"{url}/{OBRAZEK}"
+    data |= {"inLanguage": jazyk, "operatingSystem": "Web, Android"}
+    if manifest["aplikace"].get("kategorie") == "BUSINESS":
+        data["applicationCategory"] = "BusinessApplication"
+    org = _provozovatel(manifest)
+    if org:
+        data["provider"] = org
+    p = _polozka(cenik.get("polozky"))
+    if p:
+        nabidky = []
+        for mena, castka in sorted(p["ceny"].items(), key=lambda x: ("EUR", "USD", "CZK").index(x[0])):
+            nabidka: dict = {"@type": "Offer", "name": t["predplatne"], "price": castka, "priceCurrency": mena}
+            if type(p.get("mesicu")) is int and p["mesicu"] > 0:
+                nabidka["priceSpecification"] = {"@type": "UnitPriceSpecification", "price": castka,
+                                                 "priceCurrency": mena, "billingDuration": f"P{p['mesicu']}M"}
+            nabidky.append(nabidka)
+        dni = cenik.get("zkusebni_dni")
+        if type(dni) is int and dni > 0:
+            nabidky.append({"@type": "Offer", "name": t["zkusebni"].format(dni=dni), "price": "0",
+                            "priceCurrency": nabidky[0]["priceCurrency"]})
+        data["offers"] = nabidky
+    return data
+
+
+def html_jazyka(manifest: dict, jazyk: str, jazyky: list[str], cenik: dict, *, stranky: set[str]) -> str:
+    """The whole page of one language. Its head tags stand between the block's
+    marks like the index's, so the checkers' network scans read past the
+    canonical link and nothing else (bez_bloku). <meta name=
+    "simtegen-jazyk-stranky"> tells web/simtegen.js that the page is written
+    in one language: it keeps that one, counts the visit (the app the visitor
+    opens from here does not count it again) and hands the link's label on.
+    `stranky`: the product's documents that exist — the host answers a missing
+    one with the app and 200, so a link to it would look alive."""
+    t, a, url = STRANKY_JAZYKU[jazyk], manifest["aplikace"][jazyk], adresa(manifest)
+    nazev, popis, veta = (_jednoradkove(a[k]) for k in ("nazev", "popis", "hlavni_veta"))
+    znacka = _jednoradkove(manifest["aplikace"].get("kratky_nazev")) or nazev.split(":")[0].strip()
+    hlava = [ZACATEK, f'<meta name="description" content="{_atr(popis)}">']
+    if url:
+        hlava.append(f'<link rel="canonical" href="{url}/{jazyk}">')
+    hlava += ['<meta property="og:type" content="website">', *_hreflang(manifest, jazyky)]
+    if _jednoradkove(manifest.get("kontakt_email")):
+        hlava.append(f'<meta name="simtegen-kontakt" content="{_atr(_jednoradkove(manifest["kontakt_email"]))}">')
+    hlava += [f'<meta property="og:locale" content="{t["locale"]}">',
+              f'<meta property="og:title" content="{_atr(nazev)}">',
+              f'<meta property="og:description" content="{_atr(veta)}{"" if veta[-1] in ".!?…" else "."} {_atr(popis)}">']
+    if url:
+        # The icon, not sdileci_obrazek: that picture's words are Czech.
+        hlava += [f'<meta property="og:url" content="{url}/{jazyk}">',
+                  f'<meta property="og:image" content="{url}/{OBRAZEK}">']
+    hlava.append('<meta name="twitter:card" content="summary">')
+    if dil(manifest):
+        hlava.append(f'<meta name="simtegen-dil" content="{dil(manifest)}">')
+    hlava += [f'<script type="application/ld+json">{_json_ld(_data_jazyka(manifest, jazyk, cenik))}</script>', KONEC]
+    # A product without a policy in this language (the template without
+    # accounts) links its Czech one: better than none at all.
+    zasady, podminky = t["zasady"], t["podminky"]
+    zasady = next((f'<a href="{c}">{zasady[0]}</a>' for c in (zasady[1], "zasady.html") if c in stranky), "")
+    paticka = [f'<a href="napoveda.html?jazyk={jazyk}">{t["napoveda"]}</a>'] if "napoveda.html" in stranky else []
+    paticka += [f'<a href="{podminky[1]}">{podminky[0]}</a>'] if podminky[1] in stranky else []
+    paticka += ['<a href="/?jazyk=cs" lang="cs" hreflang="cs" data-do-aplikace>Čeština</a>']
+    paticka += [f'<a href="/{j}" lang="{j}" hreflang="{j}">{STRANKY_JAZYKU[j]["jmeno"]}</a>' for j in jazyky if j != jazyk]
+    paticka.append(f'<button type="button" class="nahlasit-chybu odkaz">{t["nahlasit"]}</button>')
+
+    def bloky(radky: list[str], odsazeni: int) -> str:
+        return ("\n" + " " * odsazeni).join(radky)
+
+    return f"""<!doctype html>
+{_NASE_STRANKA}
+<html lang="{jazyk}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="application-name" content="{_atr(znacka)}">
+  <meta name="simtegen-jazyk-stranky" content="{jazyk}">
+  <title>{_atr(nazev)}</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="ikona-192.png">
+  <link rel="stylesheet" href="styl.css">
+  <link rel="stylesheet" href="produkt.css">
+  {bloky(hlava, 2)}
+</head>
+<body>
+  <script src="simtegen.js"></script>
+  <div class="appka">
+    <header class="hlavicka">
+      <h1>{_atr(znacka)}</h1>
+      <button type="button" class="nahlasit-chybu jen-telefon" aria-label="{t["nahlasit"]}">
+        <svg aria-hidden="true"><use href="ikony.svg#nahlasit-chybu"/></svg>
+      </button>
+    </header>
+    <main class="obsah">
+      <div class="dva-sloupce">
+        <div class="sloupec">
+          <h2 class="titulek-velky">{_atr(veta)}</h2>
+          <p>{_atr(popis)}</p>
+          <a class="tlacitko plne" href="/?jazyk={jazyk}&amp;utm_source={ZDROJ_STRANKY.format(jazyk=jazyk)}" data-do-aplikace>{t["otevrit"]}</a>
+          <p class="popisek">{zasady}</p>
+          {bloky(_karta_ceny(cenik, jazyk), 10)}
+        </div>
+        <section class="sloupec">
+          <h2 class="sekce-titulek">{t["co_dela"]}</h2>
+          <div class="karta">
+            {bloky(_odstavce(a["dlouhy_popis"]), 12)}
+          </div>
+        </section>
+      </div>
+    </main>
+    <footer class="paticka">
+      {bloky(paticka, 6)}
+    </footer>
+  </div>
+</body>
+</html>
+"""
+
+
+def nase_stranka(cesta: Path) -> bool:
+    """A language page this script wrote — never a product's own file that
+    happens to have the name, nor another page wearing the stamp: only what
+    zkontroluj() compares with the generator's output."""
+    if cesta not in {stranka_jazyka(j) for j in STRANKY_JAZYKU}:
+        return False
+    try:
+        return _NASE_STRANKA in cesta.read_text(encoding="utf-8", errors="replace")[:600]
+    except OSError:
+        return False
+
+
 def index_s_blokem(text: str, manifest: dict) -> str | None:
     """index.html with the current block. None when it cannot be placed: no
     </head>, or half a block (a start without an end, or the reverse) — a
@@ -454,13 +774,15 @@ def robots(manifest: dict) -> str:
     return "\n".join(radky) + "\n"
 
 
-def sitemap(manifest: dict) -> str | None:
+def sitemap(manifest: dict, jazyky: list[str] | tuple[str, ...] = ()) -> str | None:
     """None without an address: the sitemap protocol wants absolute URLs.
-    No lastmod — the output must not depend on when it was generated."""
+    No lastmod — the output must not depend on when it was generated.
+    `jazyky`: the languages with a page of their own, by the address the
+    host serves them at (/en, not /en.html, which it redirects)."""
     url = adresa(manifest)
     if not url:
         return None
-    stranky = [""] + [jmeno for jmeno in PRAVNI if (WEB / jmeno).exists()]
+    stranky = ["", *jazyky] + [jmeno for jmeno in PRAVNI if (WEB / jmeno).exists()]
     radky = ['<?xml version="1.0" encoding="UTF-8"?>', f"<!-- {HLAVICKA} -->",
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     radky += [f"  <url><loc>{url}/{jmeno}</loc></url>" for jmeno in stranky]
@@ -469,8 +791,30 @@ def sitemap(manifest: dict) -> str | None:
 
 
 def vystupy(manifest: dict) -> dict[Path, str | None]:
-    """Whole generated files; None = must not exist."""
-    return {ROBOTS: robots(manifest), SITEMAP: sitemap(manifest)}
+    """Whole generated files; None = must not exist. A language page of ours
+    whose language is off goes; a file of the product's own with that name is
+    none of this module's business while the language is off. A stamped page
+    is always judged here, `firma` or not: the checkers read past its block on
+    the strength of the stamp (nase_stranka)."""
+    text = INDEX.read_text(encoding="utf-8") if INDEX.exists() else ""
+    jazyky = stranky_jazyku(manifest, text)
+    out: dict[Path, str | None] = {ROBOTS: robots(manifest), SITEMAP: sitemap(manifest, jazyky)}
+    # Read from the source, not the drawn page: the order the generators run
+    # in must not matter for it.
+    stranky = {jmeno for jmeno in PRAVNI if (WEB / jmeno).exists()} - {"napoveda.html"}
+    stranky |= {"napoveda.html"} if NAPOVEDA.exists() else set()
+    cenik = _cenik()
+    for j in STRANKY_JAZYKU:
+        if j in jazyky:
+            out[stranka_jazyka(j)] = html_jazyka(manifest, j, jazyky, cenik, stranky=stranky)
+        elif nase_stranka(stranka_jazyka(j)):
+            out[stranka_jazyka(j)] = None
+    return out
+
+
+def _cizi(cesta: Path) -> bool:
+    """A page of the product's own where a language page belongs."""
+    return cesta.exists() and cesta in {stranka_jazyka(j) for j in STRANKY_JAZYKU} and not nase_stranka(cesta)
 
 
 def vykresli(manifest: dict) -> list[str]:
@@ -482,6 +826,8 @@ def vykresli(manifest: dict) -> list[str]:
                 cesta.unlink()
                 zapsano.append(str(cesta))
             continue
+        if _cizi(cesta):
+            continue  # zkontroluj() says it; the product's page is not ours to overwrite
         cesta.parent.mkdir(parents=True, exist_ok=True)
         if not cesta.exists() or cesta.read_text(encoding="utf-8") != obsah:
             cesta.write_text(obsah, encoding="utf-8", newline="\n")
@@ -518,7 +864,12 @@ def zkontroluj(manifest: dict) -> list[str]:
     for cesta, obsah in vystupy(manifest).items():
         if obsah is None:
             if cesta.exists():
-                chyby.append(f"{cesta.as_posix()} bez adresy produktu v manifestu nemá být — {oprava}.")
+                duvod = ("bez adresy produktu v manifestu" if cesta == SITEMAP
+                         else "bez zapnutého jazyka a jeho záznamu v obchodě (aplikace v manifestu)")
+                chyby.append(f"{cesta.as_posix()} {duvod} nemá být — {oprava}.")
+        elif _cizi(cesta):
+            chyby.append(f"{cesta.as_posix()} je jméno stránky, kterou generuje vykresli_seo.py z manifestu "
+                         "— vlastní stránku přejmenuj.")
         elif not cesta.exists() or cesta.read_text(encoding="utf-8").replace("\r\n", "\n") != obsah:
             chyby.append(f"{cesta.as_posix()} neodpovídá manifestu — {oprava}.")
     return chyby

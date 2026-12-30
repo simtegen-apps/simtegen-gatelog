@@ -18,8 +18,10 @@ import {
 // (schranka_sifra.js): encrypted, but still the customer's words. After
 // the rows are gone the issues are closed and their body replaced with a
 // neutral sentence; the firm's mailbox sees that sentence and drops its
-// own decrypted copy (schranka.py). Best effort: without the token (a
-// preview) or with GitHub down the account is still erased here.
+// own decrypted copy (schranka.py). Without the token (a preview) or with
+// GitHub down the account is still erased here; the issue numbers left over
+// wait in `limity` and the firm's machine empties those issues itself — it
+// asks once a day (provoz.js, hlidac.py).
 
 import { cookieHlavicka, json } from "../../../spolecne.js";
 import { zapisZkusebni } from "../../../ochrana.js";
@@ -56,9 +58,13 @@ async function beziPlay(env, uzivatelId) {
 // schranka.SMAZANO in SimteGen.
 const SMAZANO = "Smazáno na žádost zákazníka.";
 // Subrequests per invocation are limited on Workers; the cap leaves room
-// for the rest. Five reports an hour (hlaseni.js) keeps real accounts well
-// below it.
+// for the rest. What is above it waits like a failed one.
 const MAX_ISSUES = 40;
+// An issue still to be emptied: a row of `limity` (migration 0940), swept
+// with the others after a month. Only the number — whose report it was went
+// with the account. provoz.js reads the same kind.
+const DRUH_SMAZAT = "smazat_issue";
+const CEKA_S = 30 * 86400;
 
 // Where a customer cancels a Play subscription (Google's own page; in the
 // Play app it opens the store). The same address in web/simtegen.js.
@@ -109,8 +115,8 @@ export async function onRequestPost(context) {
   let issues = [];
   try {
     const radky = await databazeSablony(env).prepare(
-      "SELECT issue_cislo FROM hlaseni WHERE uzivatel_id = ? AND issue_cislo IS NOT NULL ORDER BY id DESC LIMIT ?"
-    ).bind(uzivatel.id, MAX_ISSUES).all();
+      "SELECT issue_cislo FROM hlaseni WHERE uzivatel_id = ? AND issue_cislo IS NOT NULL ORDER BY id DESC"
+    ).bind(uzivatel.id).all();
     issues = radky.results.map((r) => Number(r.issue_cislo)).filter((n) => Number.isInteger(n) && n > 0);
   } catch {
     issues = []; // a product without the mailbox table
@@ -146,19 +152,47 @@ export async function onRequestPost(context) {
   );
   await databazeSablony(env).batch(prikazy);
 
-  await Promise.allSettled(issues.map((cislo) => vymazIssue(env, cislo)));
+  // Written down first: a request cut off half-way must not lose the rest.
+  await zapisCekajici(env, issues);
+  const vysledky = await Promise.allSettled(issues.slice(0, MAX_ISSUES).map((cislo) => vymazIssue(env, cislo)));
+  await vyradHotove(env, issues.filter((_, i) => vysledky[i] && vysledky[i].status === "fulfilled"));
 
   return json({ stav: "smazano", ...(sPlay ? { play_bezi: true, odkaz: PLAY_PREDPLATNE } : {}) }, 200,
     { "Set-Cookie": cookieHlavicka("", 0, request, env) });
 }
 
+// The account is gone by now: neither of these may turn its erasure into an
+// error (a product without migration 0940 has no table).
+async function zapisCekajici(env, issues) {
+  if (!issues.length) return;
+  try {
+    await databazeSablony(env).batch(issues.map((cislo) => databazeSablony(env).prepare(
+      "INSERT INTO limity (druh, klic, okno, pocet, vyprsi) VALUES (?, ?, 0, 0, ?) ON CONFLICT(druh, klic, okno) DO NOTHING"
+    ).bind(DRUH_SMAZAT, String(cislo), tedSablony() + CEKA_S)));
+  } catch (e) {
+    console.error("smazat: issues k výmazu se nezapsaly", e && e.message);
+  }
+}
+
+async function vyradHotove(env, hotove) {
+  if (!hotove.length) return;
+  try {
+    await databazeSablony(env).batch(hotove.map((cislo) => databazeSablony(env).prepare(
+      "DELETE FROM limity WHERE druh = ? AND klic = ?"
+    ).bind(DRUH_SMAZAT, String(cislo))));
+  } catch {
+    // emptied twice: the firm's machine finds the sentence already there
+  }
+}
+
+// Throws unless GitHub took the new body.
 async function vymazIssue(env, cislo) {
   // The same token the report was mirrored with: a repo secret scoped to
   // this product when the owner set one, else the shared org secret —
   // where the template's root middleware keeps it (schranka_sifra.js).
   const token = tokenSchranky(env);
-  if (!token || !env.GITHUB_REPO) return;
-  await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/issues/${cislo}`, {
+  if (!token || !env.GITHUB_REPO) throw new Error("schránka není zapnutá");
+  const odpoved = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/issues/${cislo}`, {
     method: "PATCH",
     headers: {
       Authorization: `Bearer ${token}`,
@@ -169,4 +203,5 @@ async function vymazIssue(env, cislo) {
     },
     body: JSON.stringify({ body: SMAZANO, state: "closed", state_reason: "not_planned" }),
   });
+  if (!odpoved.ok) throw new Error(`GitHub ${odpoved.status}`);
 }

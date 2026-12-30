@@ -13,7 +13,9 @@ import "../../zamek.js";
 //   - it answers with aggregate integers only: no address, no id, no text,
 //     no time of any single event — nothing that identifies a customer (the
 //     steps before an account also carry the day the counting began and the
-//     label of the link people came by, as zdroje_navstev holds it);
+//     label of the link people came by, as zdroje_navstev holds it) — and
+//     the numbers of report issues an erased account left behind
+//     (ucet/smazat.js), which this repository shows to anybody;
 //   - the firm's own accounts (@ukazka.invalid: the check account, demo
 //     accounts) are left out, so they neither count nor can be counted;
 //   - the request is signed by the key that lives only on the firm's machine
@@ -33,6 +35,9 @@ import { json, ted } from "../../spolecne.js";
 // spelled out, not imported: this file must work in a product whose other
 // infrastructure files a refresh has not brought yet.
 const STROP_SCHRANEK = "prihlaseni_strop_den";
+// ucet/smazat.js writes them (DRUH_SMAZAT), spelled out for the same reason.
+const SMAZAT_ISSUE = "smazat_issue";
+const MAX_SMAZAT = 200;
 
 const PLATNOST_S = 120;
 const BUDOUCNOST_S = 30;
@@ -147,6 +152,19 @@ async function kroky(env, t) {
   }
 }
 
+// Issues of erased accounts GitHub has not taken yet: hlidac.py empties
+// them. Random order, so numbers above the cap get their day too.
+async function smazatIssues(env, t) {
+  try {
+    const { results } = await env.DB.prepare(
+      "SELECT CAST(klic AS INTEGER) AS cislo FROM limity WHERE druh = ? AND vyprsi > ? ORDER BY RANDOM() LIMIT ?"
+    ).bind(SMAZAT_ISSUE, t, MAX_SMAZAT).all();
+    return (results || []).map((r) => Number(r.cislo));
+  } catch {
+    return []; // before migration 0940
+  }
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   // 404, not 503: the UAT check counts any 5xx as a crash of the endpoint,
@@ -218,5 +236,6 @@ export async function onRequestPost(context) {
              chyby: prvni(chyby), navstevy: prvni(navstevy), strop_schranek },
     predtim: { ucty: zbytek(ucty), hlaseni: zbytek(hlaseni), chyby: zbytek(chyby), navstevy: zbytek(navstevy) },
     registrace: await kroky(env, t),
+    smazat_issues: await smazatIssues(env, t),
   }, 200, { "Cache-Control": "no-store" });
 }

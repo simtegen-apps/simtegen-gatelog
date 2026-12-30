@@ -2035,8 +2035,10 @@ def _zkontroluj_sql(root: Path, balik: set[Path] | None = None) -> tuple[list[st
                                 "patří do WHERE spojená přes AND, zvlášť v každé části UNION a v každém poddotazu, "
                                 "který se neváže na okolní dotaz.")
                 if pripojene:
+                    sloupec = " / ".join(s for s, je in (("uzivatel_id", pripojene - {"uzivatele"}),
+                                                         ("id", "uzivatele" in pripojene)) if je)
                     rady.append(f"Vnějším spojením připojené {', '.join(sorted(pripojene))} omez v poddotazu přímo "
-                                "ve spojení: „LEFT JOIN (SELECT … FROM tabulka WHERE uzivatel_id = ?) t ON …“; "
+                                f"ve spojení: „LEFT JOIN (SELECT … FROM tabulka WHERE {sloupec} = ?) t ON …“; "
                                 "jejich podmínka až za spojením by z výsledku vyhodila řádky bez záznamu.")
                 rada = " ".join(rady)
                 chyby.append(f"{kde}: dotaz na {', '.join(sorted(dotcene))} nefiltruje podle uzivatel_id "

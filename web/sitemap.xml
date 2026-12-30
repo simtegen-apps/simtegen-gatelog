@@ -2,6 +2,7 @@
 <!-- GENEROVANÝ SOUBOR z data-manifest.json (vykresli_seo.py) — needituj ručně. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://gatelog.simtegen.com/</loc></url>
+  <url><loc>https://gatelog.simtegen.com/en</loc></url>
   <url><loc>https://gatelog.simtegen.com/napoveda.html</loc></url>
   <url><loc>https://gatelog.simtegen.com/zasady.html</loc></url>
   <url><loc>https://gatelog.simtegen.com/podminky.html</loc></url>
