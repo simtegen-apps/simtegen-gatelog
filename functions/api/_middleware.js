@@ -884,6 +884,10 @@ function jenStaraRelace(request, env) {
 // of their own: a script spinning up demos neither floods the mailbox nor
 // spends the customers' cap.
 const LIMIT_HLASENI_UKAZKA = 20;
+// Asked before the product's cap, so what one account sends over its own
+// never counts against the others. Above the five an hour of
+// functions/api/hlaseni.js: this one counts a mistyped attempt as well.
+const LIMIT_HLASENI_UCET = 10;
 
 async function brzdaHlaseniUctu(context) {
   const uzivatel = uzivatelSablony(context);
@@ -893,11 +897,8 @@ async function brzdaHlaseniUctu(context) {
   if (String(uzivatel.email || "").endsWith(UKAZKOVY_UCET)) {
     return (await vLimitu(context.env, "hlaseni_ukazka", "vse", LIMIT_HLASENI_UKAZKA, HODINA_S)) ? null : moc();
   }
-  if (!(await brzdaHlaseni(context.env))) {
-    return odpovedJson({ chyba: "Teď přijímáme hodně hlášení — zkuste to prosím za hodinu.", kod: "moc_hlaseni" },
-      429, { "Retry-After": String(HODINA_S) });
-  }
-  return null;
+  if (!(await vLimitu(context.env, "hlaseni_ucet", String(uzivatel.id), LIMIT_HLASENI_UCET, HODINA_S))) return moc();
+  return (await brzdaHlaseni(context.env)) ? null : moc();
 }
 
 // The confirmation page for a link, naming its account (A-03). Read only:
