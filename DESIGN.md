@@ -428,6 +428,8 @@ SimteGen.slovnik({
 - **Výběr:** ruční volba zákazníka, jinak jazyk prohlížeče, jinak angličtina.
   `?jazyk=en` v adrese otevře stránku anglicky (tak ji kontroluje CI). Produkt
   bez `simtegen-jazyky` je celý česky — i pruhy šablony.
+- **Anglický úvod `/en`** (`web/en.html`) kreslí `vykresli_seo.py` z `aplikace.en`
+  pro ty, kdo stránku čtou bez skriptu. Neupravuj ho a neodkazuj na něj z aplikace.
 - **Angličtina** je přirozená, ne doslovný překlad: krátké věty, sloveso na
   tlačítku („Save the order“), oslovení „you“, bez slangu. Jména a data
   zákazníka (ukázková data) se nepřekládají.

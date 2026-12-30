@@ -785,12 +785,14 @@ def _bez_seo(path: Path, text: str) -> str:
     """web/index.html without the generated SEO block, for the network
     scan: its canonical <link href="https://…"> is not a request, and
     nothing can hide in the block, because _zkontroluj_seo proves it equals
-    the generator. Only index.html — the one file that proof covers."""
-    if path != WEB / "index.html":
-        return text
+    the generator. Only the files that proof covers: index.html, and a
+    language page carrying the generator's stamp (without it the page is the
+    product's own and is scanned whole)."""
     try:
         import vykresli_seo
     except ImportError:
+        return text
+    if path != WEB / "index.html" and not vykresli_seo.nase_stranka(path):
         return text
     return vykresli_seo.bez_bloku(text)
 

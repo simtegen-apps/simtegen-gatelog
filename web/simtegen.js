@@ -548,12 +548,21 @@
   }
   /* jazyk:konec */
 
+  var znackaStranky = doc.querySelector('meta[name="simtegen-jazyk-stranky"]');
+  var jazykStranky = znackaStranky ? znackaStranky.getAttribute("content") : null;
+
   function prijmiJazyk() {
     var meta = doc.querySelector('meta[name="simtegen-jazyky"]');
     produktJazyky = meta ? (meta.getAttribute("content") || "").split(/[\s,]+/).filter(Boolean) : ["cs"];
     var parametr = null;
     try { parametr = new URLSearchParams(location.search).get("jazyk"); } catch (e) { /* old engine */ }
     jazyk = vyberJazyk(produktJazyky, parametr, nactiVolbu().jazyk, navigator.languages || [navigator.language]);
+    // A language page (vykresli_seo.py: /en) is written in one language: the
+    // bars and the report form follow the page, not the visitor's browser.
+    if (jazykStranky) {
+      produktJazyky = [jazykStranky];
+      jazyk = jazykStranky;
+    }
     doc.documentElement.setAttribute("lang", jazyk);
   }
 
@@ -2524,6 +2533,9 @@
   if (window.fetch) {
     var fetchPuvodni = window.fetch;
     window.fetch = function (vstup, volby) {
+      if (uzZapocten(vstup, volby)) {
+        return Promise.resolve(new Response('{"ok":true}', { headers: { "Content-Type": "application/json" } }));
+      }
       var odpoved = fetchPuvodni.apply(window, arguments);
       try {
         var adresa = new URL(typeof vstup === "string" ? vstup : (vstup && vstup.url) || String(vstup), location.href);
@@ -2539,6 +2551,60 @@
       return odpoved;
     };
   }
+
+  // One person, one visit: a language page counts its visitor itself
+  // (zapoctiStranku), and the app opened from there would report the same
+  // person's landing view again — from the product's own code, which the
+  // template never touches. Known only by where the browser came from —
+  // the address of a language page that did send its visit carries POCTENO;
+  // someone faster than that is counted by the app. Nothing is stored.
+  var POCTENO = "pocteno";
+  function uzZapocten(vstup, volby) {
+    try {
+      if (jazykStranky || !doc.referrer) return false;
+      var odkud = new URL(doc.referrer);
+      if (odkud.origin !== location.origin || !/^\/[a-z]{2}(\.html)?$/.test(odkud.pathname)
+          || odkud.searchParams.get(POCTENO) !== "1") return false;
+      var metoda = String((volby && volby.method) || (vstup && vstup.method) || "GET").toUpperCase();
+      var adresa = new URL(typeof vstup === "string" ? vstup : (vstup && vstup.url) || String(vstup), location.href);
+      return metoda === "POST" && adresa.origin === location.origin && adresa.pathname === "/api/navsteva";
+    } catch (e) { return false; }
+  }
+
+  // A language page: the label the visitor came with goes on into the app
+  // (the account is counted under it), and the visit is counted the way a
+  // product counts its landing screen — signed out only, once a load. The
+  // server reads the label from the address (Referer); a visitor without
+  // one gets the page's own, so those who came straight to /en show apart.
+  function oznacStranku(pocteno) {
+    var url = new URL(location.href);
+    if (pocteno) url.searchParams.set(POCTENO, "1"); else url.searchParams.delete(POCTENO);
+    if (url.href !== location.href) history.replaceState(history.state, "", url.href);
+  }
+
+  function zapoctiStranku() {
+    oznacStranku(false);  // a copied address with the mark is a new visit
+    var stitky = new URLSearchParams();
+    var zde = new URLSearchParams(location.search);
+    ["utm_source", "utm_campaign"].forEach(function (k) { if (zde.get(k)) stitky.set(k, zde.get(k)); });
+    if (!stitky.get("utm_source")) stitky.set("utm_source", "stranka-" + jazykStranky);
+    Array.prototype.forEach.call(doc.querySelectorAll("a[data-do-aplikace]"), function (a) {
+      var url = new URL(a.getAttribute("href"), location.href);
+      url.searchParams.delete("utm_source");
+      stitky.forEach(function (hodnota, k) { url.searchParams.set(k, hodnota); });
+      a.setAttribute("href", url.pathname + url.search);
+    });
+    kdoJsem().then(function (k) {
+      if (k.stav !== "odhlasen") return;
+      fetch("/api/navsteva", { method: "POST", headers: { "Content-Type": "application/json" },
+                               referrer: location.pathname + "?" + stitky.toString(),
+                               keepalive: true,  // sent even when the click leaves at once
+                               body: JSON.stringify({ stranka: "uvod" }) })
+        .catch(function () { /* not counted, nothing lost */ });
+      oznacStranku(true);
+    });
+  }
+  if (jazykStranky) doc.addEventListener("DOMContentLoaded", zapoctiStranku);
 
   // Google's page where a subscription is cancelled (in the Play app it
   // opens the store) — the same address as smazat.js PLAY_PREDPLATNE, the
