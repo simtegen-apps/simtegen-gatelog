@@ -213,20 +213,22 @@ def _endpointy(root: Path, verejna: set[str]) -> list[tuple[str, str, str]]:
     """(file, method, path) for every non-public handler; [param] → 1."""
     vysledek = []
     api = root / "functions" / "api"
-    for soubor in sorted(api.rglob("*.js")) if api.exists() else []:
+    for soubor in sorted(p for p in api.rglob("*") if p.suffix in (".js", ".mjs")) if api.exists() else []:
         rel = soubor.relative_to(root).as_posix()
         # A middleware at any depth is no route: Pages runs it around the
         # handlers below it (the Play module's functions/api/ucet/_middleware.js,
         # 19. 11. 2026) — probed as "/api/ucet/_middleware" it answered with
         # the page's 200 and read as an endpoint open to anyone.
-        if rel in verejna or soubor.name == "_middleware.js":
+        if rel in verejna or soubor.stem == "_middleware":
             continue
         casti = list(soubor.relative_to(root / "functions").with_suffix("").parts)
         if casti[-1] == "index":
             casti = casti[:-1]
         cesta = "/" + "/".join("1" if c.startswith("[") else c for c in casti)
         text = soubor.read_text(encoding="utf-8", errors="replace")
-        for funkce in re.findall(r"export\s+(?:async\s+)?function\s+(onRequest\w*)", text):
+        # The two ways a handler is written (bezpecnostni_kontrola._handlery
+        # refuses any other).
+        for funkce in re.findall(r"export\s+(?:(?:async\s+)?function|const)\s+(onRequest\w*)", text):
             if funkce in _METODY:
                 vysledek.append((rel, _METODY[funkce], cesta))
     return vysledek
