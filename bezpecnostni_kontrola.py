@@ -17,7 +17,8 @@ The rules, in order:
   one handler of a file does not cover its neighbour;
 - a public endpoint of the product only reads (writes are the template's);
 - SQL goes through prepare("literal").bind(...) — no variables, no ${};
-- every statement on a table with uzivatel_id names uzivatel_id, and the
+- every query on a table with uzivatel_id is tied to one account
+  (uzivatel_id = ? joined by AND, in each part of the statement), and the
   value bound for it does not come from the request;
 - accounts, sessions, login links, subscriptions and payments are written
   only by the template's own files (a product endpoint that extends its
@@ -33,7 +34,8 @@ The rules, in order:
 - server code calls only names it declares or imports (or a JS/Workers
   global) — an undeclared one is a ReferenceError the first time it runs;
 - web/_headers carries the Content-Security-Policy (memory template);
-- reports leave only encrypted (through schranka_sifra.js).
+- reports leave only encrypted (through schranka_sifra.js);
+- the server calls out only to the services named in the manifest.
 
 Run alone:  python bezpecnostni_kontrola.py
 """
@@ -230,6 +232,9 @@ _TAJEMSTVI = [
 _TEXTOVE = {".js", ".mjs", ".html", ".css", ".json", ".toml", ".sql", ".md", ".txt", ".py",
             ".yml", ".yaml", ".sablona", ".webmanifest"}
 _PRESKOCIT_ADRESARE = {".git", "node_modules", "__pycache__", ".wrangler"}
+# The folders of a Pages project: everything in them is deployed, whatever
+# its folder is called, so everything in them is read.
+_NASAZUJE_SE = {"functions", "web", "db"}
 
 _CSP_NUTNE = ("default-src 'self'", "connect-src 'self'", "object-src 'none'",
               "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'")
@@ -253,12 +258,18 @@ def _radek(text: str, pozice: int) -> int:
     return text.count("\n", 0, pozice) + 1
 
 
+def _preskocit_soubor(root: Path, path: Path) -> bool:
+    """A tool's own folder (git, an installed package, a cache) beside the
+    project. Inside the folders that are deployed nothing is skipped."""
+    casti = path.relative_to(root).parts
+    return casti[0] not in _NASAZUJE_SE and bool(set(casti) & _PRESKOCIT_ADRESARE)
+
+
 def _soubory(root: Path, kde: Path, pripony: tuple[str, ...]):
     if not kde.exists():
         return
     for path in sorted(kde.rglob("*")):
-        if path.is_file() and path.suffix.lower() in pripony and not (
-                set(path.relative_to(root).parts) & _PRESKOCIT_ADRESARE):
+        if path.is_file() and path.suffix.lower() in pripony and not _preskocit_soubor(root, path):
             yield path
 
 
@@ -437,11 +448,12 @@ _FUNKCE = re.compile(r"\b(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\("
                      r"(?:function\b[^(]*\(|\(|[A-Za-z_$][\w$]*\s*=>)")
 
 
-def _funkce(maska: str) -> dict[str, tuple[int, int]]:
-    """Named functions of a file -> (start, end) of their body in the mask.
-    An arrow function with an expression body ends at the first ';' or
-    newline at depth zero — enough for "does it call X"."""
-    vysledek: dict[str, tuple[int, int]] = {}
+def _funkce(maska: str) -> list[tuple[str, int, int]]:
+    """Every named function of a file: (name, start, end of its body in the
+    mask), each declaration on its own — a name may be declared twice, in
+    two blocks. An arrow function with an expression body ends at the first
+    ';' or newline at depth zero — enough for "does it call X"."""
+    vysledek: list[tuple[str, int, int]] = []
     for m in _FUNKCE.finditer(maska):
         jmeno = m.group(1) or m.group(2)
         i = m.end() - 1
@@ -452,7 +464,7 @@ def _funkce(maska: str) -> dict[str, tuple[int, int]]:
         sipka = re.match(r"\s*(?:=>\s*)?", maska[i:])
         i += sipka.end()
         if i < len(maska) and maska[i] == "{":
-            vysledek.setdefault(jmeno, (i, _par(maska, i)))
+            vysledek.append((jmeno, i, _par(maska, i)))
             continue
         konec = i
         hloubka = 0
@@ -467,40 +479,69 @@ def _funkce(maska: str) -> dict[str, tuple[int, int]]:
             elif c in ";\n" and hloubka == 0:
                 break
             konec += 1
-        vysledek.setdefault(jmeno, (i, konec))
+        vysledek.append((jmeno, i, konec))
     return vysledek
 
 
-_HANDLER = re.compile(r"\bexport\s+(?:async\s+)?function\s+(onRequest\w*)\s*\("
-                      r"|\bexport\s+(?:const|let|var)\s+(onRequest\w*)\s*=")
+_JMENO_HANDLERU = re.compile(r"(?<![\w$])onRequest\w*")
+_VOLANI_HANDLERU = re.compile(r"(?<![\w$.])(onRequest\w*)\s*\(")
+_HANDLER_FUNKCE = re.compile(r"(?<![\w$.])export\s+(?:async\s+)?function\s+(onRequest\w*)\s*\(")
+_HANDLER_KONSTANTA = re.compile(r"(?<![\w$.])export\s+const\s+(onRequest\w*)\s*=\s*(?:async\s+)?"
+                                r"(?:function\b[^(;]*\(|\(|[A-Za-z_$][\w$]*\s*=>)")
 _ZAPISOVE = re.compile(r"^onRequest(?:Post|Put|Patch|Delete)?$")
+_SIPKA = re.compile(r"\s*=>")
 
 
-def _handlery(maska: str) -> tuple[dict[str, tuple[int, int]], bool]:
-    """Exported Pages handlers -> body span, and whether every export was
-    understood. One that is not (export { … }, a middleware array) makes the
-    caller fall back to the whole file — never a pass for want of parsing."""
-    funkce = _funkce(maska)
-    handlery: dict[str, tuple[int, int]] = {}
-    vse = not re.search(r"\bexport\s*\{[^}]*\bonRequest", maska)
-    for m in _HANDLER.finditer(maska):
-        jmeno = m.group(1) or m.group(2)
-        if jmeno in funkce:
-            handlery[jmeno] = funkce[jmeno]
-        else:
-            vse = False
-            handlery[jmeno] = (m.start(), len(maska))
-    return handlery, vse
+def _handlery(maska: str) -> tuple[dict[str, tuple[int, int, set[str]]], list[int]]:
+    """({exported Pages handler: (start, end of its body, names of its
+    parameters)}, positions this cannot read). A handler is read where it is
+    exported — `export async function onRequestGet(…)` or `export const
+    onRequestGet = (…) => …` — so what is judged is what Pages runs. Any
+    other mention of such a name (an export list, a middleware array, a
+    value from elsewhere) is a position to report, not to guess about."""
+    handlery: dict[str, tuple[int, int, set[str]]] = {}
+    prectene: set[int] = set()
+    tela = {od_deklarace: (od, do) for od_deklarace, od, do in _tela(maska)}
+    for vzor in (_HANDLER_FUNKCE, _HANDLER_KONSTANTA):
+        for m in vzor.finditer(maska):
+            if maska[m.end() - 1] == "(":
+                konec = _par(maska, m.end() - 1)
+                if vzor is _HANDLER_KONSTANTA and "function" not in m.group(0) and not _SIPKA.match(maska, konec):
+                    continue
+                parametry = maska[m.end():konec - 1]
+            else:
+                parametry = m.group(0).rsplit("=", 2)[1]
+            telo = tela.get(m.end())
+            if telo is None or m.group(1) in handlery:
+                continue
+            handlery[m.group(1)] = (*telo, set(re.findall(r"[A-Za-z_$][\w$]*", parametry)))
+            prectene.add(m.start(1))
+    # A handler of this file called by name is read (_zkontroluj_pristup).
+    prectene |= {m.start(1) for m in _VOLANI_HANDLERU.finditer(maska) if m.group(1) in handlery
+                 and not re.search(r"(?:\bfunction\s*\*?|\.)\s*$", maska[max(0, m.start() - 40):m.start()])}
+    necitelne = [m.start() for m in _JMENO_HANDLERU.finditer(maska)
+                 if m.start() not in prectene and not maska[:m.start()].rstrip().endswith(".")]
+    necitelne += [m.start() for m in _VYVOZ_VSEHO.finditer(maska)]
+    necitelne += [m.start() for m in _VYVOZ_TEXTEM.finditer(maska)]
+    return handlery, sorted(necitelne)
+
+
+def _tela(maska: str) -> list[tuple[int, int, int]]:
+    """(end of the declaration's head, start, end of the body) per function."""
+    hlavy = [m.end() for m in _FUNKCE.finditer(maska)]
+    return [(hlava, od, do) for hlava, (_, od, do) in zip(hlavy, _funkce(maska))]
 
 
 _IMPORT = re.compile(r"\bimport\s*\{([^}]*)\}\s*from\s*[\"'](\.{1,2}/[^\"']+)[\"']")
 
 
-def _strazci(root: Path, path: Path, text: str, maska: str, funkce: dict[str, tuple[int, int]],
+def _strazci(root: Path, path: Path, text: str, maska: str, funkce: list[tuple[str, int, int]],
              _hloubka: int = 0) -> set[str]:
     """Names (as used in this file) of functions that check the signed-in
     user: local ones whose body has the guard or calls one that has, and
-    ones imported from the product's own files that do the same there."""
+    ones imported from the product's own files that do the same there. A
+    name declared more than once checks only when each declaration does. A
+    handler is no helper: one that calls it is judged in _zkontroluj_pristup."""
     strazci: set[str] = set()
     if _hloubka < 2:
         for m in _IMPORT.finditer(text):
@@ -518,14 +559,18 @@ def _strazci(root: Path, path: Path, text: str, maska: str, funkce: dict[str, tu
                 casti = polozka.split()
                 if casti and casti[0] in jejich:
                     strazci.add(casti[-1])
+    tela: dict[str, list[str]] = {}
+    for jmeno, od, do in funkce:
+        tela.setdefault(jmeno, []).append(maska[od:do])
+    strazci -= set(tela)  # a local declaration hides the imported one
     zmena = True
     while zmena:
         zmena = False
-        for jmeno, (od, do) in funkce.items():
-            if jmeno in strazci:
+        for jmeno, kusy in tela.items():
+            if jmeno in strazci or _JMENO_HANDLERU.match(jmeno):
                 continue
-            telo = maska[od:do]
-            if _STRAZ.search(telo) or any(re.search(rf"\b{re.escape(s)}\s*\(", telo) for s in strazci):
+            if all(_STRAZ.search(telo) or any(re.search(rf"\b{re.escape(s)}\s*\(", telo) for s in strazci)
+                   for telo in kusy):
                 strazci.add(jmeno)
                 zmena = True
     return strazci
@@ -737,10 +782,97 @@ class _Konstanty:
         self._deklarace: dict[tuple[str, str], tuple | None] = {}
         self._hodnoty: dict[tuple[str, str], str | None] = {}
         self._vyvezene: dict[tuple[str, str], str | None] = {}
+        self._tabulky_zakazniku: set[str] | None = None
 
-    def v(self, rel: str, pozice: int, _hloubka: int = 0):
+    def v(self, rel: str, pozice: int, _hloubka: int = 0) -> "_Misto":
         """name -> its SQL text or None, for code at `pozice` of file `rel`."""
-        return lambda jmeno: self._hodnota(rel, jmeno, pozice, _hloubka + 1)
+        return _Misto(self, rel, pozice, _hloubka + 1)
+
+    def pomocna(self, rel: str, jmeno: str, texty: list[str], _videno: frozenset = frozenset()) -> str | None:
+        """Why a helper called in SQL is not known code, or None when it is.
+        It may shape a piece of an expression (LOWER(…), REPLACE(…)) out of
+        text written in the code: its body is found, reads nothing but its
+        own names and constants, and none of its text is a part of a
+        statement or a table of customers — those belong in the query itself,
+        where the other rules read them."""
+        if _cast_prikazu(texty, self._cizi_tabulky()):
+            return f"{jmeno}(…) dostává kus příkazu — příkaz a tabulky piš přímo do dotazu."
+        if (rel, jmeno) in _videno or len(_videno) > _MAX_HLOUBKA:
+            return None
+        misto = self._kde_je_funkce(rel, jmeno)
+        if misto is None:
+            return f"pomocnou funkci {jmeno}() kontrola nenašla (jediná deklarace v souboru, nebo import jménem)."
+        rel, jmeno, od, do = misto
+        s = self._soubor(rel)
+        kus = s.maska[od:do]
+        vse = _texty(s.text[od:do])
+        vlastni = _deklarovana(kus, False) | _V_POMOCNE | {jmeno}
+        for m in re.finditer(r"[A-Za-z_$][\w$]*", kus):
+            slovo = m.group(0)
+            pred = kus[:m.start()].rstrip()
+            if slovo in vlastni or (pred.endswith(".") and not pred.endswith("...")):
+                continue
+            if slovo == "$" and kus.startswith("{", m.end()):
+                continue  # ${ of a template
+            if _ZA_VOLANI.match(kus, m.end()):
+                problem = self.pomocna(rel, slovo, [], _videno | {(misto[0], misto[1])})
+                if problem:
+                    return problem
+                continue
+            hodnota = self._pevna_hodnota(rel, slovo)
+            if hodnota is None:
+                return (f"pomocná funkce {jmeno}() pro SQL používá {slovo} — smí jen svoje parametry a pevné "
+                        "konstanty, hodnoty patří do .bind().")
+            vse += hodnota
+        if _cast_prikazu(vse, self._cizi_tabulky()):
+            return f"pomocná funkce {jmeno}() skládá příkaz nebo jméno tabulky — obojí piš přímo do dotazu."
+        return None
+
+    def _cizi_tabulky(self) -> set[str]:
+        if self._tabulky_zakazniku is None:
+            self._tabulky_zakazniku = _tabulky_s_uzivatelem(self._root) | CHRANENE_TABULKY
+        return self._tabulky_zakazniku
+
+    def _kde_je_funkce(self, rel: str, jmeno: str) -> tuple[str, str, int, int] | None:
+        """(file, name there, start of its parameters, end of its body)."""
+        for _ in range(_MAX_HLOUBKA):
+            s = self._soubor(rel)
+            importy = s.importy.get(jmeno, [])
+            vazby = [od for od in s.slova.get(jmeno, []) if s.je_vazba(od, od + len(jmeno))]
+            if not s.citelny or len(importy) + len(vazby) != 1:
+                return None
+            if not importy:
+                for m, (_, od, do) in zip(_FUNKCE.finditer(s.maska), _funkce(s.maska)):
+                    if vazby[0] in (m.start(1), m.start(2)):
+                        return rel, jmeno, vazby[0] + len(jmeno), do
+                return None
+            uvozovka, puvodni = importy[0]
+            cil = self._modul(rel, uvozovka)
+            if cil is None or not puvodni:
+                return None
+            rel, jmeno = cil, puvodni
+            s = self._soubor(rel)
+            vyvozy = s.vyvozy.get(jmeno, [])
+            if vyvozy:
+                if len(vyvozy) != 1 or vyvozy[0][0] is not None or not s.vyvozy_citelne:
+                    return None
+                jmeno = vyvozy[0][1]
+            elif not re.search(rf"(?<![\w$.])export\s+(?:async\s+)?function\s+{re.escape(jmeno)}\s*\(", s.maska):
+                return None
+        return None
+
+    def _pevna_hodnota(self, rel: str, jmeno: str) -> list[str] | None:
+        """The texts a file-level constant is written with, when it is
+        written with nothing else (a table of pairs, a list, a text)."""
+        nalez = self._najdi(rel, jmeno)
+        if nalez is None or nalez[0] != "const" or nalez[3] is not None:
+            return None
+        s = self._soubor(rel)
+        konec = s.maska.find(";", nalez[2])
+        konec = konec if konec >= 0 else len(s.maska)
+        if re.search(r"[A-Za-z_$]", s.maska[nalez[2]:konec]):
+            return None
+        return _texty(s.text[nalez[2]:konec])
 
     def _soubor(self, rel: str) -> _Jmena:
         if rel not in self._soubory:
@@ -785,16 +917,21 @@ class _Konstanty:
                 self._hodnoty[klic] = sql if problem is None else None
         return self._hodnoty[klic]
 
-    def _z_modulu(self, rel: str, uvozovka: int, jmeno: str, hloubka: int) -> str | None:
-        """What the module named in the string at `uvozovka` exports as `jmeno`."""
+    def _modul(self, rel: str, uvozovka: int) -> str | None:
+        """The repository file named in the string at `uvozovka`, or None.
+        Only one named in full: what the bundler would guess is no proof."""
         s = self._soubor(rel)
         spec = _retezec(s.text, s.maska, uvozovka)[0]
         cil = _soubor_importu(self._root, rel, spec) if spec and not re.search(r"[\\%?#]", spec) else None
-        # Only a file named in full: what the bundler would guess is no proof.
-        if (cil is None or cil.name != spec.rsplit("/", 1)[-1] or cil.suffix not in (".js", ".mjs")
-                or hloubka > _MAX_HLOUBKA):
+        if cil is None or cil.name != spec.rsplit("/", 1)[-1] or cil.suffix not in (".js", ".mjs"):
             return None
-        rel = _rel(self._root, cil)
+        return _rel(self._root, cil)
+
+    def _z_modulu(self, rel: str, uvozovka: int, jmeno: str, hloubka: int) -> str | None:
+        """What the module named in the string at `uvozovka` exports as `jmeno`."""
+        rel = self._modul(rel, uvozovka)
+        if rel is None or hloubka > _MAX_HLOUBKA:
+            return None
         klic = (rel, jmeno)
         if klic not in self._vyvezene:
             self._vyvezene[klic] = None
@@ -809,6 +946,51 @@ class _Konstanty:
         return self._vyvezene[klic]
 
 
+class _Misto:
+    """Names as code at one place of one file sees them: called, the SQL
+    text of a constant; `pomocna`, whether a helper is known code."""
+
+    def __init__(self, konstanty: _Konstanty, rel: str, pozice: int, hloubka: int) -> None:
+        self._konstanty, self._rel, self._pozice, self._hloubka = konstanty, rel, pozice, hloubka
+
+    def __call__(self, jmeno: str) -> str | None:
+        return self._konstanty._hodnota(self._rel, jmeno, self._pozice, self._hloubka)
+
+    def pomocna(self, jmeno: str, texty: list[str]) -> str | None:
+        return self._konstanty.pomocna(self._rel, jmeno, texty)
+
+
+# What a helper that shapes SQL may use besides its own names: the words of
+# the language that build a text, and the built-ins that only convert one.
+_V_POMOCNE = frozenset("""
+return const let var for of in if else function true false null undefined typeof while break continue
+String Number Math Array
+""".split())
+# The words that make a statement out of an expression, or widen what a
+# condition lets through.
+_PRIKAZ_SQL = re.compile(r"(?i)\b(?:select|from|join|union|except|intersect|where|insert|update|delete|into|values|"
+                         r"pragma|attach|detach|drop|alter|create|with|having|returning|or)\b|;|--|/\*")
+
+
+def _texty(kod: str) -> list[str]:
+    """Every text written in a piece of code, as the engine holds it; the
+    static parts of a template literal and what stands inside its ${…}."""
+    ven: list[str] = []
+    for m in _LITERAL.finditer(kod):
+        obsah = m.group(0)[1:-1]
+        if m.group(0)[0] == "`":
+            for vlozene in re.findall(r"\$\{([^}]*)\}", obsah):
+                ven += _texty(vlozene)
+            obsah = re.sub(r"\$\{[^}]*\}", " ", obsah)
+        ven.append(_js_text(obsah))
+    return ven
+
+
+def _cast_prikazu(texty: list[str], tabulky: set[str]) -> bool:
+    # Together too: a word written in two pieces is the same word to D1.
+    return any(_PRIKAZ_SQL.search(t) or _jmena_v_sql(t) & tabulky for t in [*texty, "".join(texty)])
+
+
 _KONSTANTA_JAK = (" Konstanta s SQL musí mít v tomhle souboru jedinou deklaraci (const, zapsaný text a středník), "
                   "nebo být importovaná jménem ze souboru, který ji tak vyváží.")
 _DLOUHE_SQL = f"dotaz je složený do víc než {_MAX_SQL} znaků — tak dlouhý kontrola nečte, rozděl ho."
@@ -819,6 +1001,7 @@ def _sql_z_argumentu(arg: str, konstanta, identifikatory: bool) -> tuple[str, st
     name -> text or None, _Konstanty.v) and helpers called with literals make
     SQL; any other variable or ${...} is a value that belongs in .bind()."""
     casti: list[str] = []
+    pomocna = getattr(konstanta, "pomocna", lambda jmeno, texty: None)
     zbytek = _LITERAL.sub(lambda m: casti.append(m.group(0)) or "\x00", arg)
     literaly = iter(casti)
     sql = ""
@@ -837,18 +1020,20 @@ def _sql_z_argumentu(arg: str, konstanta, identifikatory: bool) -> tuple[str, st
             obsah = cast[1:-1]
             if cast[0] == "`":
                 spatne: list[str] = []
+                vady: list[str] = []
                 # What a ${…} stands for is already text (a constant was
                 # decoded when it was resolved): it is put back only after
                 # the literal's own escapes are decoded, never decoded twice.
                 vlozene: list[str] = []
 
-                def nahrad(m, spatne=spatne, vlozene=vlozene):
+                def nahrad(m, spatne=spatne, vlozene=vlozene, vady=vady):
                     vyraz = m.group(2).strip()
                     znama = konstanta(vyraz) if _KONSTANTA.match(vyraz) else None
                     if znama is not None:
                         vlozene.append(znama)
                     elif _VOLANI_S_LITERALY.match(vyraz):
                         vlozene.append("_funkce_")
+                        vady.append(pomocna(vyraz.split("(", 1)[0], _texty(vyraz)) or "")
                     elif identifikatory and m.group(1) == '"' and m.group(3) == '"':
                         return '"_identifikator_"'
                     else:
@@ -857,6 +1042,8 @@ def _sql_z_argumentu(arg: str, konstanta, identifikatory: bool) -> tuple[str, st
                     return m.group(1) + f"\x01{len(vlozene) - 1}\x01" + m.group(3)
 
                 obsah = re.sub(r"(\"?)\$\{([^}]*)\}(\"?)", nahrad, obsah)
+                if any(vady):
+                    return sql, next(filter(None, vady))
                 if len(obsah) + sum(map(len, vlozene)) > _MAX_SQL:
                     return sql, _DLOUHE_SQL
                 obsah = re.sub(r"\x01(\d+)\x01", lambda m, v=vlozene: v[int(m.group(1))],
@@ -873,8 +1060,10 @@ def _sql_z_argumentu(arg: str, konstanta, identifikatory: bool) -> tuple[str, st
             sql += znama
         elif re.match(r"^\w+\((?:\s*+(?:\x00|\d++)\s*+,?+)*+\)$", token):  # possessive: no ReDoS (3.11+)
             # Helper with literal arguments; its literals were masked above.
-            for _ in range(token.count("\x00")):
-                next(literaly)
+            argumenty = [t for _ in range(token.count("\x00")) for t in _texty(next(literaly))]
+            vada = pomocna(token.split("(", 1)[0], argumenty)
+            if vada:
+                return sql, vada
             sql += "_funkce_"
         else:
             return sql, (f"SQL není jen zapsaný text ({token[:40]}) — hodnoty patří do .bind(), "
@@ -963,6 +1152,519 @@ def _objednavky_predplatneho(root: Path) -> set[str]:
     orders live elsewhere), the shape does not."""
     return {t for t, sloupce in _tabulky(root).items()
             if re.search(r"\bmesice\b", sloupce) and re.search(r"\bstav\b", sloupce)}
+
+
+# --- whose rows a statement touches -------------------------------------------
+# A query over customers' rows has to be tied to one account: a condition
+# `uzivatel_id = ?` that every returned or changed row must meet. So the
+# statement is read as SQL, not searched for the word: each SELECT (each arm
+# of a UNION, each CTE, each subquery) that names such a table needs the tie
+# in its WHERE, or in the ON of an inner join, joined to the rest by AND — or
+# it hangs on the tied query around it (WHERE k.sada_id = s.id). A table
+# joined by LEFT JOIN may have the tie in its own ON. The value
+# bound to the "?" is the .bind() rule's.
+
+_SQL_TOKEN = re.compile(r"""(?P<text>'(?:[^']|'')*')|"(?P<jm1>(?:[^"]|"")*)"|\[(?P<jm2>[^\]]*)\]|`(?P<jm3>(?:[^`]|``)*)`"""
+                        r"""|(?P<slovo>[^\W\d][\w$]*)|(?P<cislo>\d[\w.]*)|(?P<param>\?\d*|[:@$]\w+)"""
+                        r"""|(?P<znak>==|<>|!=|<=|>=|\|\||[^\s])""")
+# What may follow a table's name without being its alias.
+_NE_ALIAS = frozenset("""
+on using join left right full inner outer cross natural where group having order limit window union except
+intersect set values select default indexed not returning as
+""".split())
+_KLAUZULE = {"where", "group", "having", "order", "limit", "window"}
+_SPOJENI = {"join", "left", "right", "full", "inner", "outer", "cross", "natural"}
+
+
+def _strom_sql(sql: str) -> list:
+    """Tokens as (kind, value), a bracketed part and a CASE … END as a
+    nested list. Words and quoted names come out alike except for the kind:
+    ("slovo", …) may be a keyword, ("jmeno", …) never is."""
+    koren: list = []
+    zasobnik = [koren]
+    for m in _SQL_TOKEN.finditer(sql):
+        druh, h = m.lastgroup, m.group(0)
+        pripad = len(zasobnik) > 1 and bool(zasobnik[-1]) and _je(zasobnik[-1][0], "case")
+        if h == "(":
+            zasobnik.append([])
+        elif druh == "slovo" and h.lower() == "case":
+            zasobnik.append([("slovo", "case")])
+        elif h == ")" or (pripad and druh == "slovo" and h.lower() == "end"):
+            if len(zasobnik) > 1:
+                hotovo = zasobnik.pop()
+                zasobnik[-1].append(hotovo)
+        elif druh.startswith("jm"):
+            zasobnik[-1].append(("jmeno", m.group(druh).lower()))
+        else:
+            zasobnik[-1].append((druh, h.lower()))
+    while len(zasobnik) > 1:
+        hotovo = zasobnik.pop()
+        zasobnik[-1].append(hotovo)
+    return koren
+
+
+def _je(uzel, *slova: str) -> bool:
+    return isinstance(uzel, tuple) and uzel[0] in ("slovo", "znak") and uzel[1] in slova
+
+
+def _jm(uzel) -> str | None:
+    """The name a token may be: a word or a quoted name."""
+    return uzel[1] if isinstance(uzel, tuple) and uzel[0] in ("slovo", "jmeno") else None
+
+
+def _poddotaz(uzel) -> bool:
+    while isinstance(uzel, list) and uzel and isinstance(uzel[0], list):
+        uzel = uzel[0]
+    return isinstance(uzel, list) and bool(uzel) and _je(uzel[0], "select", "with", "values")
+
+
+def _v_zavorkach(uzel: list) -> bool:
+    """A condition in brackets, not a subquery or a CASE."""
+    return bool(uzel) and not _poddotaz(uzel) and not _je(uzel[0], "case")
+
+
+def _rozdel(uzly: list, *slova: str) -> list[list]:
+    casti: list[list] = [[]]
+    for u in uzly:
+        if _je(u, *slova):
+            casti.append([])
+        else:
+            casti[-1].append(u)
+    return casti
+
+
+def _rozdel_and(uzly: list) -> list[list]:
+    casti: list[list] = [[]]
+    mezi = 0  # the AND of a BETWEEN … AND … joins nothing
+    for u in uzly:
+        if _je(u, "between"):
+            mezi += 1
+        elif _je(u, "and"):
+            if not mezi:
+                casti.append([])
+                continue
+            mezi -= 1
+        casti[-1].append(u)
+    return casti
+
+
+class _Zdroje:
+    """The FROM part of one SELECT, UPDATE or DELETE."""
+
+    def __init__(self) -> None:
+        self.aliasy: dict[str, str] = {}      # name used in the query -> table
+        self.vnorene: list[tuple[list, bool]] = []  # subqueries in FROM, and whether by an outer join
+        self.podminky: list[list] = []        # ON of the inner joins
+        self.ostatni: list[list] = []         # every other ON
+        self.cte: list[tuple[str, bool]] = []
+        self.leve: dict[str, list] = {}       # table joined by LEFT JOIN -> its ON
+        self.nepovinne: set[str] = set()      # names an outer join may leave without a row
+
+
+# Deeper than any query people write; judging one costs time that doubles
+# with each level.
+_MAX_ZAVOREK = 40
+_MAX_PODDOTAZU = 8
+
+
+def _prilis_hluboky(uzly: list) -> bool:
+    fronta = [(uzly, 0, 0)]
+    while fronta:
+        uzel, zavorky, poddotazy = fronta.pop()
+        if zavorky > _MAX_ZAVOREK or poddotazy > _MAX_PODDOTAZU:
+            return True
+        fronta += [(u, zavorky + 1, poddotazy + (bool(u) and _je(u[0], "select", "with", "values")))
+                   for u in uzel if isinstance(u, list)]
+    return False
+
+
+class _Dotaz:
+    """One statement judged against the tables of customers. `chybi` holds
+    the tables read or changed without a tie to an account, `hluboky` that
+    the statement is nested too deep to judge. `vnejsi` and `jinde` say where
+    such a table stands — optional in an outer join, or anywhere else — as
+    the advice differs; a table may be in both."""
+
+    def __init__(self, sql: str, tabulky: set[str]) -> None:
+        self.tabulky = tabulky
+        self.chybi: set[str] = set()
+        self.cte: dict[str, bool] = {}
+        self.vnejsi: set[str] = set()
+        self.jinde: set[str] = set()
+        strom = _strom_sql(sql)
+        self.hluboky = _prilis_hluboky(strom)
+        for prikaz in _rozdel(strom, ";") if not self.hluboky else []:
+            if prikaz:
+                self._prikaz(prikaz)
+
+    # -- statements --
+
+    def _prikaz(self, uzly: list) -> None:
+        uzly = self._with(uzly)
+        if not uzly:
+            return
+        if _je(uzly[0], "insert", "replace"):
+            self._insert(uzly)
+        elif _je(uzly[0], "update", "delete"):
+            self._zmena(uzly)
+        elif _je(uzly[0], "select", "values") or isinstance(uzly[0], list):
+            self._telo(uzly, {}, False)
+        else:
+            # Not a statement this reads: naming a customers' table in it
+            # is enough (no product sends PRAGMA or CREATE through D1).
+            self.chybi |= self._jmena(uzly)
+
+    def _jmena(self, uzly: list) -> set[str]:
+        ven: set[str] = set()
+        for u in uzly:
+            ven |= self._jmena(u) if isinstance(u, list) else {_jm(u) or ""} & self.tabulky
+        return ven
+
+    def _with(self, uzly: list) -> list:
+        if not uzly or not _je(uzly[0], "with"):
+            return uzly
+        i = 2 if len(uzly) > 1 and _je(uzly[1], "recursive") else 1
+        while i < len(uzly):
+            jmeno = _jm(uzly[i])
+            i += 1
+            while i < len(uzly) and not _je(uzly[i], "as"):
+                i += 1  # the list of columns
+            i += 1
+            while i < len(uzly) and _je(uzly[i], "not", "materialized"):
+                i += 1
+            if i >= len(uzly) or not isinstance(uzly[i], list) or jmeno is None:
+                return uzly[i:]
+            self.cte[jmeno] = False
+            self.cte[jmeno] = self._telo(uzly[i], {}, False, rekurze=jmeno)
+            i += 1
+            if i >= len(uzly) or not _je(uzly[i], ","):
+                break
+            i += 1
+        return uzly[i:]
+
+    def _insert(self, uzly: list) -> None:
+        i = next((k for k, u in enumerate(uzly) if _je(u, "into")), None)
+        if i is None:
+            self.chybi |= self._jmena(uzly)
+            return
+        tabulka, i = self._tabulka(uzly, i + 1)
+        if i < len(uzly) and _je(uzly[i], "as"):
+            i += 2
+        sloupce: list = []
+        if i < len(uzly) and isinstance(uzly[i], list) and not _poddotaz(uzly[i]):
+            sloupce, i = uzly[i], i + 1
+        if tabulka in self.tabulky and tabulka != "uzivatele" and "uzivatel_id" not in {_jm(u) for u in sloupce}:
+            self.chybi.add(tabulka)
+        konec = next((k for k in range(i, len(uzly) - 1) if _je(uzly[k], "on") and _je(uzly[k + 1], "conflict")),
+                     len(uzly))
+        zdroj, zbytek = uzly[i:konec], uzly[konec:]
+        if zdroj and (_je(zdroj[0], "select", "with") or _poddotaz(zdroj[0])):
+            self._telo(self._with(zdroj), {}, False)
+        else:
+            self._vnorene(zdroj, {}, False)
+        self._vnorene(zbytek, {}, False)
+
+    def _zmena(self, uzly: list) -> None:
+        i = 1
+        if _je(uzly[0], "update") and len(uzly) > 1 and _je(uzly[1], "or"):
+            i = 3
+        if i < len(uzly) and _je(uzly[i], "from"):
+            i += 1
+        zdroje = _Zdroje()
+        tabulka, i = self._tabulka(uzly, i)
+        i = self._alias(zdroje, tabulka, uzly, i)
+        kde = next((k for k in range(i, len(uzly)) if _je(uzly[k], "where")), len(uzly))
+        pred = uzly[i:kde]
+        odkud = next((k for k, u in enumerate(pred) if _je(u, "from")), None)
+        if odkud is not None:
+            self._from(zdroje, pred[odkud + 1:])
+        podminka = uzly[kde + 1:]
+        konec = next((k for k, u in enumerate(podminka) if _je(u, "returning", "order", "limit")), len(podminka))
+        ukotven = self._zdroje(zdroje, podminka[:konec], {}, False, False)
+        self._vnorene(pred + podminka, zdroje.aliasy, ukotven)
+
+    # -- one SELECT --
+
+    def _telo(self, uzly: list, vne: dict[str, str], rodic: bool, rekurze: str = "") -> bool:
+        """Judge a query with all its UNION arms; True when every arm is
+        tied to an account."""
+        while len(uzly) == 1 and isinstance(uzly[0], list):
+            uzly = uzly[0]
+        uzly = self._with(uzly)
+        vse = True
+        for k, rameno in enumerate(_rozdel(uzly, "union", "except", "intersect")):
+            if rameno and _je(rameno[0], "all"):
+                rameno = rameno[1:]
+            if len(rameno) == 1 and isinstance(rameno[0], list):
+                ukotven = self._telo(rameno[0], vne, rodic)
+            else:
+                ukotven = self._select(rameno, vne, rodic)
+            vse = vse and ukotven
+            if k == 0 and rekurze:
+                self.cte[rekurze] = ukotven  # the recursive arm walks on from the first
+        return vse
+
+    def _select(self, uzly: list, vne: dict[str, str], rodic: bool) -> bool:
+        casti: dict[str, list] = {"select": []}
+        kde = "select"
+        for u in uzly:
+            if (kde == "select" and _je(u, "from")) or _je(u, *_KLAUZULE):
+                kde = u[1]
+                casti.setdefault(kde, [])
+            else:
+                casti[kde].append(u)
+        zdroje = _Zdroje()
+        self._from(zdroje, casti.get("from", []))
+        ukotven = self._zdroje(zdroje, casti.get("where", []), vne, rodic, self._jen_pocet(casti["select"]))
+        for uzel in casti.values():
+            self._vnorene(uzel, {**vne, **zdroje.aliasy}, ukotven)
+        return ukotven
+
+    @staticmethod
+    def _jen_pocet(vyber: list) -> bool:
+        """SELECT COUNT(…) or SELECT 1: how many accounts, nobody's data."""
+        vyber = [u for u in vyber if not _je(u, "select")]
+        if vyber and _je(vyber[0], "count") and len(vyber) > 1 and isinstance(vyber[1], list):
+            zbytek = vyber[2:]
+            return not zbytek or (len(zbytek) == 2 and _je(zbytek[0], "as")) or len(zbytek) == 1
+        return len(vyber) == 1 and vyber[0][0] == "cislo" if vyber and isinstance(vyber[0], tuple) else False
+
+    def _zdroje(self, zdroje: _Zdroje, kde: list, vne: dict[str, str], rodic: bool, pocet: bool) -> bool:
+        """Whether this FROM + WHERE is tied to an account; reports what is not."""
+        moje = {t for t in zdroje.aliasy.values() if t in self.tabulky}
+        ukotven = (any(self._kotva(p, zdroje, vne) for p in [kde, *zdroje.podminky])
+                   or bool(kde or zdroje.podminky) and any(jak and ok for _, ok, jak in self._cte_zdroje(zdroje)))
+        for vnoreny, vnejsi in zdroje.vnorene:
+            ok = self._telo(vnoreny, vne, rodic)
+            ukotven = ukotven or (ok and not vnejsi and self._ma_ucet(vnoreny))
+        if moje and not ukotven:
+            ukotven = rodic and any(self._navazuje(p, zdroje, vne) for p in [kde, *zdroje.podminky])
+            if not ukotven and not (moje == {"uzivatele"} and pocet):
+                for alias, t in zdroje.aliasy.items():
+                    if t in self.tabulky and not self._drzi_ucet(zdroje.leve.get(alias, []), alias, t):
+                        self.chybi.add(t)
+                        (self.vnejsi if alias in zdroje.nepovinne else self.jinde).add(t)
+        return ukotven
+
+    def _drzi_ucet(self, uzly: list, alias: str, tabulka: str) -> bool:
+        """Does the ON of a LEFT JOIN let in only one account's rows of the
+        joined table? Then its columns are that account's or NULL, whatever
+        stands on the left (every day of a month with the visits of one
+        customer)."""
+        jen = _Zdroje()
+        jen.aliasy[alias] = tabulka
+        ramena = _rozdel(uzly, "or")
+        if len(ramena) > 1:
+            return all(self._drzi_ucet(r, alias, tabulka) for r in ramena)
+        for v in _rozdel_and(uzly):
+            if len(v) == 1 and isinstance(v[0], list):
+                if _v_zavorkach(v[0]) and self._drzi_ucet(v[0], alias, tabulka):
+                    return True
+            elif not any(_poddotaz(u) for u in v) and self._vyraz(v, jen, {}):
+                return True
+        return False
+
+    def _ma_ucet(self, uzly: list) -> bool:
+        return "uzivatel_id" in str(uzly)
+
+    def _cte_zdroje(self, zdroje: _Zdroje):
+        return [(jmeno, self.cte.get(jmeno, False), not vnejsi) for jmeno, vnejsi in zdroje.cte]
+
+    def _vnorene(self, uzly: list, vne: dict[str, str], rodic: bool) -> None:
+        """Every subquery inside an expression."""
+        for i, u in enumerate(uzly):
+            if isinstance(u, list):
+                if _poddotaz(u):
+                    self._telo(u, vne, rodic)
+                else:
+                    self._vnorene(u, vne, rodic)
+            elif _je(u, "in") and i + 1 < len(uzly) and _jm(uzly[i + 1]) in self.tabulky:
+                self.chybi.add(_jm(uzly[i + 1]))  # x IN table: the whole table
+
+    # -- FROM --
+
+    def _tabulka(self, uzly: list, i: int) -> tuple[str, int]:
+        jmeno = _jmeno_zdroje(uzly[i]) if i < len(uzly) else ""
+        if i + 2 < len(uzly) and _je(uzly[i + 1], "."):
+            return _jmeno_zdroje(uzly[i + 2]), i + 3
+        return jmeno, i + 1
+
+    def _alias(self, zdroje: _Zdroje, tabulka: str, uzly: list, i: int) -> int:
+        if i < len(uzly) and _je(uzly[i], "as"):
+            i += 1
+            alias = _jmeno_zdroje(uzly[i]) if i < len(uzly) else tabulka
+            i += 1
+        elif i < len(uzly) and _jm(uzly[i]) and not (uzly[i][0] == "slovo" and uzly[i][1] in _NE_ALIAS):
+            alias = _jm(uzly[i])
+            i += 1
+        else:
+            alias = tabulka
+        if alias in zdroje.aliasy:
+            alias = f"{alias} {len(zdroje.aliasy)}"
+        zdroje.aliasy[alias] = tabulka
+        return i
+
+    def _from(self, zdroje: _Zdroje, uzly: list, vnejsi: bool = False) -> None:
+        i, ceka = 0, True
+        cely_vnejsi = vnejsi  # a bracket joined by an outer join: nothing inside it holds for every row
+        leva_volna = False  # a RIGHT/FULL join lets rows of the left side go without a match
+        leva = ""  # the table a LEFT JOIN has just named, waiting for its ON
+        drive = set(zdroje.aliasy)
+        nepovinna = False  # may the next table be left without a row?
+        while i < len(uzly):
+            u = uzly[i]
+            if _je(u, ","):
+                ceka, vnejsi, leva, i = True, cely_vnejsi, "", i + 1
+                nepovinna = False
+            elif _je(u, *_SPOJENI):
+                druh = set()
+                while i < len(uzly) and _je(uzly[i], *_SPOJENI):
+                    druh.add(uzly[i][1])
+                    i += 1
+                vnejsi = cely_vnejsi or bool(druh & {"left", "right", "full"})
+                leva_volna = leva_volna or bool(druh & {"right", "full"})
+                nepovinna = bool(druh & {"left", "full"})
+                if druh & {"right", "full"}:
+                    zdroje.nepovinne |= set(zdroje.aliasy) - drive
+                leva = "?" if "left" in druh and not druh & {"right", "full"} else ""
+                ceka = True
+            elif _je(u, "on"):
+                konec = i + 1
+                while konec < len(uzly) and not _je(uzly[konec], ",", *_SPOJENI):
+                    konec += 1
+                (zdroje.ostatni if vnejsi else zdroje.podminky).append(uzly[i + 1:konec])
+                if leva:
+                    zdroje.leve[leva] = uzly[i + 1:konec]
+                leva, i = "", konec
+            elif ceka and isinstance(u, list):
+                leva = ""
+                if _poddotaz(u):
+                    zdroje.vnorene.append((u, vnejsi))
+                    zdroje.cte.append(("", True))
+                    i = self._alias(zdroje, "", uzly, i + 1)
+                else:
+                    pred = set(zdroje.aliasy)
+                    self._from(zdroje, u, vnejsi)
+                    if nepovinna:
+                        zdroje.nepovinne |= set(zdroje.aliasy) - pred
+                    i += 1
+                ceka = False
+            elif ceka:
+                tabulka, i = self._tabulka(uzly, i)
+                if tabulka in self.cte:
+                    zdroje.cte.append((tabulka, vnejsi))
+                    tabulka = "" if tabulka not in self.tabulky else tabulka
+                i = self._alias(zdroje, tabulka, uzly, i)
+                leva = leva and next(reversed(zdroje.aliasy))
+                if nepovinna:
+                    zdroje.nepovinne.add(next(reversed(zdroje.aliasy)))
+                ceka = False
+            else:
+                i += 1  # USING (…), a function's arguments, INDEXED BY …
+        if leva_volna:
+            zdroje.ostatni += zdroje.podminky
+            zdroje.podminky = []
+            zdroje.leve = {}
+
+    # -- conditions --
+
+    def _kotva(self, uzly: list, zdroje: _Zdroje, vne: dict[str, str]) -> bool:
+        """Does this condition hold only for rows of one account?"""
+        if not uzly:
+            return False
+        ramena = _rozdel(uzly, "or")
+        if len(ramena) > 1:
+            return all(self._kotva(r, zdroje, vne) for r in ramena)
+        return any(self._vyraz(v, zdroje, vne) for v in _rozdel_and(uzly))
+
+    def _vyraz(self, v: list, zdroje: _Zdroje, vne: dict[str, str]) -> bool:
+        if len(v) == 1 and isinstance(v[0], list):
+            return _v_zavorkach(v[0]) and self._kotva(v[0], zdroje, vne)
+        if len(v) == 2 and _je(v[0], "exists") and _poddotaz(v[1]):
+            return self._vaze(v[1], zdroje, vne, True)
+        if len(v) > 2 and _je(v[-2], "collate"):
+            v = v[:-2]
+        sloupec, i = _sloupec(v, 0)
+        if sloupec and i + 1 < len(v):
+            zbytek = v[i + 1:]
+            if _je(v[i], "=", "==", "is") and len(zbytek) == 1:
+                if isinstance(zbytek[0], tuple):
+                    return zbytek[0][0] == "param" and self._je_ucet(sloupec, zdroje)
+                return _poddotaz(zbytek[0]) and self._vaze(zbytek[0], zdroje, vne, False)
+            if _je(v[i], "in") and len(zbytek) == 1 and isinstance(zbytek[0], list):
+                if _poddotaz(zbytek[0]):
+                    return self._vaze(zbytek[0], zdroje, vne, False)
+                hodnoty = _rozdel(zbytek[0], ",")
+                return (self._je_ucet(sloupec, zdroje)
+                        and all(len(h) == 1 and isinstance(h[0], tuple) and h[0][0] == "param" for h in hodnoty))
+        if len(v) > 2 and isinstance(v[0], tuple) and v[0][0] == "param" and _je(v[1], "=", "==", "is"):
+            sloupec, i = _sloupec(v, 2)
+            return bool(sloupec) and i == len(v) and self._je_ucet(sloupec, zdroje)
+        return False
+
+    def _je_ucet(self, sloupec: tuple[str | None, str], zdroje: _Zdroje) -> bool:
+        kvalifikator, jmeno = sloupec
+        if kvalifikator is not None and not zdroje.aliasy.get(kvalifikator):
+            return False  # of the query around, or of a subquery judged on its own
+        if jmeno == "uzivatel_id":
+            return True
+        tabulka = zdroje.aliasy.get(kvalifikator) if kvalifikator else (
+            next(iter(zdroje.aliasy.values())) if len(zdroje.aliasy) == 1 else None)
+        # The session's token stands for the one account that signed in.
+        return (tabulka, jmeno) in {("uzivatele", "id"), ("uzivatele", "email"), ("relace", "otisk_tokenu")}
+
+    def _vaze(self, poddotaz: list, zdroje: _Zdroje, vne: dict[str, str], jen_navazany: bool) -> bool:
+        """A subquery in a condition ties the row when it is itself tied
+        (and, for EXISTS, speaks about this row)."""
+        zkouska = _Dotaz("", self.tabulky)
+        zkouska.cte = dict(self.cte)
+        okoli = {**vne, **zdroje.aliasy}
+        ukotven = zkouska._telo(poddotaz, okoli, False)
+        return ukotven and (not jen_navazany or _jmenuje(poddotaz, set(zdroje.aliasy)))
+
+    def _navazuje(self, uzly: list, zdroje: _Zdroje, vne: dict[str, str]) -> bool:
+        """An equality with a column of the query around, joined by AND."""
+        if len(_rozdel(uzly, "or")) > 1:
+            return False
+        for v in _rozdel_and(uzly):
+            if len(v) == 1 and isinstance(v[0], list) and _v_zavorkach(v[0]) and self._navazuje(v[0], zdroje, vne):
+                return True
+            a, i = _sloupec(v, 0)
+            if a and i < len(v) and _je(v[i], "=", "==", "is"):
+                b, j = _sloupec(v, i + 1)
+                if b and j == len(v):
+                    venku = [s[0] in vne and s[0] not in zdroje.aliasy for s in (a, b)]
+                    if any(venku) and not all(venku):
+                        return True
+        return False
+
+
+def _jmeno_zdroje(uzel) -> str:
+    """A table's name where one is expected: quoted any way SQLite takes."""
+    if isinstance(uzel, tuple) and uzel[0] == "text":
+        return uzel[1][1:-1]
+    return _jm(uzel) or ""
+
+
+def _sloupec(v: list, i: int) -> tuple[tuple[str | None, str] | None, int]:
+    """((qualifier or None, column), index past it) of a column at v[i]."""
+    if i >= len(v) or not _jm(v[i]) or _je(v[i], "not", "exists", "case", "cast", "null"):
+        return None, i
+    if i + 2 < len(v) and _je(v[i + 1], ".") and _jm(v[i + 2]):
+        return (_jm(v[i]), _jm(v[i + 2])), i + 3
+    if i + 1 < len(v) and isinstance(v[i + 1], list):
+        return None, i  # a function
+    return (None, _jm(v[i])), i + 1
+
+
+def _jmenuje(uzly: list, aliasy: set[str]) -> bool:
+    for i, u in enumerate(uzly):
+        if isinstance(u, list):
+            if _jmenuje(u, aliasy):
+                return True
+        elif _jm(u) in aliasy and i + 1 < len(uzly) and _je(uzly[i + 1], "."):
+            return True
+    return False
 
 
 # UPDATE takes whatever follows the name up to WHERE as its SET part: an
@@ -1262,16 +1964,28 @@ def _pristup_k_db(maska: str, text: str, regexy: dict[int, int] | None = None) -
     return nalezy
 
 
-def _zkontroluj_sql(root: Path) -> tuple[list[str], list[str]]:
-    """(chyby, výjimky mimo-uzivatele that were honoured)."""
+def _sablonove() -> set[str]:
+    """The template's own server files: accepted only with the template's
+    content (kontroly_ze_sablony takes a changed one out of these sets), so
+    a query or an address in them was reviewed with the template."""
+    return VEREJNA_API_SABLONY | HRANICE_SABLONY | SUROVA_D1_SMI | SABLONA_VOLA | MODULY_SABLONY
+
+
+def _zkontroluj_sql(root: Path, balik: set[Path] | None = None) -> tuple[list[str], list[str]]:
+    """(chyby, výjimky mimo-uzivatele that were honoured). `balik`: the
+    files the server bundles (_zkontroluj_importy) — one of them may lie in
+    web/ and be read by the page too."""
     chyby: list[str] = []
     vyjimky: list[str] = []
     s_uzivatelem = _tabulky_s_uzivatelem(root)
     objednavky = _objednavky_predplatneho(root)
     konstanty = _Konstanty(root)
+    if balik is None:
+        balik = set()
+        _zkontroluj_importy(root, balik)
     for path in _soubory(root, root, (".js", ".mjs")):
         rel = _rel(root, path)
-        if rel.startswith("web/") or rel in HRANICE_SABLONY:
+        if (rel.startswith("web/") and path not in balik) or rel in HRANICE_SABLONY:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         maska, regexy, nejasne = _rozbor(text)
@@ -1301,12 +2015,32 @@ def _zkontroluj_sql(root: Path) -> tuple[list[str], list[str]]:
                 chyby.append(f"{kde}: {zapis} — účty, přihlášení, předplatné, platby a záznamy o e-mailech zapisuje jen šablona "
                              "(přihlášení, platební workflow); kód produktu je jen čte.")
             dotcene = _jmena_v_sql(sql) & s_uzivatelem
-            if dotcene and not re.search(r"\buzivatel_id\b", sql):
+            dotaz = _Dotaz(sql, s_uzivatelem | {"uzivatele"})
+            if dotaz.hluboky:
+                chyby.append(f"{kde}: dotaz má příliš mnoho poddotazů nebo závorek v sobě — rozděl ho na "
+                             "víc dotazů nebo na části WITH.")
+                continue
+            if re.search(r"\buzivatel_id\b", sql) or not dotcene:
+                dotcene = set() if rel in _sablonove() else dotaz.chybi
+            if dotcene:
                 if _vyjimka_u(radky, radek):
                     vyjimky.append(f"{kde}: mimo-uzivatele ({', '.join(sorted(dotcene))})")
                     continue
+                pripojene = dotcene & dotaz.vnejsi
+                ostatni = dotcene - pripojene | dotcene & dotaz.jinde
+                rady = []
+                if ostatni:
+                    pro = f" pro {', '.join(sorted(ostatni))}" if pripojene else ""
+                    rady.append(f"Podmínka „uzivatel_id = ?“{pro} (u tabulky uzivatele „id = ?“ nebo „email = ?“) "
+                                "patří do WHERE spojená přes AND, zvlášť v každé části UNION a v každém poddotazu, "
+                                "který se neváže na okolní dotaz.")
+                if pripojene:
+                    rady.append(f"Vnějším spojením připojené {', '.join(sorted(pripojene))} omez v poddotazu přímo "
+                                "ve spojení: „LEFT JOIN (SELECT … FROM tabulka WHERE uzivatel_id = ?) t ON …“; "
+                                "jejich podmínka až za spojením by z výsledku vyhodila řádky bez záznamu.")
+                rada = " ".join(rady)
                 chyby.append(f"{kde}: dotaz na {', '.join(sorted(dotcene))} nefiltruje podle uzivatel_id "
-                             "— jeden zákazník by viděl nebo měnil data druhého. (Je-li to záměr, "
+                             f"— jeden zákazník by viděl nebo měnil data druhého. {rada} (Je-li to záměr, "
                              "napiš přímo nad dotaz komentář „mimo-uzivatele: důvod“.)")
     return chyby, vyjimky
 
@@ -1314,10 +2048,21 @@ def _zkontroluj_sql(root: Path) -> tuple[list[str], list[str]]:
 # --- who may call which endpoint ---------------------------------------------
 
 # A handler reaches data when it uses anything of the request context — the
-# database, the signed-in user, the bindings, the request — itself or
-# through a helper it hands them to. Only a handler that ignores all of it
+# database, the signed-in user, the bindings, the request, under whatever
+# name its parameter has — itself or through a helper. Only a handler that ignores all of it
 # (a CORS preflight) needs no guard.
 _SAHA_NA_DATA = re.compile(r"\b(?:context|ctx|env|request|data|params|DB)\b|\.prepare\s*\(|uzivatel")
+
+
+def _bez_predani(telo: str, parametry: set[str], v_poradku: set[str]) -> str:
+    """A handler's body without the calls that hand its own context, as it
+    came, to a handler of the file that passed (HEAD answering as GET).
+    What is left — anything done before the call too — needs a check of its
+    own."""
+    if len(parametry) != 1:
+        return telo
+    predani = re.compile(rf"(?<![\w$.])(onRequest\w*)\s*\(\s*{re.escape(next(iter(parametry)))}\s*\)")
+    return predani.sub(lambda m: "" if m.group(1) in v_poradku else m.group(0), telo)
 
 
 def _zkontroluj_pristup(root: Path, manifest: dict) -> list[str]:
@@ -1337,7 +2082,11 @@ def _zkontroluj_pristup(root: Path, manifest: dict) -> list[str]:
         rel = _rel(root, path)
         text = path.read_text(encoding="utf-8", errors="replace")
         maska = _maska(text)
-        handlery, rozumim = _handlery(maska)
+        handlery, necitelne = _handlery(maska)
+        for pozice in necitelne if rel not in VEREJNA_API_SABLONY else []:
+            chyby.append(f"{rel}:{_radek(text, pozice)}: handler zapiš přímo jako „export async function "
+                         "onRequestGet(context) { … }“ — jiný vývoz (seznam, pole, hodnota odjinud) kontrola "
+                         "nepřečte.")
         if not handlery:
             continue
         if rel in verejna:
@@ -1349,29 +2098,33 @@ def _zkontroluj_pristup(root: Path, manifest: dict) -> list[str]:
                 chyby.append(f"{rel}: veřejný endpoint (verejna_api) přijímá zápis ({', '.join(zapisove)}) — "
                              "bez přihlášení smí produkt jen číst.")
             continue
-        if not rozumim:
-            # An export this checker cannot take apart: the old rule, the
-            # guard somewhere in the file, rather than a silent pass.
-            if not _STRAZ.search(maska):
-                chyby.append(f"{rel}: endpoint neověřuje přihlášeného uživatele "
-                             "(if (!data.uzivatel) return json(…, 401)) — nebo ho uveď ve verejna_api s důvodem.")
-            continue
         funkce = _funkce(maska)
         strazci = _strazci(root, path, text, maska, funkce)
-        for jmeno, (od, do) in sorted(handlery.items()):
-            telo = maska[od:do]
-            if _STRAZ.search(telo) or any(re.search(rf"\b{re.escape(s)}\s*\(", telo) for s in strazci):
-                continue
+        v_poradku = {jmeno for jmeno, (od, do, _) in handlery.items() if _STRAZ.search(maska[od:do])
+                     or any(re.search(rf"\b{re.escape(s)}\s*\(", maska[od:do]) for s in strazci)}
+
+        def saha_na_data(jmeno: str) -> bool:
+            od, do, parametry = handlery[jmeno]
+            telo = _bez_predani(maska[od:do], parametry, v_poradku)
             # What the handler reaches through local helpers counts as its own.
             dosah, fronta, videno = telo, [telo], {jmeno}
             while fronta:
                 kus = fronta.pop()
-                for f, (fod, fdo) in funkce.items():
-                    if f not in videno and re.search(rf"\b{re.escape(f)}\s*\(", kus):
-                        videno.add(f)
+                nove = {f for f, _, _ in funkce if f not in videno and re.search(rf"\b{re.escape(f)}\s*\(", kus)}
+                videno |= nove
+                for f, fod, fdo in funkce:
+                    if f in nove:
                         dosah += maska[fod:fdo]
                         fronta.append(maska[fod:fdo])
-            if not _SAHA_NA_DATA.search(dosah):
+            pouziva = set(re.findall(r"[A-Za-z_$][\w$]*", telo)) & (parametry | {"arguments"})
+            return bool(pouziva or _SAHA_NA_DATA.search(dosah) or _VOLANI_HANDLERU.search(telo))
+
+        nove_v_poradku = {None}
+        while nove_v_poradku:
+            nove_v_poradku = {jmeno for jmeno in handlery if jmeno not in v_poradku and not saha_na_data(jmeno)}
+            v_poradku |= nove_v_poradku
+        for jmeno, (od, _, _) in sorted(handlery.items()):
+            if jmeno in v_poradku:
                 continue
             chyby.append(f"{rel}:{_radek(text, od)}: {jmeno} — endpoint neověřuje přihlášeného uživatele "
                          "(if (!data.uzivatel) return json(…, 401) v každém handleru, ne jen v jednom "
@@ -1388,6 +2141,11 @@ _XSS = [
     (re.compile(r"(?<![\w.])eval\s*\("), "eval"),
     (re.compile(r"\bnew\s+Function\s*\("), "new Function"),
     (re.compile(r"\bset(?:Timeout|Interval)\s*\(\s*[\"'`]"), "setTimeout s textem"),
+    (re.compile(r"\b(?:createContextualFragment|setHTMLUnsafe|parseHTMLUnsafe)\b"), "vložení HTML z textu"),
+    (re.compile(r"\bsrcdoc\b"), "srcdoc"),
+    (re.compile(r"[\"'`](?:inner|outer)HTML[\"'`]|\b(?:inner|outer)HTML\s*:|"
+                r"\.(?:inner|outer)HTML\s*(?:\|\||&&|\?\?)="), "innerHTML jinak než „prvek.innerHTML = …“"),
+    (re.compile(r"\bfetch\s*\(\s*[\"'`]\s*(?:https?:)?//"), "požadavek na cizí server"),
 ]
 
 # A script URL in an attribute or a URL property, written any way the
@@ -1415,6 +2173,67 @@ def _skriptova_adresa(hodnota: str) -> bool:
     return v.startswith(("javascript:", "vbscript:"))
 
 
+_SKRIPT_STRANKY = re.compile(r"(?is)<script\b([^>]*)>(.*?)</script")
+
+
+_TABULKA_ZNAKU = re.compile(r"\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*"
+                            r"(?:new\s+Map\s*\(|Object\s*\.\s*freeze\s*\(|\{|\[)")
+
+
+def _skripty(path: Path, text: str) -> list[tuple[int, int]]:
+    """Where the code of a file stands: all of a .js, the scripts of a page."""
+    if path.suffix.lower() in (".js", ".mjs"):
+        return [(0, len(text))]
+    return [(m.start(2), m.end(2)) for m in _SKRIPT_STRANKY.finditer(text) if not _DATOVY_SKRIPT.search(m.group(1))]
+
+
+def _maska_stranky(text: str, skripty: list[tuple[int, int]]) -> str:
+    """The text with its scripts masked, everything around them as it is."""
+    ven, konec = [], 0
+    for od, do in skripty:
+        ven += [text[konec:od], _maska(text[od:do])]
+        konec = do
+    return "".join(ven) + text[konec:]
+
+
+def _escapuje(kod: str) -> bool:
+    """Whether this code has a function that turns text into safe HTML:
+    replace (or split + join) that writes both &lt; and &amp; — in the call
+    itself, or in a table or a function the call names."""
+    maska = _maska(kod)
+    texty: list[str] = []
+    videno: set[str] = set()
+    fronta = [(m.end(), _par(maska, m.end() - 1))
+              for m in re.finditer(r"\.\s*(?:replace(?:All)?|join)\s*\(", maska)]
+    deklarace: dict[str, list[tuple[int, int]]] = {}
+    for m in _TABULKA_ZNAKU.finditer(maska):
+        deklarace.setdefault(m.group(1), []).append((m.end() - 1, _par(maska, m.end() - 1)))
+    for jmeno, od, do in _funkce(maska):
+        deklarace.setdefault(jmeno, []).append((od, do))
+    while fronta:
+        od, do = fronta.pop()
+        # The texts of the code: a quote the mask kept opens a string, not a comment.
+        texty += [kod[od + s.start() + 1:od + s.end() - 1]
+                  for s in re.finditer(r"([\"'`])\s*\1", maska[od:do])]
+        nove = set(re.findall(r"(?<![\w$.])[A-Za-z_$][\w$]*", maska[od:do])) - videno
+        videno |= nove
+        fronta += [kde for jmeno in nove for kde in deklarace.get(jmeno, [])]
+    return any("&lt;" in t for t in texty) and any("&amp;" in t for t in texty)
+
+
+def _jen_vyprazdneni(text: str, maska: str, pozice: int) -> bool:
+    """Is the value assigned at `pozice` an empty text and nothing more?"""
+    if text[pozice:pozice + 2] not in ('""', "''", "``"):
+        return False
+    zbytek = maska[pozice + 2:]
+    dal = zbytek.lstrip()
+    if not dal or dal[0] in ";,)}\"'<":
+        return True
+    # A new line ends the statement only where the next one starts with a word.
+    return "\n" in zbytek[:len(zbytek) - len(dal)] and (dal[0].isalnum() or dal[0] in "_$") \
+        and not re.match(r"(?:in|instanceof)\b", dal)
+
+
 def _zkontroluj_web(root: Path, preskocit: set[Path]) -> list[str]:
     chyby: list[str] = []
     for path in _soubory(root, root / "web", (".js", ".mjs", ".html", ".htm")):
@@ -1422,19 +2241,22 @@ def _zkontroluj_web(root: Path, preskocit: set[Path]) -> list[str]:
             continue
         rel = _rel(root, path)
         text = path.read_text(encoding="utf-8", errors="replace")
+        skripty = _skripty(path, text)
+        maska = _maska_stranky(text, skripty)
         # innerHTML with content is refused only where the file has no HTML
         # escaping at all. Whether every value goes through it is beyond a
         # regex — that is the security review's job, and it is told so.
-        escapuje = "&lt;" in text and "&amp;" in text
+        escapuje = any(_escapuje(text[od:do]) for od, do in skripty)
         radky_html = []
         for m in re.finditer(r"\.innerHTML\s*(\+?=)(?!=)\s*", text):
-            prava = text[m.end():m.end() + 3]
-            if m.group(1) == "=" and prava[:2] in ('""', "''", "``"):
+            if m.group(1) == "=" and _jen_vyprazdneni(text, maska, m.end()):
                 continue  # clearing a container is fine
             radky_html.append(str(_radek(text, m.start())))
         if radky_html and not escapuje:
             chyby.append(f"{rel}:{','.join(radky_html[:6])}: innerHTML s obsahem a soubor nemá žádné "
                          "escapování (&lt; &amp;) — data vkládej přes textContent / createElement, "
+                         "nebo každou hodnotu přes funkci zapsanou v tomhle souboru: const esc = (s) => "
+                         "String(s).replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/\"/g, \"&quot;\"); "
                          "jinak je to XSS.")
         for vzor, nazev in _XSS:
             for m in vzor.finditer(text):
@@ -1537,7 +2359,10 @@ _SERVEROVE = (".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".jsx", ".tsx")
 # and surer than teaching every rule TypeScript; no template or product
 # uses them.
 _SERVEROVE_CTENE = (".js", ".mjs")
-_SCHEMATA_SMI = {"node", "cloudflare"}
+# Modules of the runtime a product may import: none of them opens a
+# connection or runs code from text.
+_MODULY_BEHU = {"node:assert", "node:buffer", "node:crypto", "node:events", "node:path", "node:querystring",
+                "node:string_decoder", "node:url", "node:util"}
 _RIDICI_ZNAKY = re.compile(r"[\x00-\x1f\x7f]")
 
 
@@ -1564,7 +2389,11 @@ def _cil_importu(rel: str, spec: str, balicky: set[str]) -> str | None:
         # ran (tried on the local runtime, 13. 12. 2026).
         return "modul cloudflare:workers dává vazby mimo požadavek, i databázi bez hranice šablony"
     if schema:
-        return None if schema.group(1).lower() in _SCHEMATA_SMI else "cesta se schématem nebo písmenem disku"
+        if s in _MODULY_BEHU:
+            return None
+        if schema.group(1).lower() in ("node", "cloudflare"):
+            return "tenhle modul běhového prostředí produkt nepotřebuje (síť jen přes fetch)"
+        return "cesta se schématem nebo písmenem disku"
     if s.startswith("/"):
         return "absolutní cesta"
     if s.startswith("./") or s.startswith("../") or s in (".", ".."):
@@ -1631,24 +2460,27 @@ _DATA_VEDLE_TRASY = {".json", ".txt"}
 
 def _smi_do_balicku(rel: str) -> bool:
     """Whether a file the bundle pulls in lies where uat_kontrola's copy for
-    the local run has it (_KOPIE_SLOZKY there): the three folders of a Pages
-    project, or a .js/.mjs module in the repository's root. Anything else
-    would build in CI and not on the mini PC — said here, the builder hears
-    it at once."""
+    the local run has it (_KOPIE_SLOZKY there): functions/, a module web/
+    shares with the page, or a .js/.mjs module in the repository's root (db/
+    holds SQL, not code). Anything else would build in CI and not on the
+    mini PC — said here, the builder hears it at once."""
     casti = rel.split("/")
     if len(casti) == 1:
         return re.fullmatch(r"[A-Za-z0-9_][\w\-]*\.m?js", casti[0]) is not None
-    return casti[0] in ("functions", "web", "db")
+    return casti[0] in ("functions", "web")
 
 
 def _zkontroluj_serverove_soubory(root: Path) -> list[str]:
     chyby: list[str] = []
     funkce = root / "functions"
     for path in sorted(funkce.rglob("*")) if funkce.is_dir() else []:
-        if not path.is_file() or set(path.relative_to(root).parts) & _PRESKOCIT_ADRESARE:
+        if not path.is_file():
             continue
         rel = _rel(root, path)
-        if path.suffix.lower() not in _FUNKCE_PRIPONY:
+        if any(c in _PRESKOCIT_ADRESARE or c.startswith(".") for c in rel.split("/")):
+            chyby.append(f"{rel}: skrytá složka, mezipaměť nebo balíčky ve functions/ — wrangler z nich udělá "
+                         "adresu jako z čehokoli jiného; do functions/ patří jen kód aplikace.")
+        elif path.suffix.lower() not in _FUNKCE_PRIPONY:
             chyby.append(f"{rel}: ve functions/ smí být jen .js, .mjs a data .json — jinou příponu wrangler "
                          "přibalí nebo z ní udělá adresu, ale kontroly CI ji nečtou.")
         elif not rel.startswith("functions/api/") and rel not in _FUNKCE_MIMO_API:
@@ -1733,8 +2565,8 @@ def _zkontroluj_importy(root: Path, balik: set[Path] | None = None) -> list[str]
             chyby.append(f"{rel}: přibalený serverový soubor s příponou {path.suffix} — kontroly CI čtou "
                          "jen .js a .mjs; napiš ho jako .js.")
         if not _smi_do_balicku(rel):
-            chyby.append(f"{rel}: přibalený serverový soubor mimo functions/, web/, db/ a .js/.mjs v kořeni "
-                         "repa — lokální běh dostane jen tyhle cesty; přesuň ho tam.")
+            chyby.append(f"{rel}: přibalený serverový soubor mimo functions/, web/ a .js/.mjs v kořeni "
+                         "repa — jinde serverový kód nesmí být; přesuň ho tam.")
         # wrangler's `assets:` imports copy a whole folder into the served
         # site; no product uses them. Raw text and decoded escapes, wherever
         # it stands: no masking decides whether this is code.
@@ -1849,7 +2681,7 @@ def _jmena_v(usek: str) -> set[str]:
     return {m.group(1) for m in _ZA_JMENEM.finditer(usek)}
 
 
-def _deklarovana(maska: str) -> set[str]:
+def _deklarovana(maska: str, prirazeni: bool = True) -> set[str]:
     jmena = {m.group(1) for m in _DEKLARACE.finditer(maska)}
     for m in _IMPORTY.finditer(maska):
         cast = re.sub(rf"\b{_JMENO}\s+as\b", " ", m.group(1))  # `a as b` binds b
@@ -1864,7 +2696,8 @@ def _deklarovana(maska: str) -> set[str]:
                 jmena.add(n.group(0))
     jmena |= {m.group(1) for m in _SIPKA_JEDNA.finditer(maska)}
     # `const a = 1, b = …` — the second declarator, and any other assignment.
-    jmena |= {m.group(1) for m in _PRIRAZENI.finditer(maska)}
+    if prirazeni:
+        jmena |= {m.group(1) for m in _PRIRAZENI.finditer(maska)}
     # Parameter lists: "( … )" followed by "=>" or "{" — a function, a method,
     # catch (e). An if/for/while head matches too; that only binds more.
     for m in re.finditer(r"\(", maska):
@@ -1899,6 +2732,124 @@ def _zkontroluj_jmena(root: Path, soubory: set[Path]) -> list[str]:
     return chyby
 
 
+# --- where the server sends requests ------------------------------------------
+# What leaves the product's server is in its manifest (sluzby_treti_strany),
+# and the privacy policy is written from it. So every request is made one
+# way — fetch("https://host/…") with the host written in the code — and the
+# host has to be one the manifest names, whole. The page itself is held to
+# its own server by the CSP (web/_headers).
+
+# Where the template's own files send requests without a line in the
+# manifest of a product that has none of its own.
+_SIT_SABLONY = {
+    "schranka_sifra.js": {"api.github.com"},
+    "functions/api/ucet/smazat.js": {"api.github.com"},
+    "play_nakupy.js": {"oauth2.googleapis.com", "androidpublisher.googleapis.com"},
+}
+_FETCH_JAK = ("požadavek ven piš jako fetch(\"https://host/…\") s adresou přímo v kódu (text, šablona nebo "
+              "konstanta) a soubory aplikace env.ASSETS.fetch(…); nic jiného kontrola nepřečte.")
+_JINA_SIT = re.compile(r"(?<![\w$.])(?:XMLHttpRequest|WebSocket|WebSocketPair|EventSource|WebTransport)(?![\w$])"
+                       r"|(?<![\w$.])(?:globalThis|self)(?![\w$])(?!\s*:)")
+_VAZBA_FETCH = re.compile(r"(?<![\w$.])(?:(?:context|ctx)\s*\.\s*)?env\s*\.\s*(?:ASSETS|AI_BRANA)\s*\.\s*$")
+_ADRESA = re.compile(r"https://([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?)(?:[/?#]|$)")
+# The firm's mailbox: reports go to a public repository, encrypted, and only
+# the template's mirror writes there.
+_SCHRANKA_JMENA = re.compile(r"(?<![\w$])(?:SCHRANKA_TOKEN_SABLONY|GITHUB_ISSUES_TOKEN|tokenSchranky)(?![\w$])")
+
+
+def _zacatek_textu(konstanty: _Konstanty, rel: str, vyraz: str, pozice: int, hloubka: int = 0) -> tuple[str, bool]:
+    """(the text this expression surely starts with, whether that is all of
+    it): a literal, a template, a sum starting with one, or a name with a
+    single const declaration in the file."""
+    vyraz = vyraz.strip()
+    m = _LITERAL.match(vyraz)
+    if m and m.group(0)[0] != "`":
+        return _js_text(m.group(0)[1:-1]), m.end() == len(vyraz)
+    if m:
+        obsah = m.group(0)[1:-1]
+        i = obsah.find("${")
+        if i < 0:
+            return _js_text(obsah), m.end() == len(vyraz)
+        zacatek = _js_text(obsah[:i])
+        if i:
+            return zacatek, False
+        konec = obsah.find("}")
+        prvni, cely = _zacatek_textu(konstanty, rel, obsah[2:konec], pozice, hloubka + 1)
+        if not cely:
+            return prvni, False
+        dal = obsah[konec + 1:]
+        j = dal.find("${")
+        return prvni + _js_text(dal if j < 0 else dal[:j]), j < 0 and m.end() == len(vyraz)
+    m = re.match(r"([A-Za-z_$][\w$]*)\s*(\+(?!\+)\s*)?", vyraz)
+    if not m or hloubka > 5 or not (m.group(2) or m.end() == len(vyraz)):
+        return "", False
+    nalez = konstanty._najdi(rel, m.group(1))
+    if nalez is None or nalez[0] != "const":
+        return "", False
+    s = konstanty._soubor(rel)
+    if nalez[3] is not None and not nalez[3] < pozice < s.konec(nalez[3]):
+        return "", False
+    hodnota, _ = _argument(s.text, nalez[2])
+    hodnota = hodnota[:s.maska.find(";", nalez[2]) - nalez[2]] if ";" in s.maska[nalez[2]:] else hodnota
+    prvni, cely = _zacatek_textu(konstanty, rel, hodnota, nalez[1], hloubka + 1)
+    if cely and m.group(2):
+        dal, vse = _zacatek_textu(konstanty, rel, vyraz[m.end():], pozice, hloubka + 1)
+        return prvni + dal, vse
+    return prvni, cely
+
+
+def _zkontroluj_sit_serveru(root: Path, manifest: dict, balik: set[Path]) -> list[str]:
+    domeny = {str(s.get("domena") or "").strip().lower() for s in manifest.get("sluzby_treti_strany") or []
+              if isinstance(s, dict)} - {""}
+    konstanty = _Konstanty(root)
+    chyby: list[str] = []
+    for path in sorted(balik):
+        rel = _rel(root, path)
+        if rel in HRANICE_SABLONY:
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        maska = _maska(text)
+        ze_sablony = rel in _sablonove()
+
+        def nalez(pozice: int, duvod: str) -> None:
+            chyby.append(f"{rel}:{_radek(text, pozice)}: {duvod}")
+
+        for m in _JINA_SIT.finditer(maska) if not ze_sablony else []:
+            nalez(m.start(), f"{m.group(0)} na serveru — " + _FETCH_JAK)
+        if not ze_sablony:
+            m = _SCHRANKA_JMENA.search(maska) or re.search(r"(?i)\bapi\.github\.com\b", text)
+            if m:
+                nalez(m.start(), "schránku firmy (issue ve veřejném repozitáři) plní jen šablona — hlášení posílej "
+                      "přes zrcadliHlaseni() ze schranka_sifra.js.")
+        for m in re.finditer(r"(?<![\w$])fetch(?![\w$])", maska):
+            if maska[:m.start()].rstrip().endswith("."):
+                if not _VAZBA_FETCH.search(maska[max(0, m.start() - 80):m.start()]):
+                    nalez(m.start(), _FETCH_JAK)
+                continue
+            volani = _ZA_VOLANI.match(maska, m.end())
+            if not volani:
+                nalez(m.start(), _FETCH_JAK)
+                continue
+            arg, _ = _argument(text, volani.end())
+            zacatek, cely = _zacatek_textu(konstanty, rel, _bez_js_komentaru(arg, maska, volani.end()), m.start())
+            adresa = _ADRESA.match(zacatek)
+            if not adresa or (adresa.end() == len(zacatek) and not cely and zacatek[-1:] not in "/?#"):
+                nalez(m.start(), _FETCH_JAK)
+            elif adresa.group(1) not in domeny | (_SIT_SABLONY.get(rel, set()) if ze_sablony else set()):
+                nalez(m.start(), f"požadavek na {adresa.group(1)}, který není mezi službami v manifestu "
+                      "(sluzby_treti_strany, pole domena) — zákazník o něm ze zásad neví.")
+    return chyby
+
+
+def _bez_js_komentaru(kus: str, maska: str, od: int) -> str:
+    """A piece of code with the comments before its first character of code
+    dropped (an address written under a comment)."""
+    i = 0
+    while i < len(kus) and maska[od + i].isspace():
+        i += 1
+    return kus[i:]
+
+
 def _zkontroluj_hlaseni(root: Path) -> list[str]:
     """A report issue created anywhere but schranka_sifra.js would carry the
     customer's text in plain sight: product repos are public. The template's
@@ -1921,7 +2872,7 @@ def _zkontroluj_tajemstvi(root: Path) -> list[str]:
     for path in sorted(root.rglob("*")):
         if not path.is_file() or path.suffix.lower() not in _TEXTOVE:
             continue
-        if set(path.relative_to(root).parts) & _PRESKOCIT_ADRESARE or path.name == Path(__file__).name:
+        if _preskocit_soubor(root, path) or path.name == Path(__file__).name:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         for nazev, vzor in _TAJEMSTVI:
@@ -1978,7 +2929,7 @@ def _zkontroluj_ai(root: Path) -> list[str]:
     for path in sorted(root.rglob("*")):
         if not path.is_file() or path.suffix.lower() not in _AI_PRIPONY:
             continue
-        if set(path.relative_to(root).parts) & _PRESKOCIT_ADRESARE or path.name == Path(__file__).name:
+        if _preskocit_soubor(root, path) or path.name == Path(__file__).name:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         for nazev, vzor in _AI_MIMO_BRANU:
@@ -2169,14 +3120,15 @@ def zkontroluj_vse(root: Path | None = None, manifest: dict | None = None,
         cesta = root / "data-manifest.json"
         manifest = json.loads(cesta.read_text(encoding="utf-8")) if cesta.exists() else {}
     preskocit = {Path(p).resolve() for p in (preskocit or set())}
-    sql_chyby, vyjimky = _zkontroluj_sql(root)
     balik: set[Path] = set()
     importy = _zkontroluj_importy(root, balik)
+    sql_chyby, vyjimky = _zkontroluj_sql(root, balik)
     chyby = (_zkontroluj_pristup(root, manifest) + sql_chyby
              + _zkontroluj_web(root, preskocit) + _zkontroluj_hlavicky(root)
              + _zkontroluj_hlaseni(root) + _zkontroluj_tajemstvi(root)
              + _zkontroluj_serverove_soubory(root) + _zkontroluj_resolver(root) + importy
-             + _zkontroluj_jmena(root, balik) + _zkontroluj_ai(root)
+             + _zkontroluj_jmena(root, balik) + _zkontroluj_sit_serveru(root, manifest, balik)
+             + _zkontroluj_ai(root)
              + _zkontroluj_hranici_d1(root, balik))
     upozorneni = ([f"výjimky z filtru uzivatel_id (mimo-uzivatele): {len(vyjimky)}"] + vyjimky) if vyjimky else []
     return chyby, upozorneni

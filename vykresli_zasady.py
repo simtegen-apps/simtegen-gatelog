@@ -51,6 +51,10 @@ ZAZNAM = Path("ZAZNAM_O_ZPRACOVANI.md")
 # policy says so whenever the product carries the migration — written by the
 # template, so no product forgets to.
 ZDROJE_MIGRACE = Path("db") / "migrace" / "0910_zdroje.sql"
+# How far people get before they have an account, counted (0986, the same
+# middleware). The migration alone turns on both the counting and its row in
+# the policy: no table, nothing counted — so neither can be published first.
+KROKY_MIGRACE = Path("db") / "migrace" / "0986_registrace.sql"
 # Script errors counted anonymously (P9, functions/api/chyba-stranky.js).
 CHYBY_MIGRACE = Path("db") / "migrace" / "0930_chyby_stranek.sql"
 # Why customers leave, counted (batch D2, functions/api/odchod.js).
@@ -228,7 +232,21 @@ VERZE_DOKUMENTU = {
                         "zveřejnění.",
                   "en": "The policy now covers e-mails to support: our Resend mailbox, an encrypted copy at GitHub, "
                         "storage up to 3 years for legal claims, and an AI assistant reading them first; it applies "
-                        "from publication."},))),
+                        "from publication."},)),
+               # A new row of the table, and still no notice — by this one
+               # decision, for this one change: the lawyer (29. 12. 2026) let
+               # the counting run from the publication, with neither the 38
+               # days nor an e-mail. The policy promises both only for a
+               # substantial change; this one concerns people who have no
+               # account yet, and only totals are kept. "redakcni" is the
+               # kind that announces nothing and leaves a waiting notice its
+               # day and words. No precedent: the next new purpose needs a
+               # decision of its own.
+               ("2.12", "29. 12. 2026", "redakcni", "bfdfa9d564630a53eb8298d817cc274191d16b675138bbab745e7234e2f3faf9",
+                "nový řádek o měření kroků registrace (jen souhrnné počty bez vazby na osobu). Zákazníkům se neoznamuje "
+                "a platí od zveřejnění — rozhodl advokát 29. 12. 2026 jen pro tuhle změnu: týká se zájemců, kteří ještě "
+                "účet nemají, a zásady slibují oznámení předem jen u podstatné změny. Právo vznést námitku se nemění, "
+                "počty nejde přiřadit osobě")),
     "podminky": (("2.2", "9. 12. 2026", "vecna", "718bf5ac276a40f70df1ddaaf5a4317ccfdfb0667d81d77eb62e9b7e2e5ceece",
                   ({"cast": "ai",
                     "cs": "Podmínky nově upravují pomocníka AI: návrh zkontrolujete, za uložené údaje "
@@ -430,7 +448,10 @@ VERZE_DOKUMENTU = {
                 ("2.7", "24. 12. 2026", "vecna", "3ad3ea059f6c8b71b9cb608a96a72debf6ce422bfcbb01186d5a090d6e140a95",
                  "komunikace s podporou: nejvýš 12 měsíců, ve firemní schránce u právních nároků nejdéle 3 roky; "
                  "e-maily na podporu ani jejich šifrovaná kopie u GitHubu se smazáním účtu samy nemažou — stejně jako "
-                 "zásady 2.11 (advokát 24. 12. 2026)")),
+                 "zásady 2.11 (advokát 24. 12. 2026)"),
+                ("2.8", "29. 12. 2026", "redakcni", "bedc213af7e3fcb82fffff01e98f7a9f3c9673fe317f116b4ba2ad964d5feef5",
+                 "jen kód: tabulka účelů v zásadách má nový řádek o souhrnných počtech kroků registrace, text téhle "
+                 "stránky se nemění")),
     "zaznam": (("2.2", "9. 12. 2026", "vecna", "8df0733980a13b0094a888fb8a37ce9aafa0f99206109720b46a1e3b09e93c0c"),
                ("2.3", "9. 12. 2026", "redakcni", "aed6d3729d8001db12a02aa7a675bbdcc027847287a100359e1abac916c6970d",
                 "jen kód: řádek s verzí se počítá pro každý dokument zvlášť, záznam beze změny"),
@@ -440,7 +461,10 @@ VERZE_DOKUMENTU = {
                ("2.5", "24. 12. 2026", "vecna", "96b7f12232169e15d1fc6c8e0a98fbe2a13b2cf2fa4f00af49c893c91776df4c",
                 "příjem pošty na adresu podpory: účel u Resendu, GitHubu (šifrovaná kopie) a Anthropicu, doba nejvýš "
                 "12 měsíců a u právních nároků nejdéle 3 roky s jejich právním základem — stejně jako zásady 2.11 "
-                "(advokát 24. 12. 2026)")),
+                "(advokát 24. 12. 2026)"),
+               ("2.6", "29. 12. 2026", "vecna", "b7f4abe3744364e3c7d5ad619a06863f15d7d06eed46887fb538772d417780ac",
+                "nový účel: měření kroků registrace, jen souhrnné počty bez vazby na osobu — stejně jako zásady 2.12 "
+                "(advokát 29. 12. 2026)")),
 }
 # The renderers behind each document: its fingerprint covers them and
 # everything they reach in this file (otisk_dokumentu).
@@ -875,6 +899,9 @@ _BEZ_LHUTY = {
 _SCHRANKA = "schranka"
 _HNED_POD_CEKAJICI = (_SCHRANKA,)
 _DEN_OZNAMEN = "den_oznamen"
+# The version of the policy that first describes the counting of the
+# sign-up's steps (_kroky_uz_ted).
+_KROKY_OD = "2.12"
 # The other road to "in force at once": a live product that newly sells in
 # the Google Play app (its own Play module — stavitel.PLAY_MANIFEST, the
 # maintenance build of aplikace_tick — not a row of the template). Without
@@ -1484,7 +1511,7 @@ def porovnani(cti, nove):
 # Template files the wording reads besides the manifest and web/ (whether a
 # table exists): the template's own, so they come from the template's side
 # when main's wording is rendered anew.
-_ZE_SABLONY = (ZDROJE_MIGRACE, CHYBY_MIGRACE, ODCHODY_MIGRACE, ZKUSEBNI_MIGRACE)
+_ZE_SABLONY = (ZDROJE_MIGRACE, KROKY_MIGRACE, CHYBY_MIGRACE, ODCHODY_MIGRACE, ZKUSEBNI_MIGRACE)
 _STRANKY_ARG = "--stranky-pro-porovnani"
 
 
@@ -3460,6 +3487,10 @@ def _odstavec_uloziste_en(manifest: dict) -> str:
             "the site's data in your browser:</p>\n  <ul>\n" + "\n".join(radky) + "\n  </ul>\n")
 
 
+_RETENCE_KROKY = ("E-mail se pro tento účel neukládá (vyhodnotí se jen v okamžiku žádosti); anonymní souhrnné počty "
+                  "se uchovávají bez vazby na osobu.")
+
+
 def _ukladame(manifest: dict) -> list[dict]:
     """Declared entities plus the three the template's operation implies
     (logs, support, accounting) — the review found the policy claiming
@@ -3486,6 +3517,21 @@ def _ukladame(manifest: dict) -> list[dict]:
             "zaklad_cl": "čl. 6/1/f — oprávněný zájem",
             "subjekty": "zákazníci a návštěvníci",
             "retence": "u účtu do jeho smazání; souhrnné počty bez osobních údajů",
+        })
+    if KROKY_MIGRACE.exists():
+        rows.append({
+            "entita": "kroky registrace",
+            "ucel": "zjistit, ve kterém kroku zájemci nedokončí založení účtu, a podle toho registraci zjednodušit",
+            # The purpose, the data and the period word for word as the
+            # lawyer wrote them (29. 12. 2026).
+            "pole": "Jednorázové ověření zadaného e-mailu (zda již účet existuje) výhradně pro zařazení do anonymní "
+                    "statistiky; ukládají se pouze souhrnné počty zobrazení úvodní stránky, odeslaných a otevřených "
+                    "přihlašovacích odkazů a založených účtů podle dne a zdroje návštěvy, bez vazby na osobu. Nic "
+                    "se neukládá do vašeho prohlížeče.",
+            "zaklad": "oprávněný zájem — zlepšování služby",
+            "zaklad_cl": "čl. 6/1/f — oprávněný zájem",
+            "subjekty": "zájemci",
+            "retence": _RETENCE_KROKY,
         })
     if CHYBY_MIGRACE.exists():
         rows.append({
@@ -3724,6 +3770,10 @@ _NAMITKA_RADKY = {
     "využitá zkušební doba": ("ochrana zkušební doby před zneužitím", "protecting the free trial from abuse"),
     "podpora a komunikace": ("vyřizování dotazů od nezákazníků", "handling questions from non-customers"),
 }
+# Not in the list, although on the same ground: only totals are kept, so an
+# objection could not be carried out for anyone — the lawyer, 29. 12. 2026
+# (Art. 11(2) GDPR): do not promise a right we cannot deliver.
+_BEZ_NAMITKY = ("kroky registrace",)
 _NAMITKA_AI = ("prověření nahlášeného návrhu AI", "reviewing a reported AI suggestion")
 
 
@@ -3736,6 +3786,8 @@ def _namitka_vycet(manifest: dict, *, en: bool = False) -> str:
     preklad = _ukladame_en(manifest) if en else radky
     polozky = []
     for cz, row in zip(radky, preklad):
+        if cz["entita"] in _BEZ_NAMITKY:
+            continue
         if "oprávněn" not in cz["zaklad"].lower() and "6/1/f" not in str(cz.get("zaklad_cl") or ""):
             continue
         pevne = _NAMITKA_RADKY.get(cz["entita"])
@@ -3812,6 +3864,27 @@ def _play_uz_ted(manifest: dict, dokument: str, *, en: bool = False) -> str:
   na fakturu se nic nemění.</p>"""
 
 
+def _kroky_uz_ted(manifest: dict, *, en: bool = False) -> str:
+    """Under the version line while the policy waits for the day of another
+    change: the counting of the sign-up's steps runs from the publication
+    (the lawyer, 29. 12. 2026), so the page must not date its description to
+    that day. Only on the page — the waiting notice keeps its words, its day
+    and its e-mail. Not where the previous wording has the row already."""
+    drive = _predchozi(manifest, "zasady")
+    if not drive or _vydano_hned(manifest, "zasady") or not KROKY_MIGRACE.exists() \
+            or not any(r[0] == _KROKY_OD for r in _radky_od("zasady", drive)):
+        return ""
+    den = _verze(manifest, "zasady")[1]
+    if en:
+        return f"""
+  <p class="uz-ted">We already count at which step newcomers do not finish creating an account. What this policy
+  says of it (only aggregate counts, not linked to a person) therefore applies from its publication, not only
+  from {_en_datum(den)}.</p>"""
+    return f"""
+  <p class="uz-ted">V jakém kroku zájemci nedokončí založení účtu, počítáme už teď. Co o tom tyto zásady říkají
+  (jen souhrnné počty bez vazby na osobu), proto platí už od jejich zveřejnění, ne až od {den}.</p>"""
+
+
 def _schranka_uz_ted(manifest: dict, *, en: bool = False) -> str:
     """Under the version line while the policy waits for its day and its
     notice tells the mail to the support address (_HNED_POD_CEKAJICI): that
@@ -3844,7 +3917,7 @@ def vykresli_zasady(manifest: dict) -> str:
     )
     return f"""{_hlava(f"Zásady zpracování údajů — {produkt}")}
   <h1>Zásady zpracování údajů</h1>
-{_meta(manifest, "zasady")}{_tlacitko_uz_ted(manifest)}{_play_uz_ted(manifest, "zasady")}{_schranka_uz_ted(manifest)}
+{_meta(manifest, "zasady")}{_tlacitko_uz_ted(manifest)}{_play_uz_ted(manifest, "zasady")}{_schranka_uz_ted(manifest)}{_kroky_uz_ted(manifest)}
 
   <p>Služba <strong>{_esc(produkt)}</strong>, provozovatel a správce údajů
   {_identita_html(manifest, plna=False)}.{" Nejsme plátci DPH." if _neplatce(manifest) else ""} S dotazy k údajům nás kontaktujte na uvedeném e-mailu.</p>
@@ -5032,6 +5105,8 @@ _EN_CAS_FRAZE = (
                         "for no longer than 3 years"),
     ("nejvýš", "at most"),
     ("do smazání účtu zákazníkem", "until the customer deletes the account"),
+    (_RETENCE_KROKY, "The e-mail is not stored for this purpose (it is evaluated only at the moment of the request); "
+                     "the anonymous aggregate counts are kept without being linked to anyone."),
     # The template's own "zdroj příchodu" row (25. 11. 2026: it stayed Czech,
     # marked, in every English policy).
     ("u účtu do jeho smazání", "with the account until it is deleted"),
@@ -5290,6 +5365,12 @@ _EN_RADKY_SABLONY = {
                        "the source and campaign name from the link you arrived by (e.g. “sklik”, “spring-offer”), "
                        "with the account; aggregate visit counts by source not linked to anyone. Nothing is "
                        "stored in your browser."),
+    "kroky registrace": ("finding out at which step newcomers do not finish creating an account, and making the "
+                         "sign-up simpler accordingly",
+                         "A one-off check of the e-mail address entered (whether an account already exists) solely "
+                         "to place the request in anonymous statistics; we store only aggregate counts of views of "
+                         "the landing page, sign-in links sent and opened, and accounts created, by day and by source "
+                         "of the visit, not linked to a person. Nothing is stored in your browser."),
     "chyby aplikace": ("finding and fixing errors you run into in the app, even if you do not report them",
                        "aggregate counts of script errors by day, screen and place in our code — no error text, "
                        "not linked to a person or device. Nothing is stored in your browser."),
@@ -5429,7 +5510,7 @@ def vykresli_privacy(manifest: dict) -> str | None:
         cookies.append(f"    <li><code>{_esc(c.get('nazev', ''))}</code> — {_esc(ucel)}; valid for {_esc(trvani)}.</li>")
     return f"""{_hlava_en(f"Privacy policy — {produkt}")}
   <h1>Privacy policy</h1>
-{_meta_en(manifest, "zasady", "zasady.html")}{_tlacitko_uz_ted(manifest, en=True)}{_play_uz_ted(manifest, "zasady", en=True)}{_schranka_uz_ted(manifest, en=True)}
+{_meta_en(manifest, "zasady", "zasady.html")}{_tlacitko_uz_ted(manifest, en=True)}{_play_uz_ted(manifest, "zasady", en=True)}{_schranka_uz_ted(manifest, en=True)}{_kroky_uz_ted(manifest, en=True)}
 
   <p>The service <strong>{_esc(produkt)}</strong> is operated by, and your data is controlled by,
   {_identita_en(manifest, plna=False)}.{" We are not VAT payers." if _neplatce(manifest) else ""} Contact us at that e-mail with any question about your data.</p>

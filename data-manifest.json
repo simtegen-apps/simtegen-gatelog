@@ -480,9 +480,9 @@
   },
   "pravni_vydani": {
     "zasady": {
-      "verze": "2.11",
+      "verze": "2.12",
       "od": "2027-01-23",
-      "vydano": "2026-12-27",
+      "vydano": "2026-12-30",
       "drive": "2.1",
       "casti": [
         "namitka",
@@ -490,6 +490,7 @@
         "schranka",
         "uloziste"
       ],
+      "oznameno": "2.11",
       "den_oznamen": "2.9"
     },
     "podminky": {
@@ -510,14 +511,14 @@
       "vydano": "2026-12-20"
     },
     "smazani": {
-      "verze": "2.7",
-      "od": "2026-12-27",
-      "vydano": "2026-12-27"
+      "verze": "2.8",
+      "od": "2026-12-30",
+      "vydano": "2026-12-30"
     },
     "zaznam": {
-      "verze": "2.5",
-      "od": "2026-12-27",
-      "vydano": "2026-12-27"
+      "verze": "2.6",
+      "od": "2026-12-30",
+      "vydano": "2026-12-30"
     }
   },
   "dil": "03"

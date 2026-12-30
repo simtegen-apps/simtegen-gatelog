@@ -14,6 +14,12 @@ import { databazeSablony, tedSablony, uzivatelSablony } from "../../d1_hranice.j
 //                           (first touch; an older account keeps its own)
 //   POST /api/navsteva    → one more visit for that source (numbers only)
 //
+// And how far people get before they have an account (migration 0986,
+// zapisKrok): landing page → login link sent → link opened → account made,
+// a tally per day, step and source. Links sent and accounts made are the
+// newcomers' only, links opened are everybody's; the Android app's opening
+// (?aplikace=play) is a step of its own and no visit at all. Nothing ties one step to the next or to a person.
+//
 // It writes after the product's handler and only on success. The login
 // link is read BEFORE: the handler deletes a used link straight away.
 // Anything that goes wrong here is swallowed: the customer's login already
@@ -117,11 +123,35 @@ function stitek(hodnota) {
   return s.replace(/^-|-$/g, "");
 }
 
+// A label that looks like an identifier. Anyone can write anything into a
+// link, and a value of its own for one person would make a row of the tally
+// that person's — the policy says it is linked to nobody. So a click ID, a
+// phone number, a mail address ("@" is a dash by now) or a value cut at the
+// limit is counted under "jiny". Our own labels are channel names (at most
+// 30 characters, marketak._slug) and pass. A made-up word cannot be told
+// from a channel: this keeps identifiers out, not every private value.
+// Asked where the link is read (zdrojZ), so one rule holds for the visits,
+// the account and the steps. The source only: our own campaign labels carry
+// the month (marketak.odkaz) and would all read as identifiers.
+function jakoId(s) {
+  return s.length >= 40 || (s.match(/[0-9]/g) || []).length >= 5 || (s.includes(".") && s.includes("-"))
+    || s.split(/[-._]/).some((c) => c.length > 20 || (c.match(/[a-z](?=[0-9])|[0-9](?=[a-z])/g) || []).length >= 3);
+}
+
+// The Android app's start page (vydani.py, start_aplikace).
+function zAplikace(request) {
+  try {
+    return new URL(request.headers.get("Referer")).searchParams.get("aplikace") === "play";
+  } catch {
+    return false;
+  }
+}
+
 function zdrojZ(referer) {
   try {
     const parametry = new URL(referer).searchParams;
     const zdroj = stitek(parametry.get("utm_source"));
-    if (zdroj) return { zdroj, kampan: stitek(parametry.get("utm_campaign")) };
+    if (zdroj) return { zdroj: jakoId(zdroj) ? "jiny" : zdroj, kampan: stitek(parametry.get("utm_campaign")) };
     // The Android app opens the site with ?aplikace=play (vydani.py,
     // start_aplikace): an account made inside it came from Google Play.
     // Without this every Play customer read as "no label" and the store
@@ -136,6 +166,61 @@ async function otisk(token) {
   // The same digest as spolecne.js — tokens are stored only hashed.
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// One more at a step on the way to an account (migration 0986). `o` may be
+// 0: the write is then made all the same, see krokOdeslano.
+async function zapisKrok(env, krok, zdroj, o = 1) {
+  await databazeSablony(env).prepare(
+    "INSERT INTO registrace_kroky (den, krok, zdroj, pocet) VALUES (?, ?, ?, ?) " +
+    "ON CONFLICT(den, krok, zdroj) DO UPDATE SET pocet = pocet + excluded.pocet"
+  ).bind(new Date().toISOString().slice(0, 10), krok, zdroj || "", o).run();
+}
+
+// The page was shown: a visit on the web, an opening in the Android app.
+// An unlabelled web visit has the empty label, not a missing row.
+async function krokUvod(context, kopie) {
+  const { request, env } = context;
+  const stranka = String((await kopie.json()).stranka || "uvod");
+  if (stranka !== "uvod") return;
+  const z = zdrojZ(request.headers.get("Referer"));
+  await zapisKrok(env, zAplikace(request) ? "aplikace" : "uvod", z && z.zdroj);
+}
+
+// A login link went out. Counted for a mailbox without an account, and only
+// its first link that did: three tries of one person are one person, and a
+// link whose mail failed is still in the table. The language tells the two
+// apart — zapisJazyk, which runs before this, gives it only to a link that
+// was sent. An existing account makes the same queries and the same write,
+// with a zero — the time of the answer must not start telling who has an
+// account.
+async function krokOdeslano(context, email) {
+  const { request, env } = context;
+  if (!email || email.endsWith(UKAZKOVY_UCET)) return;
+  const radek = await databazeSablony(env).prepare(
+    "SELECT (SELECT COUNT(*) FROM uzivatele WHERE email = ?1) AS ucet, " +
+    "(SELECT COUNT(*) FROM prihlasovaci_odkazy WHERE email = ?1 AND jazyk IS NOT NULL) AS odkazu"
+  ).bind(email).first();
+  const z = zdrojZ(request.headers.get("Referer"));
+  await zapisKrok(env, "email", z && z.zdroj, !radek.ucet && radek.odkazu === 1 ? 1 : 0);
+}
+
+// A link from an e-mail was opened — by anybody, each time it is. Whose link
+// it is stays unasked: the policy (the lawyer, 29. 12. 2026) lets this count
+// check for an account once, when the link is requested, and a mark kept on
+// the link would tie the count to its mailbox. So existing customers signing
+// in are in it. Only the link's label is read. Mail scanners open links
+// too, before the customer does: only a page load as browsers announce it
+// counts (Sec-Fetch-Dest; a scanner that drives a whole browser still
+// passes), and one address no more often than page views (navsteva.js).
+async function krokOtevreno(context, token) {
+  const { request, env } = context;
+  if (request.headers.get("Sec-Fetch-Dest") !== "document") return;
+  const odkaz = await databazeSablony(env).prepare(
+    "SELECT zdroj FROM prihlasovaci_odkazy WHERE otisk_tokenu = ? AND pouzito = 0 AND expirace > ?"
+  ).bind(await otisk(token), tedSablony()).first();
+  if (!odkaz || !(await vLimitu(env, "navsteva_ip", adresaKlienta(request, env), LIMIT_NAVSTEV_IP, HODINA_S))) return;
+  await zapisKrok(env, "odkaz", odkaz.zdroj);
 }
 
 async function odkazPredOverenim(context, token) {
@@ -153,6 +238,7 @@ async function zapis(context, kopie, odkaz, odpoved) {
   const { request, env } = context;
   const url = new URL(request.url);
   if (kopie && url.pathname === "/api/navsteva" && odpoved.ok) {
+    if (zAplikace(request)) return;
     const z = zdrojZ(request.headers.get("Referer"));
     if (!z) return;
     await databazeSablony(env).prepare(
@@ -418,6 +504,8 @@ const FORMULAROVE = new Set(["text/plain", "application/x-www-form-urlencoded"])
 // The handler's rule (functions/api/prihlaseni.js): no control or format characters.
 const EMAIL = /^[^\s@\p{Cc}\p{Cf}]{1,64}@[^\s@\p{Cc}\p{Cf}]{1,189}\.[^\s@\p{Cc}\p{Cf}]{2,}$/u;
 const HODINA_S = 3600;
+// The same as navsteva.js, whose window it shares.
+const LIMIT_NAVSTEV_IP = 30;
 const NEJDE_EMAIL = "Přihlašování e-mailem teď nefunguje. Zkuste to prosím později, nebo nám chybu nahlaste.";
 // Every refusal here carries a `kod` besides the Czech sentence: a page in
 // another language shows SimteGen.chyba(data) — its own words for the code
@@ -839,16 +927,16 @@ async function stranaPotvrzeni(context, token) {
   });
 }
 
-// The mailbox of the account a login link is about to create, or null (an
-// existing account, a used or unknown link).
-async function emailNovehoUctu(context, token) {
+// The login link that is about to create an account (its mailbox and
+// label), or null: an existing account, a used, expired or unknown link.
+async function odkazNovehoUctu(context, token) {
   if (!/^[0-9a-f]{64}$/.test(token)) return null;
   const odkaz = await databazeSablony(context.env).prepare(
-    "SELECT email FROM prihlasovaci_odkazy WHERE otisk_tokenu = ? AND pouzito = 0"
-  ).bind(await otisk(token)).first();
-  if (!odkaz) return null;
+    "SELECT * FROM prihlasovaci_odkazy WHERE otisk_tokenu = ? AND pouzito = 0 AND expirace > ?"
+  ).bind(await otisk(token), tedSablony()).first();
+  if (!odkaz || String(odkaz.email).endsWith(UKAZKOVY_UCET)) return null;
   const ucet = await databazeSablony(context.env).prepare("SELECT 1 FROM uzivatele WHERE email = ?").bind(odkaz.email).first();
-  return ucet ? null : odkaz.email;
+  return ucet ? null : odkaz;
 }
 
 // A new account whose mailbox deleted an account within the last 12 months
@@ -941,6 +1029,11 @@ async function obsluz(context) {
   if (cesta === "/api/overeni" && request.method === "GET") {
     const token = url.searchParams.get("token") || "";
     if (/^[0-9a-f]{64}$/.test(token)) {
+      try {
+        await krokOtevreno(context, token);
+      } catch {
+        // Before migration 0986: not counted, the page is what matters.
+      }
       const produktu = stareOvereni ? null : await context.next();
       return !produktu || produktu.headers.has(ZNACKA_POTVRZENI) ? stranaPotvrzeni(context, token) : produktu;
     }
@@ -970,13 +1063,27 @@ async function obsluz(context) {
     if (stop) return stop;
   }
 
+  // The Android app opening its start page is not a visitor of the web
+  // (owner, 29. 12. 2026): counted as an opening, and the product's own
+  // navsteva.js — which would add it to the visits — is not asked.
+  if (request.method === "POST" && cesta === "/api/navsteva" && zAplikace(request)) {
+    if (await vLimitu(env, "navsteva_ip", adresaKlienta(request, env), LIMIT_NAVSTEV_IP, HODINA_S)) {
+      try {
+        await krokUvod(context, request);
+      } catch {
+        // Before migration 0986, or not JSON: an opening not counted.
+      }
+    }
+    return odpovedJson({ ok: true }, 200);
+  }
+
   // The body is the handler's to read; a copy is taken before it does.
   const kopie = request.method === "POST" && (cesta === "/api/prihlaseni" || cesta === "/api/navsteva")
     ? request.clone() : null;
   let odkaz = null;
   let odkazJazyk = null;
   let emailJazyk = "";
-  let novaSchranka = null;
+  let novyUcet = null;
   if (tokenOvereni) {
     try {
       odkaz = await odkazPredOverenim(context, tokenOvereni);
@@ -984,7 +1091,7 @@ async function obsluz(context) {
       // Before the migration, or a bad token: the handler decides, not us.
     }
     try {
-      novaSchranka = await emailNovehoUctu(context, tokenOvereni);
+      novyUcet = await odkazNovehoUctu(context, tokenOvereni);
     } catch {
       // A bad token: the handler decides.
     }
@@ -1039,12 +1146,22 @@ async function obsluz(context) {
   } catch {
     // Same rule: a language not remembered is Czech mail, not a failed login.
   }
-  if (novaSchranka && odpoved.status === 303) {
+  if (novyUcet && odpoved.status === 303) {
     try {
-      await navazZkusebni(context, novaSchranka);
+      await navazZkusebni(context, novyUcet.email);
     } catch {
       // Before migration 0970: a new trial, as before.
     }
+  }
+  try {
+    if (cesta === "/api/navsteva" && kopie && odpoved.ok) await krokUvod(context, kopie);
+    else if (emailJazyk && odpoved.ok) await krokOdeslano(context, emailJazyk);
+    // The login's own finding, made for the trial (navazZkusebni) long before
+    // anything was counted. The count only reads it and must never ask for
+    // the account itself: the policy allows that once, at the link's request.
+    else if (novyUcet && odpoved.status === 303) await zapisKrok(env, "ucet", novyUcet.zdroj);
+  } catch {
+    // Before migration 0986, or an odd body: a number missing, nothing else.
   }
   let vysledek = odpoved;
   if (request.method === "GET" && cesta === "/api/ja" && odpoved.ok) {

@@ -750,25 +750,28 @@ html:not(.sg-ukazka) [data-ukazka] { display: none !important; }
 /* Změna zásad a podmínek: jeden sloupec, každý dokument samostatný blok
    s vlastními odkazy hned pod svým shrnutím (v řadě vedle sebe se na
    tabletu odkazy jednoho dokumentu octly vedle shrnutí druhého). Text je
-   právní oznámení. Na telefonu začíná sbalené (celé zakrylo obrazovku při
-   každém načtení): který dokument a od kdy, obě znění a právo vypovědět
-   smlouvu zůstávají vidět, shrnutí otevře „Zobrazit celé“. */
+   právní oznámení. Všude začíná sbalené (celé zakrylo obrazovku při každém
+   načtení, na počítači odsunulo obsah): který dokument a od kdy, obě znění
+   a právo vypovědět smlouvu zůstávají vidět, shrnutí otevře „Zobrazit
+   celé“. Od 768 px stojí tlačítka vedle krátkého textu, ať je lišta nízká. */
 .sg-pruh--dokumenty { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: var(--mezera-3); }
 .sg-pruh--dokumenty .sg-pruh-text { flex: none; max-width: 72ch; }
 .sg-pruh-hlava { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--mezera-2) var(--mezera-4); }
 .sg-pruh-hlava .sg-pruh-text { flex: 1 1 auto; min-width: 0; font-weight: 500; }
 .sg-pruh-dokument { display: flex; flex-direction: column; gap: var(--mezera-1); padding-top: var(--mezera-3); border-top: 1px solid var(--barva-linka); }
 .sg-pruh--dokumenty > .tlacitko { align-self: flex-end; }
-.sg-pruh-kratce, .sg-pruh-rozbalit, .sg-pruh-sbalit { display: none; }
+.sg-pruh-kratce, .sg-pruh-rozbalit { display: none; }
+.sg-pruh-sbalit { flex: 0 0 auto; padding: 0 var(--mezera-3); margin: calc(-1 * var(--mezera-1)) 0; }
+.sg-pruh--sbaleno { flex-flow: row wrap; align-items: center; justify-content: flex-end; gap: var(--mezera-2); }
+.sg-pruh--sbaleno .sg-pruh-hlava, .sg-pruh--sbaleno .sg-pruh-dokument { display: none; }
+.sg-pruh--sbaleno .sg-pruh-kratce { display: flex; flex-direction: column; gap: var(--mezera-1); flex: 1 1 16rem; min-width: 0; }
+.sg-pruh--sbaleno > .tlacitko { align-self: center; }
+.sg-pruh--sbaleno .sg-pruh-rozbalit { display: inline-flex; padding: 0 var(--mezera-3); }
 @media (max-width: 767px) {
   .sg-pruh--dokumenty { gap: var(--mezera-2); }
   .sg-pruh--dokumenty .sg-pruh-text { line-height: 1.4; }
   .sg-pruh-dokument { padding-top: var(--mezera-2); }
-  .sg-pruh-sbalit { display: inline-flex; flex: 0 0 auto; padding: 0 var(--mezera-3); margin: calc(-1 * var(--mezera-1)) 0; }
-  .sg-pruh--sbaleno { flex-flow: row wrap; justify-content: flex-end; }
-  .sg-pruh--sbaleno .sg-pruh-hlava, .sg-pruh--sbaleno .sg-pruh-dokument { display: none; }
-  .sg-pruh--sbaleno .sg-pruh-kratce { display: flex; flex-direction: column; gap: var(--mezera-1); flex: 1 1 100%; }
-  .sg-pruh--sbaleno .sg-pruh-rozbalit { display: inline-flex; padding: 0 var(--mezera-3); }
+  .sg-pruh--sbaleno .sg-pruh-kratce { flex-basis: 100%; }
 }
 /* „Proč nepokračujete?“ — po konci zkušebního nebo předplaceného období,
    jedno klepnutí; důvody se zalamují pod otázku. */
