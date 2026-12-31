@@ -385,9 +385,17 @@
       "sg.chyba.odstoupeni_ukazka": "Nothing is withdrawn from in the demo.",
     },
   };
-  // Formats per language. English follows British order (25 Oct 2026) —
-  // unambiguous for readers on both sides of the Atlantic.
-  var MISTNI = { cs: "cs-CZ", en: "en-GB" };
+  // The one list of languages is jazyky.json; this is its copy for the page,
+  // which cannot wait for a file before it draws (tests/test_jazyky_seznam.py
+  // holds the two equal). A language switched off there is no language here,
+  // whatever a page declares. Formats follow `mistni`; English in British
+  // order (25 Oct 2026) — unambiguous on both sides of the Atlantic.
+  var JAZYKY = {
+    cs: { nazev: "Čeština", mistni: "cs-CZ", stav: "vsude" },
+    en: { nazev: "English", mistni: "en-GB", stav: "vsude" },
+    pl: { nazev: "Polski", mistni: "pl-PL", stav: "vypnuto" },
+    de: { nazev: "Deutsch", mistni: "de-DE", stav: "vypnuto" },
+  };
   var MENY = ["CZK", "EUR", "USD"];
   // Europe pays in euros even outside the eurozone: a Pole or a Swiss
   // reads EUR more easily than USD, and the owner approves only three.
@@ -403,14 +411,33 @@
     return p === "sk" ? "cs" : p;
   }
 
+  function umiJazyk(j) {
+    return Boolean(TEXTY_SABLONY[j] && JAZYKY[j] && JAZYKY[j].stav !== "vypnuto");
+  }
+
+  // Where a text missing in the customer's language is looked for: English,
+  // then Czech. A question "is it English?" gave everyone else Czech, which
+  // a Pole or a German reads the least of all.
+  function retez(jaz) {
+    return jaz === "cs" ? ["cs"] : jaz === "en" ? ["en", "cs"] : [jaz, "en", "cs"];
+  }
+  // The same for what the page already has in Czech, or must not say in
+  // Czech to a foreigner at all.
+  function retezBezCestiny(jaz) {
+    return jaz === "cs" ? ["cs"] : retez(jaz).slice(0, -1);
+  }
+
   // Pure: what the product speaks, the ?jazyk= of the address, the hand
   // choice and the browser's list in → one language out.
   function vyberJazyk(nabidka, parametr, volba, prohlizec) {
-    var mozne = (nabidka || []).filter(function (j) { return TEXTY_SABLONY[j]; });
+    var mozne = (nabidka || []).filter(umiJazyk);
     if (mozne.indexOf("cs") < 0) mozne.unshift("cs");
     if (mozne.length === 1) return "cs";
     if (parametr && mozne.indexOf(parametr) >= 0) return parametr;
     if (volba && mozne.indexOf(volba) >= 0) return volba;
+    // Chosen by hand, but not on this page (the help has fewer languages), or
+    // switched off since: English, not whatever the browser says.
+    if (volba && JAZYKY[volba] && mozne.indexOf("en") >= 0) return "en";
     var seznam = prohlizec || [];
     for (var i = 0; i < seznam.length; i++) {
       var p = primarni(seznam[i]);
@@ -447,23 +474,30 @@
    * bilingual page); without it the generic sentence. */
   function chyba(data, zaloha) {
     var kod = data && typeof data.kod === "string" && /^[a-z0-9_]{1,40}$/.test(data.kod) ? data.kod : "";
-    if (kod && hledej(jazyk, "chyba." + kod) != null) return tr("chyba." + kod);
-    if (kod && hledej(jazyk, "sg.chyba." + kod) != null) return tr("sg.chyba." + kod);
+    var kde = kod ? retezBezCestiny(jazyk) : [];
+    for (var i = 0; i < kde.length; i++) {
+      if (hledej(kde[i], "chyba." + kod) != null) return tr("chyba." + kod, null, kde[i]);
+      if (hledej(kde[i], "sg.chyba." + kod) != null) return tr("sg.chyba." + kod, null, kde[i]);
+    }
     if (jazyk === "cs" && data && data.chyba) return String(data.chyba);
     return String(zaloha || tr("sg.chyba.obecna"));
   }
 
-  function tr(klic, promenne) {
+  // `od` (only inside this file): the language to start looking from.
+  function tr(klic, promenne, od) {
     promenne = promenne || {};
-    var hodnota = hledej(jazyk, klic);
-    // A missing English word shows Czech, not the key: CI catches the gap
-    // (kontrola_manifestu.py), the customer still reads a sentence.
-    if (hodnota == null) hodnota = hledej("cs", klic);
+    // A missing word shows the next language, not the key: CI catches the gap
+    // (kontrola_jazyku.py), the customer still reads a sentence.
+    var kde = retez(od || jazyk);
+    var hodnota = null;
+    for (var i = 0; i < kde.length && hodnota == null; i++) hodnota = hledej(kde[i], klic);
     if (hodnota == null) return String(klic);
+    var slovo = kde[i - 1];
     if (typeof hodnota === "object") {
       var n = Number(promenne.n);
       var tvar = "other";
-      try { tvar = new Intl.PluralRules(MISTNI[jazyk] || jazyk).select(isFinite(n) ? n : 0); } catch (e) { /* old engine */ }
+      // The forms are those of the language the word was found in.
+      try { tvar = new Intl.PluralRules(JAZYKY[slovo] ? JAZYKY[slovo].mistni : slovo).select(isFinite(n) ? n : 0); } catch (e) { /* old engine */ }
       hodnota = hodnota[tvar] != null ? hodnota[tvar] : hodnota.other;
     }
     return String(hodnota).replace(/\{(\w+)\}/g, function (cele, jmeno) {
@@ -564,6 +598,9 @@
       jazyk = jazykStranky;
     }
     doc.documentElement.setAttribute("lang", jazyk);
+    // The app's own language for the stylesheet (the help's blocks): `lang`
+    // is rewritten by a browser that translates the page.
+    doc.documentElement.toggleAttribute("data-bez-cestiny", jazyk !== "cs");
   }
 
   function nactiVolbu() {
@@ -601,15 +638,18 @@
   var ATRIBUTY_T = ["placeholder", "aria-label", "title", "alt", "content"];
   function preloz(koren) {
     if (!koren || !koren.querySelectorAll) return;
+    // Czech is on the page already; the dictionary's Czech is not put over it.
+    var kde = retezBezCestiny(jazyk);
+    var ma = function (klic) { return kde.some(function (j) { return hledej(j, klic) != null; }); };
     var vyber = "[data-t]," + ATRIBUTY_T.map(function (a) { return "[data-t-" + a + "]"; }).join(",");
     var prvky = Array.prototype.slice.call(koren.querySelectorAll(vyber));
     if (koren.matches && koren.matches(vyber)) prvky.unshift(koren);
     prvky.forEach(function (el) {
       var klic = el.getAttribute("data-t");
-      if (klic && hledej(jazyk, klic) != null) vlozText(el, tr(klic));
+      if (klic && ma(klic)) vlozText(el, tr(klic));
       ATRIBUTY_T.forEach(function (a) {
         var k = el.getAttribute("data-t-" + a);
-        if (k && hledej(jazyk, k) != null) el.setAttribute(a, tr(k));
+        if (k && ma(k)) el.setAttribute(a, tr(k));
       });
     });
   }
@@ -622,13 +662,22 @@
   // template has a hand-made Czech policy and nothing else. Read, not just
   // asked for: Cloudflare Pages answers a missing page with index.html and
   // 200, so only the generator's own header and lang="en" prove it.
-  var PRAVNI_EN = { "zasady.html": "privacy.html", "podminky.html": "terms.html" };
+  // A document the customer's language does not have is linked in English.
+  var PRAVNI_STRANKY = { en: { "zasady.html": "privacy.html", "podminky.html": "terms.html" } };
+  function pravniStranka(soubor) {
+    var kde = retezBezCestiny(jazyk);
+    for (var i = 0; i < kde.length; i++) {
+      var stranky = PRAVNI_STRANKY[kde[i]];
+      if (stranky && stranky[soubor]) return stranky[soubor];
+    }
+    return "";
+  }
   var pravniEnExistuje = null;
   function pravniVJazyce(koren) {
-    if (jazyk !== "en" || produktJazyky.indexOf("en") < 0 || !koren || !koren.querySelectorAll) return;
+    if (jazyk === "cs" || produktJazyky.indexOf("en") < 0 || !koren || !koren.querySelectorAll) return;
     var odkazy = Array.prototype.filter.call(koren.querySelectorAll("a[href]"), function (a) {
       var h = a.getAttribute("href") || "";
-      return Boolean(PRAVNI_EN[h.charAt(0) === "/" ? h.slice(1) : h]);
+      return Boolean(pravniStranka(h.charAt(0) === "/" ? h.slice(1) : h));
     });
     if (!odkazy.length) return;
     if (!pravniEnExistuje) {
@@ -643,9 +692,9 @@
         var h = a.getAttribute("href") || "";
         var lomitko = h.charAt(0) === "/" ? "/" : "";
         // Asked twice for one link (a link inside a node added with it), the
-        // second answer finds it in English already.
-        var en = PRAVNI_EN[h.slice(lomitko.length)];
-        if (en) a.setAttribute("href", lomitko + en);
+        // second answer finds it translated already.
+        var cizi = pravniStranka(h.slice(lomitko.length));
+        if (cizi) a.setAttribute("href", lomitko + cizi);
       });
     });
   }
@@ -677,16 +726,15 @@
     } catch (e) { location.reload(); }
   }
 
-  /* Language names in their own language: someone who cannot read the
-   * current one must still find theirs. */
-  var NAZVY_JAZYKU = { cs: "Čeština", en: "English" };
+  // Language names in their own language (JAZYKY): someone who cannot read
+  // the current one must still find theirs.
   // The language is the device's; changing it by hand is one settings row
   // ("Jazyk · Čeština ▾"), the way phone apps do it. Until 12. 11. 2026 it
   // was a pair of big buttons in every footer and in the account, and the
   // owner said no app looks like that. A slot left in a footer by an older
   // product draws nothing — the account keeps the row.
   function prepinacJazyka(slot) {
-    var mozne = produktJazyky.filter(function (j) { return TEXTY_SABLONY[j]; });
+    var mozne = produktJazyky.filter(umiJazyk);
     if (mozne.indexOf("cs") < 0) mozne.unshift("cs");
     if (mozne.length < 2 || slot.querySelector(".sg-jazyk")) return;
     if (slot.closest && slot.closest("footer, .paticka")) return;
@@ -694,7 +742,7 @@
     radek.appendChild(prvek("span", "sg-jazyk-popisek", tr("sg.jazyk")));
     var volba = prvek("select", "sg-jazyk-volba");
     mozne.forEach(function (j) {
-      var o = prvek("option", "", NAZVY_JAZYKU[j] || j);
+      var o = prvek("option", "", JAZYKY[j].nazev);
       o.value = j;
       o.setAttribute("lang", j);
       if (j === jazyk) o.selected = true;
@@ -771,7 +819,8 @@
   function jednotka(polozka) {
     var j = polozka && polozka.jednotka;
     if (!j || typeof j === "string") return j || "";
-    return j[jazyk] || j.cs || "";
+    var kde = retez(jazyk).filter(function (x) { return j[x]; });
+    return kde.length ? j[kde[0]] : "";
   }
 
   /* The AI helper's limit beside the price: the terms say the price list
@@ -1469,12 +1518,18 @@
         var t = new Date();
         var dnes = t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-" + ("0" + t.getDate()).slice(-2);
         var stranka = /^[a-z][a-z-]*(-\d+(\.\d+)+)?\.html$/;
-        var en = jazyk === "en";
         // ZMENA_MAX: the same as vykresli_zasady._ZMENA_MAX and Upominky.
         var ZMENA_MAX = 800;
         var shrnuti = function (x) {
-          var s = x && x.zmena && typeof x.zmena === "object" ? x.zmena[en ? "en" : "cs"] : "";
+          var z = x && x.zmena && typeof x.zmena === "object" ? x.zmena : {};
+          var s = retezBezCestiny(jazyk).map(function (j) { return z[j]; }).filter(Boolean)[0];
           return typeof s === "string" && s.trim() && s.length <= ZMENA_MAX ? s.trim() : "";
+        };
+        // "stranka" or "predchozi" in the first language that has the page.
+        var adresa = function (x, co) {
+          var a = retezBezCestiny(jazyk).map(function (j) { return j === "cs" ? "" : x[co + "_" + j]; })
+            .filter(function (s) { return stranka.test(String(s || "")); })[0];
+          return a || x[co];
         };
         var den = /^\d{4}-\d{2}-\d{2}$/;
         var hned = function (x) {
@@ -1527,8 +1582,8 @@
         p.appendChild(kratce);
         p.appendChild(hlava);
         zmeny.forEach(function (x) {
-          var nove = en && stranka.test(String(x.stranka_en || "")) ? x.stranka_en : x.stranka;
-          var drive = en && stranka.test(String(x.predchozi_en || "")) ? x.predchozi_en : x.predchozi;
+          var nove = adresa(x, "stranka");
+          var drive = adresa(x, "predchozi");
           var nazev = tr("sg.pravni." + x.dokument);
           var blok = prvek("div", "sg-pruh-dokument");
           blok.appendChild(prvek("p", "sg-pruh-text sg-pruh-shrnuti", tr(hned(x) ? "sg.pravni.dokument_hned" : "sg.pravni.dokument", {
@@ -1824,7 +1879,7 @@
       text: tr("sg.odstoupeni.nadpis"),
       popis: [[tr("sg.odstoupeni.prohlaseni", { smlouva: s.popis })],
         [tr("sg.odstoupeni.potvrzeni_na", { email: email })],
-        [tr("sg.odstoupeni.vice"), { text: tr("sg.odstoupeni.podminky"), href: jazyk === "en" ? "terms.html" : "podminky.html" }, "."]],
+        [tr("sg.odstoupeni.vice"), { text: tr("sg.odstoupeni.podminky"), href: jazyk === "cs" ? "podminky.html" : pravniStranka("podminky.html") }, "."]],
       pole: { popisek: tr("sg.odstoupeni.jmeno") },
       ano: tr("sg.odstoupeni.potvrdit"),
     }).then(function (jmeno) {
@@ -2893,7 +2948,7 @@
 
   window.SimteGen = { kdoJsem: kdoJsem, offline: offline, spojeno: spojeno, tisk: tisk,
     cislo: cislo, kc: kc, datum: datum, rozmer: rozmer, pocet: pocet, cena: cena,
-    t: tr, chyba: chyba, jazyk: function () { return jazyk; }, jazyky: function () { return produktJazyky.slice(); },
+    t: function (klic, promenne) { return tr(klic, promenne); }, chyba: chyba, jazyk: function () { return jazyk; }, jazyky: function () { return produktJazyky.slice(); },
     slovnik: slovnik, preloz: preloz, nastavJazyk: nastavJazyk,
     cenik: cenik, mena: function () { return menaTed; }, nastavMenu: nastavMenu,
     potvrd: potvrd, potvrdOdkazy: true, zeptej: zeptej, vratitelne: vratitelne, doporucit: doporucit, formular: formular,

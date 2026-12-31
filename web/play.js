@@ -116,9 +116,9 @@
   var SG = window.SimteGen;
   if (SG && SG.slovnik) SG.slovnik(TEXTY);
 
-  // Through the template's translator (the visitor's language, Czech for a
-  // missing word); without simtegen.js — never in a product, but a broken
-  // page must still sell honestly — Czech straight from the table above.
+  // Through the template's translator (a missing word: English, then
+  // Czech); without simtegen.js — never in a product, but a broken page
+  // must still sell honestly — Czech straight from the table above.
   function t(klic, promenne) {
     if (SG && SG.t) return SG.t(klic, promenne);
     return String(TEXTY.cs[klic] || klic).replace(/\{(\w+)\}/g, function (cele, jmeno) {
