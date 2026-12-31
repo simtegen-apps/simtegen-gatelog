@@ -99,11 +99,7 @@
       "sg.hlaseni.offline": "Hlášení se nepodařilo odeslat — jste připojeni k internetu?",
       "sg.dny": { one: "den", few: "dny", many: "dne", other: "dní" },
       "sg.predplatit": "Předplatit",
-      "sg.predplatne": "Předplatné",
-      "sg.pruh.vyprselo": "Předplatné vypršelo. Data máte dál uložená — stáhnout si je, napsat nám i smazat " +
-        "účet můžete i teď. Pokračovat v práci půjde po zaplacení.",
-      "sg.pruh.zbyva": "Zkušební období: zbývá {pocet}{do}.",
-      "sg.pruh.do": " (do {datum})",
+      "sg.pruh.vyprselo": "Předplatné vypršelo. Data máte dál uložená a můžete si je stáhnout.",
       "sg.pruh.konci": "Zkušební období končí {kdy}.",
       "sg.dnes": "dnes",
       "sg.zitra": "zítra",
@@ -143,18 +139,16 @@
       "sg.smazat_play.popis": "Smazáním účtu se předplatné v Google Play nezruší — Google ho bude účtovat dál. Zrušte ho prosím v Google Play:",
       "sg.smazat_play.odkaz": "Spravovat předplatné v Google Play",
       "sg.smazat_play.ano": "Smazat účet i tak",
-      "sg.ukazka.pruh": "V účtu máte ukázková data — vymyšlené záznamy, ať je vidět, jak aplikace vypadá " +
-        "v provozu. Až si zapíšete vlastní, ukázku odstraňte.",
-      "sg.ukazka.odstranit": "Odstranit ukázková data",
+      "sg.ukazka.pruh": "V účtu máte ukázková data.",
+      "sg.ukazka.odstranit": "Odstranit ukázku",
       "sg.ukazka.odstranuji": "Odstraňuji…",
-      "sg.ukazka.ponechano": "Ukázková data jsme odstranili. Některé záznamy jsme nechali — od nahrání se změnily, " +
-        "nebo nešlo bezpečně poznat, že jsou ukázkové. Pokud je nechcete, smažte je ručně.",
+      "sg.ukazka.ponechano": "Ukázková data jsou pryč. Některé záznamy jsme nechali, protože mohou být vaše. Pokud je nechcete, smažte je ručně.",
       "sg.znovu_nepovedlo": "Nepovedlo se — zkusit znovu",
       "sg.napoveda": "Nápověda",
       "sg.napoveda.zpet": "Zpět do aplikace",
       "sg.napoveda.zasady": "Zásady zpracování údajů",
       "sg.napoveda.nahlasit": "Nahlásit chybu",
-      "sg.odchod.otazka": "Nepokračujete? Řekněte nám jedním klepnutím proč — pomůže nám to zlepšit.",
+      "sg.odchod.otazka": "Nepokračujete? Řekněte nám jedním klepnutím proč.",
       "sg.odchod.diky": "Děkujeme, pomůže nám to.",
       "sg.odchod.cena": "Je to drahé",
       "sg.odchod.malo_pouziti": "Málo jsem to používal(a)",
@@ -162,8 +156,7 @@
       "sg.odchod.chybi_funkce": "Něco mi chybělo",
       "sg.odchod.jiny_nastroj": "Mám jiný nástroj",
       "sg.odchod.jine": "Jiný důvod",
-      "sg.offline.text": "Nejde se spojit se serverem — nejspíš slabý signál nebo výpadek internetu. " +
-        "Data zůstávají uložená; až se spojení vrátí, načteme je znovu.",
+      "sg.offline.text": "Nejde se spojit se serverem. Data zůstávají uložená, po obnovení spojení je načteme.",
       "sg.offline.znovu": "Zkusit znovu",
       "sg.offline.zkousim": "Zkouším…",
       "sg.vcera": "Včera",
@@ -254,11 +247,7 @@
       "sg.hlaseni.offline": "The report could not be sent — are you connected to the internet?",
       "sg.dny": { one: "day", other: "days" },
       "sg.predplatit": "Subscribe",
-      "sg.predplatne": "Subscription",
-      "sg.pruh.vyprselo": "Your subscription has expired. Your data is still stored — you can download it, " +
-        "write to us or delete your account even now. You can carry on working once it is paid.",
-      "sg.pruh.zbyva": "Trial: {pocet} left{do}.",
-      "sg.pruh.do": " (until {datum})",
+      "sg.pruh.vyprselo": "Your subscription has expired. Your data is still stored and you can download it.",
       "sg.pruh.konci": "Your trial ends {kdy}.",
       "sg.dnes": "today",
       "sg.zitra": "tomorrow",
@@ -298,18 +287,16 @@
       "sg.smazat_play.popis": "Deleting the account does not cancel the Google Play subscription — Google will keep charging for it. Please cancel it in Google Play:",
       "sg.smazat_play.odkaz": "Manage subscription in Google Play",
       "sg.smazat_play.ano": "Delete account anyway",
-      "sg.ukazka.pruh": "Your account holds sample data — made-up records that show the app at work. " +
-        "Once you enter your own, remove the sample.",
-      "sg.ukazka.odstranit": "Remove sample data",
+      "sg.ukazka.pruh": "Your account holds sample data.",
+      "sg.ukazka.odstranit": "Remove the sample",
       "sg.ukazka.odstranuji": "Removing…",
-      "sg.ukazka.ponechano": "The sample data is gone. A few records were kept — they changed since the sample " +
-        "was loaded, or we could not tell for sure that they are sample data. Delete them by hand if you do not want them.",
+      "sg.ukazka.ponechano": "The sample data is gone. We kept a few records because they may be yours. Delete them by hand if you do not want them.",
       "sg.znovu_nepovedlo": "That did not work — try again",
       "sg.napoveda": "Help",
       "sg.napoveda.zpet": "Back to the app",
       "sg.napoveda.zasady": "Privacy policy",
       "sg.napoveda.nahlasit": "Report a problem",
-      "sg.odchod.otazka": "Not carrying on? Tell us why with one tap — it helps us improve.",
+      "sg.odchod.otazka": "Not carrying on? Tell us why with one tap.",
       "sg.odchod.diky": "Thank you, that helps.",
       "sg.odchod.cena": "Too expensive",
       "sg.odchod.malo_pouziti": "I hardly used it",
@@ -317,8 +304,7 @@
       "sg.odchod.chybi_funkce": "Something was missing",
       "sg.odchod.jiny_nastroj": "I use another tool",
       "sg.odchod.jine": "Another reason",
-      "sg.offline.text": "Cannot reach the server — probably a weak signal or an internet outage. " +
-        "Your data stays stored; we will load it again once the connection is back.",
+      "sg.offline.text": "Cannot reach the server. Your data stays stored; we will load it once the connection is back.",
       "sg.offline.znovu": "Try again",
       "sg.offline.zkousim": "Trying…",
       "sg.vcera": "Yesterday",
@@ -1399,10 +1385,9 @@
   }, true);
 
   /* ── Zkušební období a ukázková data ───────────────────────────────
-   * Pruh nad obsahem: kolik zbývá ze zkušebního období, v posledních
-   * 7 dnech a po vypršení výrazněji a s tlačítkem „Předplatit“, které
-   * otevře platbu tak, jak ji produkt má — v prohlížeči fakturační
-   * objednávku, v aplikaci z Google Play nákup přes Google Play (styl.css
+   * Pruh nad obsahem v posledních 7 dnech zkušebního období a po vypršení,
+   * s tlačítkem „Předplatit“, které otevře platbu tak, jak ji produkt má —
+   * v prohlížeči fakturační objednávku, v aplikaci z Google Play nákup přes Google Play (styl.css
    * a play.js tam objednávku schovávají; tady se jen vybere první viditelný
    * cíl, takže pravidla Google Play platí i pro pruh). Odkaz z upomínky
    * (?platba) otevře totéž po načtení.
@@ -1431,6 +1416,12 @@
     return d.getDate() + ". " + (d.getMonth() + 1) + ".";
   }
 
+  // Opens every closed <details> the element sits in: a row of the account
+  // signpost or „Další údaje“ must not hide what the page wants to show.
+  function rozbal(el) {
+    for (var d = el.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) d.open = true;
+  }
+
   // Hidden by the product or by the Google Play rule — but an inactive
   // screen does not count: ukaz() opens it.
   function viditelny(el) {
@@ -1448,18 +1439,44 @@
       vlastni.click();
       return;
     }
-    var cil = null;
-    var vyber = ["[data-objednavka]", "[data-predplatne-play]", "#predplatne-karta"];
-    for (var i = 0; i < vyber.length && !cil; i++) {
-      cil = Array.prototype.filter.call(doc.querySelectorAll(vyber[i]), viditelny)[0] || null;
+    var mista = [];
+    ["[data-objednavka]", "[data-predplatne-play]", "#predplatne-karta"].forEach(function (v) {
+      mista = mista.concat(Array.prototype.slice.call(doc.querySelectorAll(v)));
+    });
+    var cil = mista.filter(viditelny)[0];
+    if (cil) {
+      otevriObrazovku(cil);
+      naPlatbu(cil);
+      return;
     }
-    if (!cil) return;
-    var obrazovka = cil.closest(".obrazovka");
-    if (obrazovka && !obrazovka.classList.contains("aktivni") && typeof window.ukaz === "function") {
-      try { window.ukaz(obrazovka.id); } catch (e) { /* the product's router: best effort */ }
-    }
+    // A product may keep its account hidden until the screen is first opened
+    // (Kusovník): from any other screen the button did nothing at all. Open
+    // the screen and wait for the place to appear; when it stays hidden
+    // (ordering not open yet), the customer is at least on the account.
+    cil = mista.filter(function (e) {
+      var o = e.closest(".obrazovka");
+      return o && !o.classList.contains("aktivni");
+    })[0];
+    if (!cil || !otevriObrazovku(cil)) return;
+    var pokusu = 30;
+    (function cekej() {
+      var ted = mista.filter(viditelny)[0];
+      if (ted) naPlatbu(ted);
+      else if (--pokusu) setTimeout(cekej, 100);
+    })();
+  }
+
+  function otevriObrazovku(el) {
+    var obrazovka = el.closest(".obrazovka");
+    if (!obrazovka || obrazovka.classList.contains("aktivni") || typeof window.ukaz !== "function") return false;
+    try { window.ukaz(obrazovka.id); } catch (e) { return false; /* the product's router: best effort */ }
+    return true;
+  }
+
+  function naPlatbu(cil) {
     setTimeout(function () {
       var karta = cil.closest(".karta") || cil;
+      rozbal(karta);
       karta.style.scrollMarginTop = "6rem";  // clear of the sticky header
       // A jump, not a glide: a smooth scroll is cancelled by any layout the
       // product still does, and needs no reduced-motion exception.
@@ -1657,11 +1674,9 @@
     if (p.stav !== "zkusebni") return null;
     var konec = Number(p.zkusebni_do || p.plati_do) || 0;
     var zbyva = Number(p.dni_zbyva) || 0;
-    if (zbyva > 7) {
-      return { trida: "", akce: tr("sg.predplatne"),
-               text: tr("sg.pruh.zbyva", { pocet: dny(zbyva),
-                                           "do": konec ? tr("sg.pruh.do", { datum: datumKratce(konec) }) : "" }) };
-    }
+    // More than a week left is not news (design v5): the days are on the
+    // account's subscription row, the bar comes when there is something to do.
+    if (zbyva > 7) return null;
     var kdy;
     if (konec) {
       // Calendar days, not 24-hour blocks: "zítra" must mean tomorrow.
@@ -1838,6 +1853,10 @@
 
   function mistoOdstoupeni() {
     var karta = doc.getElementById("predplatne-karta");
+    // On the signpost account the card stands under the rows, not inside a
+    // closed one: the function has to be in sight for the whole 14 days.
+    var rozcestnik = karta && karta.closest(".rozcestnik");
+    if (rozcestnik) return { po: rozcestnik };
     if (karta && !karta.closest("[data-objednavka]")) return { po: karta };
     var play = Array.prototype.filter.call(doc.querySelectorAll("[data-predplatne-play]"), function (el) {
       return !el.closest("[data-objednavka]");
@@ -1945,6 +1964,7 @@
       if (obrazovka && !obrazovka.classList.contains("aktivni") && typeof window.ukaz === "function") {
         try { window.ukaz(obrazovka.id); } catch (e) { /* the product's router: best effort */ }
       }
+      rozbal(karta);
       karta.style.scrollMarginTop = "6rem";
       karta.scrollIntoView({ block: "start" });
       karta.setAttribute("tabindex", "-1");
@@ -2802,6 +2822,8 @@
       if (!doKonceptu(el)) return;
       var klic = el.type === "checkbox" && el.value && el.value !== "on" ? el.name + "=" + el.value : el.name;
       if (!(klic in ulozeno.data)) return;
+      // Something filled in under „Další údaje“ comes back in sight.
+      if (el.type !== "radio" && ulozeno.data[klic] !== (el.type === "checkbox" ? el.checked : el.value)) rozbal(el);
       if (el.type === "checkbox") el.checked = !!ulozeno.data[klic];
       else if (el.type === "radio") el.checked = ulozeno.data[klic] === el.value;
       else el.value = ulozeno.data[klic];
@@ -2835,6 +2857,7 @@
         if (!zkontrolujPole(pole) && !prvniChybne) prvniChybne = pole;
       });
       if (prvniChybne) {
+        rozbal(prvniChybne);
         prvniChybne.focus();
         if (prvniChybne.scrollIntoView) prvniChybne.scrollIntoView({ block: "center" });
       }
@@ -2876,6 +2899,7 @@
         if (!pole || !pole.setCustomValidity) return false;
         pole.setCustomValidity(text);
         ukazChybu(pole, text);
+        rozbal(pole);
         pole.focus();
         return true;
       },

@@ -1,4 +1,4 @@
-/* simtegen-navrh v4 — „Dílna“. NEUPRAVOVAT V PRODUKTU.
+/* simtegen-navrh v5 — „Dílna“, jednodušší obrazovky. NEUPRAVOVAT V PRODUKTU.
  *
  * Společný návrhový systém všech appek SimteGen. Stavitel ho při každé
  * stavbě přepíše aktuální verzí ze šablony (stejně jako generátor zásad),
@@ -12,7 +12,11 @@
  * appka od SimteGenu — výkus a díl na hlavní kartě (.vykres), ikona
  * v podkladu tlačítka, kóta místo ukazatele (.stupnice), výkres (.platno)
  * a pohyb vzatý z animace loga. Názvy tříd se nemění: živá appka dostane
- * v4 obnovou šablony bez zásahu do svých stránek.
+ * novou verzi obnovou šablony bez zásahu do svých stránek.
+ *
+ * Proč v5: povrch zůstal, ubylo toho na obrazovce. Účet je rozcestník
+ * (.rozcestnik), co není nutné, je pod „Další údaje“ (.dalsi-udaje),
+ * pruhy jsou na jeden řádek. Pravidla a limity jsou v DESIGN.md.
  *
  * Tři šířky, jeden soubor:
  *   telefon  < 768 px   jeden sloupec, plovoucí menu dole, hlavní akce v dosahu palce
@@ -722,7 +726,11 @@ html:not(.sg-ukazka) [data-ukazka] { display: none !important; }
 .sg-recenze { display: flex; flex-direction: column; gap: var(--mezera-3); margin-bottom: var(--mezera-4); padding: var(--mezera-4); background: var(--barva-list); border: 1px solid var(--barva-linka); border-radius: var(--radius); box-shadow: var(--stin); }
 .sg-recenze-akce { display: flex; flex-wrap: wrap; gap: var(--mezera-2); }
 .sg-play-cena { font-family: var(--pismo-nadpis); font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; color: var(--barva-inkoust); }
-.sg-ukazka-pruh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--mezera-2) var(--mezera-3); padding: var(--mezera-3) var(--mezera-4); padding-top: calc(var(--mezera-3) + env(safe-area-inset-top)); background: var(--barva-list); border-bottom: 1px solid var(--barva-linka); font-size: var(--velikost-4); color: var(--barva-inkoust); }
+/* Jeden řádek: text se zalomí, tlačítka ne — pruh vezme pár procent výšky,
+   ne sedminu obrazovky. */
+.sg-ukazka-pruh { display: flex; align-items: center; gap: var(--mezera-2); padding: 6px var(--mezera-4); padding-top: calc(6px + env(safe-area-inset-top)); background: var(--barva-list); border-bottom: 1px solid var(--barva-linka); font-size: var(--velikost-4); color: var(--barva-inkoust); }
+.sg-ukazka-pruh > span { flex: 1 1 0; min-width: 0; line-height: 1.35; }
+.sg-ukazka-pruh .tlacitko { flex: 0 0 auto; padding: 0 var(--mezera-3); }
 
 /* Film produktu pod úvodní větou (vkládá ho simtegen.js z video_webu v
    manifestu): celá šířka sloupce, 16 : 9 i před načtením (plakát), zaoblený
@@ -732,8 +740,8 @@ html:not(.sg-ukazka) [data-ukazka] { display: none !important; }
 
 /* ── Zkušební období a ukázková data (vkládá web/simtegen.js) ─────── */
 /* Pruh nad obsahem, ne přes něj: odjede se stránkou a nic nezakrývá.
-   Klidný, dokud zbývá víc než týden; varování v posledních 7 dnech,
-   chyba po vypršení. Tlačítko ukazuje cestu k platbě, kterou má produkt. */
+   Varování v posledních 7 dnech zkušební doby, chyba po vypršení; dřív
+   nic (stav je v Účtu na řádku Předplatné). Tlačítko ukazuje cestu k platbě, kterou má produkt. */
 .sg-pruhy { display: flex; flex-direction: column; gap: var(--mezera-2); }
 .sg-pruhy--nahore { padding: calc(var(--mezera-2) + env(safe-area-inset-top)) var(--mezera-4) 0; }
 .sg-pruh {
@@ -742,7 +750,7 @@ html:not(.sg-ukazka) [data-ukazka] { display: none !important; }
   background: var(--barva-list); border: 1px solid var(--barva-linka); border-radius: var(--radius-maly);
   color: var(--barva-inkoust); animation: obrazovka-in var(--prechod) both;
 }
-.sg-pruh-text { flex: 1 1 14rem; color: inherit; font-size: var(--velikost-4); }
+.sg-pruh-text { flex: 1 1 10rem; color: inherit; font-size: var(--velikost-4); }
 .sg-pruh .tlacitko { flex: 0 0 auto; }
 .sg-pruh--brzy { background: var(--barva-varovani-pozadi); color: var(--barva-varovani); border-color: currentColor; }
 .sg-pruh--konec { background: var(--barva-chyba-pozadi); color: var(--barva-chyba); border-color: currentColor; }
@@ -810,6 +818,28 @@ html:not(.sg-ukazkova-nabidka) [data-ukazkova-data] { display: none !important; 
 .sg-vyrobce .znacka-ctverec { width: 18px; height: 18px; }
 .sg-vyrobce strong { color: var(--barva-inkoust); font-weight: 700; letter-spacing: -0.03em; }
 .paticka .sg-vyrobce { flex: 1 1 100%; }
+
+/* ── Účet jako rozcestník a „Další údaje“ (v5) ────────────────────── */
+/* Obojí je <details>: funguje bez skriptu, z klávesnice i se čtečkou,
+   a obsah zůstává ve stránce (hledání, odkaz z pruhu, chyba formuláře ho
+   otevřou — simtegen.js rozbal). Vlastní <details> starších appek se
+   nemění, styl patří jen těmhle třídám. */
+.rozcestnik { display: flex; flex-direction: column; }
+.rozcestnik-radek { border-bottom: 1px solid var(--barva-linka); }
+.rozcestnik-radek:last-child { border-bottom-color: transparent; }
+.rozcestnik-radek > summary, .dalsi-udaje > summary { list-style: none; cursor: pointer; }
+.rozcestnik-radek > summary::-webkit-details-marker, .dalsi-udaje > summary::-webkit-details-marker { display: none; }
+.rozcestnik-radek > summary.radek { border-bottom: 0; }
+.rozcestnik-radek > summary > .ikonka, .dalsi-udaje > summary > .ikonka { color: var(--barva-tuzka); transition: transform var(--prechod-rychly); }
+.rozcestnik-radek[open] > summary > .ikonka, .dalsi-udaje[open] > summary > .ikonka { transform: rotate(180deg); }
+.rozcestnik-obsah { display: flex; flex-direction: column; align-items: stretch; gap: var(--mezera-4); padding: var(--mezera-2) 0 var(--mezera-5); }
+.dalsi-udaje > summary { display: flex; align-items: center; gap: var(--mezera-2); min-height: var(--dotyk); font-size: var(--velikost-3); font-weight: 500; color: var(--barva-inkoust); }
+.dalsi-udaje > :not(summary) { margin-top: var(--mezera-3); }
+.dalsi-udaje[open] { padding-bottom: var(--mezera-3); }
+/* Zřídka a napořád (odhlášení, data, smazání): odkazy, ne stěna tlačítek. */
+.ucet-odkazy { display: flex; flex-wrap: wrap; gap: 0 var(--mezera-5); }
+.ucet-odkazy button { min-height: var(--dotyk); padding: 0; border: 0; background: none; font: inherit; font-size: var(--velikost-4); color: var(--barva-inkoust); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ucet-odkazy #smazat-ucet { color: var(--barva-chyba); }
 
 /* ── Pomocné ──────────────────────────────────────────────────────── */
 [hidden] { display: none !important; }

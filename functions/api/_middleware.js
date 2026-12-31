@@ -916,7 +916,7 @@ async function stranaPotvrzeni(context, token) {
   } catch {
     return potvrzeniPrihlaseni(token);
   }
-  const jazyk = odkaz && odkaz.jazyk === "en" ? "en" : "cs";
+  const jazyk = odkaz && odkaz.jazyk;
   if (!odkaz || Number(odkaz.pouzito) || !(Number(odkaz.expirace) > tedSablony())) return neplatnyOdkaz(jazyk);
   const email = String(odkaz.email || "").trim().toLowerCase();
   const ja = uzivatelSablony(context);

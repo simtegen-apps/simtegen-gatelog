@@ -1,4 +1,4 @@
-# Design produktu — návrhový systém v4 „Dílna“
+# Design produktu — návrhový systém v5 „Dílna“
 
 Závazné pro stavitele i recenzenta. Tenhle soubor a `web/styl.css`,
 `web/simtegen.js` a písma ve `web/pismo/` jsou **infrastruktura šablony**:
@@ -11,12 +11,100 @@ je popsal jako mrtvé, šedé, hranaté a laciné — a jednu od druhé nešlo
 poznat. v4 nechává, co fungovalo (papír a inkoust, logo „Díl“, málo slov,
 dva typy obrazovek, výkres), a mění povrch: zaoblené plochy s měkkým
 stínem, nadpisy vlastním písmem, **hlavní akce v barvě produktu** a pohyb
-vzatý z animace loga. Názvy tříd se nezměnily — appka postavená ve v3
-dostane v4 obnovou šablony bez zásahu do svých stránek.
+vzatý z animace loga.
 
-**Pravidlo jednoduchosti:** když váháš, jestli prvek přidat, nepřidávej ho.
-Každá obrazovka má jednu věc, kvůli které existuje — ta je největší a
-první; všechno ostatní ustoupí.
+Proč v5: povrch se nemění, na obrazovce je toho míň. Majitel schválil osm
+pravidel jednoduchosti a k nim limity; šablona na ně má hotové prvky (Účet
+jako rozcestník, „Další údaje“, pruhy na jeden řádek). Názvy tříd se
+nezměnily — starší appka dostane novou verzi obnovou šablony bez zásahu do
+svých stránek, její obrazovky převede příští stavba.
+
+## Jednoduchost — osm pravidel
+
+Když váháš, jestli prvek přidat, nepřidávej ho. Každá obrazovka má jednu
+věc, kvůli které existuje — ta je největší a první; všechno ostatní ustoupí.
+
+1. Obrazovka má jeden úkol, jedno hlavní tlačítko a nejvýš dvě vedlejší.
+2. Formulář ukáže jen to nutné, zbytek je pod „Další údaje“.
+3. Běžný případ na jedno klepnutí, vypisují se jen výjimky.
+4. Aplikace předvyplní, co už ví, ale nikdy netvrdí, že je něco
+   zkontrolované: nic není předem „v pořádku“ a tlačítko řekne, co uloží.
+5. Co hoří, je poznat na první pohled. Běžný stav se nevypisuje.
+6. Účet je krátký rozcestník: Firma, Předplatné, Nastavení, Pomoc.
+7. Co se se záznamem dělá zřídka (tisk, export, smazání záznamu), je
+   o klepnutí dál.
+8. Nový člověk se dostane k prvnímu výsledku bez čtení návodu.
+
+Platí pro obrazovky, které stavba zakládá nebo přestavuje. Oprava,
+rozšíření, pokus, údržba a podnět je drží jen u toho, co přidávají.
+
+Měří se na telefonu (390 × 844) na každé obrazovce. Překročení stavbu
+nevrací, ale vidí ho recenzent i majitel:
+
+| Co | Nejvýš |
+|---|---|
+| vedlejší tlačítka na obrazovce / tlačítka v jednom řádku seznamu | 2 / 1 |
+| pole formuláře vidět najednou | 5 |
+| slova aplikace (data zákazníka se nepočítají) | 50 |
+| délka obrazovky bez delších seznamů zákazníka | 2 výšky telefonu |
+| stejný popisek stavu v řádcích seznamu | 4× |
+| pruhy nahoře | 8 % výšky |
+
+Počítá se, co je vidět bez klepnutí. Schovat jde to, co většina zákazníků
+nepotřebuje; hlavní úkol, chyba a povinné pole pod klepnutí nepatří.
+Právní texty, souhlasy, text objednávkového tlačítka, odstoupení, zásady,
+stažení dat a smazání účtu se nezkracují ani nepřepisují. Stažení dat
+a smazání účtu jsou vidět přímo na Účtu a souhlasy přímo u objednávkového
+tlačítka; o klepnutí dál smí být jen celá objednávka.
+
+### Další údaje
+
+```html
+<details class="dalsi-udaje">
+  <summary>Další údaje<svg class="ikonka" aria-hidden="true"><use href="ikony.svg#rozbalit"/></svg></summary>
+  <div class="pole"><label for="vyrobce">Výrobce</label><input id="vyrobce" name="vyrobce"></div>
+</details>
+```
+
+Stejný prvek s nápisem „Více“ schová akce, které se dělají zřídka. Povinné
+pole (`required`) dovnitř nedávej; kdyby v něm přesto byla chyba, vrácený
+koncept nebo platba, `simtegen.js` ho otevře. Při úpravě záznamu, který
+v něm něco vyplněného má, ho otevři (`open`).
+
+### Účet
+
+Čtyři řádky v tomhle pořadí, každý otevře svůj obsah. Vzor je
+v `web/index.html` šablony s pamětí:
+
+```html
+<div class="rozcestnik">
+  <details class="rozcestnik-radek">
+    <summary class="radek"><span class="hlavni"><strong>Firma</strong><span>Doplňte název a telefon</span></span>
+      <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#rozbalit"/></svg></summary>
+    <div class="rozcestnik-obsah"> pole a jedno tlačítko </div>
+  </details>
+  …
+</div>
+<div class="ucet-odkazy"> Odhlásit se · Stáhnout moje data · Smazat účet a všechna data </div>
+```
+
+| Řádek | Uvnitř |
+|---|---|
+| Firma | název, telefon a e-mail, které jdou na výstup produktu |
+| Předplatné | stav, cena, objednávka nebo nákup v Google Play, souhlasy beze změny slov |
+| Nastavení | jazyk, nastavení produktu, přidat na plochu, odhlásit na všech zařízeních |
+| Pomoc | napište nám, kontakt a nahlášení obsahu, doporučit kolegovi |
+
+- Pod názvem řádku je jedna krátká věc, kterou stojí za to vědět bez
+  otevření („Zkušební období, zbývá 12 dní“, „Máte odpověď“). Po vypršení
+  předplatného je řádek Předplatné otevřený.
+- **Odhlášení, stažení dat a smazání účtu zůstávají přímo na Účtu** jako
+  malé odkazy (`.ucet-odkazy`), ne uvnitř řádku.
+- Karta „Odstoupení od smlouvy“ se ukáže sama pod řádky, dokud od smlouvy
+  odstoupit jde (`simtegen.js`, řídí se `#predplatne-karta` uvnitř
+  `.rozcestnik`). Neschovávej ji.
+- Data produktu (ceník práce, šablony, sklad) nejsou nastavení účtu: když
+  se používají často, mají vlastní obrazovku.
 
 ## Text — málo slov (měří se, nad limit stavba neprojde)
 
@@ -253,6 +341,8 @@ Na žádné šířce nic nepřetéká vodorovně; tabulky jsou v `.tabulka-obal`
 | `.denik` | krátký výpis událostí, čas v mono |
 | `.tlacitko`, `.vedlejsi`, `.varovne`, `.ikona`, `.plne`, `.bez-sipky` | akce: hlavní v barvě produktu s ikonou v podkladu, ostatní tiché |
 | `.pole`, `.volba` | formulář: popisek nad polem, zaoblené pole, zaškrtávátko |
+| `.dalsi-udaje` | sbalené „Další údaje“ formuláře nebo „Více“ akcí (`<details>`) |
+| `.rozcestnik`, `.rozcestnik-radek`, `.rozcestnik-obsah`, `.ucet-odkazy` | Účet: čtyři řádky, jejich obsah a malé odkazy pod nimi |
 | `.prazdno`, `.kostra`, `.sg-sklada`, `.hlaska`, `.toast`, `.panel` | stavy a překryvy |
 | `[data-vyrobce]` → `.sg-vyrobce` | řádek výrobce („… je díl 01 od SimteGen“), píše ho `simtegen.js`; číslo z `dil` v manifestu |
 | `.jen-telefon`, `.jen-siroke` | ukázat jen na telefonu / jen na tabletu a výš |
@@ -329,9 +419,9 @@ Naplnit ukázkovými daty</button>`. Nahrání dat z `play/ukazka.json`, pruh
 `simtegen.js`; tlačítko je vidět, jen když to jde.
 
 **Zkušební období** kreslí `simtegen.js` jako pruh nad obsahem (`.sg-pruh`,
-nebo do `<div data-pruh-predplatneho>`): klidně, dokud zbývá víc než týden,
-varovně posledních 7 dní, chybově po vypršení — vždy s tlačítkem k platbě.
-Vlastní odpočet nepiš. Platbu otevře přes `window.ukaz(id obrazovky)` nebo
+nebo do `<div data-pruh-predplatneho>`): varovně posledních 7 dní, chybově
+po vypršení — vždy s tlačítkem k platbě. Dřív se neukazuje; kolik dní zbývá,
+napiš v Účtu na řádek Předplatné. Vlastní pruh ani odpočet jinde nepiš. Platbu otevře přes `window.ukaz(id obrazovky)` nebo
 klikem na prvek s `data-platba`; v aplikaci z Google Play vede jen na nákup
 přes Google Play.
 
@@ -540,8 +630,8 @@ měření, protokol). Přihlášení, hledání a krátká pole ho nepotřebují
 
 ## Doporučit kolegovi
 
-Nejlepší další zákazník je kolega z oboru. Produkt s účty má na obrazovce
-Účet kartu s vedlejším tlačítkem; po úspěchu, na který je zákazník hrdý
+Nejlepší další zákazník je kolega z oboru. Produkt s účty má v Účtu pod
+řádkem Pomoc vedlejší tlačítko; po úspěchu, na který je zákazník hrdý
 (hotová kuchyň ukázaná zákazníkovi, první měsíc bez chyby), smí tlačítko
 být i tam — nikdy jako vyskakovací okno ani opakované připomínání:
 
@@ -694,6 +784,7 @@ Stránku navíc vykreslí v prohlížeči (`vizualni_kontrola.py`) na šířkác
 - Výkres (`.platno svg`) bez `aria-label` nebo bez `.seznam-dilu` na
   obrazovce.
 - Dotykový cíl menší než 44 px na telefonu.
+- Totéž uvnitř „Další údaje“ a řádků Účtu: po jednom je otevře.
 - Text s kontrastem pod 4.5:1 (velký pod 3:1). Na text jen
   `--barva-inkoust` a `--barva-tuzka`; `--barva-tuzka-2/-3` jsou na linky.
 - **Víc než jedno hlavní tlačítko (v barvě produktu) na obrazovce** — počítá
@@ -726,6 +817,8 @@ co uvidí zákazník, ne jen kód.
 
 - Přeplácaná obrazovka: víc prvků, než potřebuje jedna věc, kvůli které
   existuje; ozdoby, štítky nad nadpisy, karta v kartě, stěna tlačítek a polí.
+- Schované, co schované být nemá: hlavní úkol, chyba nebo právo zákazníka až
+  po klepnutí na „Více“. Naopak tisk, export a mazání mezi hlavními akcemi.
 - Chybějící stav (prázdný, načítání, chyba, úspěch).
 - Texty proti sekci Texty: hláška bez rady, co dělat, interní názvy, jedna
   věc pod dvěma jmény.

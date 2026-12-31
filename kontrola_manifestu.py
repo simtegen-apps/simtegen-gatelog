@@ -405,7 +405,7 @@ def _zkontroluj_tabulky(manifest: dict) -> list[str]:
 LEGAL_PAGES = ("zasady.html", "podminky.html", "zpracovatelska-smlouva.html", "odstoupeni-formular.html",
                "smazani-uctu.html", "privacy.html", "terms.html", "data-processing-agreement.html")
 
-# Design system v4 („Dílna“; v2 was „Mřížka a papír“). The files are template
+# Design system v5 („Dílna“; v2 was „Mřížka a papír“). The files are template
 # infrastructure (the builder refreshes them on every build); produkt.css
 # is the product's only design input.
 NAVRH_SOUBORY = (
@@ -612,11 +612,11 @@ def _zkontroluj_design() -> list[str]:
     chyby: list[str] = []
     for rel in NAVRH_SOUBORY:
         if not Path(rel).exists():
-            chyby.append(f"{rel} chybí — návrhový systém v4 je součást každého produktu "
+            chyby.append(f"{rel} chybí — návrhový systém v5 je součást každého produktu "
                          "(stavitel ho obnovuje ze šablony).")
     styl = WEB / "styl.css"
-    if styl.exists() and "simtegen-navrh v4" not in styl.read_text(encoding="utf-8")[:200]:
-        chyby.append("web/styl.css není návrhový systém v4 — v produktu se neupravuje, obnoví ho stavba.")
+    if styl.exists() and "simtegen-navrh v5" not in styl.read_text(encoding="utf-8")[:200]:
+        chyby.append("web/styl.css není návrhový systém v5 — v produktu se neupravuje, obnoví ho stavba.")
     chyby += _zkontroluj_produkt_css()
     chyby += _nativni_dialogy()
     chyby += _nezname_ikony()

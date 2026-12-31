@@ -424,6 +424,10 @@ _MERENI = r"""
                akce: [], drobne: [], kricici: [], format: [], tabindex: [], vykres: [],
                texty_tlacitko: [], texty_technicke: [], texty_tykani: [], texty_moc: []};
   const vid = (el) => {
+    // A closed <details> keeps its content's boxes (content-visibility) but
+    // not its text: its buttons read as buttons without a word. What is in
+    // it is measured open (_ROZBALENE).
+    if (el.checkVisibility && !el.checkVisibility()) return false;
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return false;
     for (let e = el; e; e = e.parentElement) {
@@ -694,6 +698,19 @@ _SBER_DAT = r"""
 })()
 """
 
+# What waits behind a tap (design v5: a row of the account signpost, „Další
+# údaje“) is measured too, or moving a form there would take it out of every
+# rule above. One at a time, as a person opens them: all open at once would
+# count the main buttons of different rows together. On a screen only: the
+# help page is a list of dozens of plain answers.
+_ROZBALENE = """
+[...document.querySelectorAll('.obrazovka details:not([open])')]
+  .filter((d) => d.checkVisibility()).map((d) => {
+    d.open = true;
+    try { return %s; } finally { d.open = false; }
+  })
+""" % _MERENI.strip().rstrip(";")
+
 # How simple the screen is. One screen, or the open panel over it. Left out
 # of the words: navigation, header, footer and simtegen.js's own bars (the
 # template's), the customer's data, the order form (its words are the law's)
@@ -842,8 +859,9 @@ _JEDNODUCHOST = r"""
   sonda.remove();
   const vedlejsi = [], hlavni = [], radky = new Map();
   for (const el of koren.querySelectorAll(TLACITKA)) {
-    // A chip or a tab is a state, not an action.
-    if (!vid(el) || mimo(el) || el.matches('[aria-pressed], [aria-selected], [aria-current], [role=tab], [role=radio], [role=switch]')) continue;
+    // A chip or a tab is a state, not an action; the account's three small
+    // links (sign out, my data, delete) are where the standard puts them.
+    if (!vid(el) || mimo(el) || el.closest('.ucet-odkazy') || el.matches('[aria-pressed], [aria-selected], [aria-current], [role=tab], [role=radio], [role=switch]')) continue;
     const r = vRadku(el);
     if (r) { if (r !== el) radky.set(r, (radky.get(r) || 0) + 1); }
     else (getComputedStyle(el).backgroundColor === akce ? hlavni : vedlejsi).push(popis(el));
@@ -1557,6 +1575,10 @@ def zkontroluj(root: Path | None = None, *, snimky: Path | None = None,
                             upozorneni.extend(f"{kde}: {x}" for x in zmer_jednoduchost(dt))
                         if schema == "light" and nazev == "telefon" and not dt.js(_HLASENI_VIDET):
                             bez_hlaseni.append(obrazovka or stranka.name)
+                        for rozbalene in dt.js(_ROZBALENE) or ():
+                            for druh, polozky in (rozbalene or {}).items():
+                                if isinstance(polozky, list):
+                                    nalez[druh] = [*(nalez.get(druh) or ()), *polozky]
                         for druh, popis in _DRUHY.items():
                             if (schema == "dark" and druh != "kontrast") or druh in vynechat \
                                     or (stranka.name in TEXTOVE_STRANKY and druh in JEN_APLIKACE):
