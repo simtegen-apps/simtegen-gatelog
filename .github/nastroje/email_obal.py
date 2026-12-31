@@ -58,7 +58,8 @@ LINKA = "#dcd8cf"
 INKOUST = "#141414"
 DRUHOTNY = "#5e5c57"
 
-PODPIS = {"cs": "aplikace od SimteGen", "en": "an app by SimteGen"}
+PODPIS = {"cs": "aplikace od SimteGen", "en": "an app by SimteGen", "pl": "aplikacja od SimteGen",
+          "de": "eine App von SimteGen"}
 
 _HEX6 = re.compile(r"^#[0-9a-fA-F]{6}$")
 _HEX3 = re.compile(r"^#[0-9a-fA-F]{3}$")
@@ -176,7 +177,7 @@ def html_emailu(predmet: str, text: str, produkt: str | None = None, barva: str 
                 jazyk: str = "cs", tlacitko: dict | None = None,
                 odkazy: list[str] | tuple[str, ...] = ()) -> str:
     """The whole HTML document for a mail whose text part is `text`."""
-    j = "en" if jazyk == "en" else "cs"
+    j = jazyk if jazyk in PODPIS else "cs"
     nazev = str(produkt or "").strip()
     return ("<!doctype html>\n" f'<html lang="{j}">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'

@@ -220,8 +220,8 @@ jobs:
       - name: Over nastroje
         run: |
           sha256sum --check --strict <<'OTISKY'
-          5dcde391e07dabebfaec12a674e69dff6332064657c9b5e695a936900a2499f3  .github/nastroje/over_pokyn.py
-          cfc9acaa64eefbc2f87d2f4c51a44fc2919dea4b0d542958cfcefb1240e92c8a  .github/nastroje/vydani.py
+          77c986196b6ff035b37a7bcd75b43bf511748b4f2a130c2c4645060ca6c4cb8d  .github/nastroje/over_pokyn.py
+          dc51765af5f0d5e1ed11b24b7fc506657c1ae0997a6ed88bdcd8e45b4c91d7b0  .github/nastroje/vydani.py
           19b5377296db550a1b568b7ad0321cbc6fec6d5af98a1ad12574cea1f3111be1  .github/nastroje/knihovny_play.txt
           5ddbbe949e45c334f07c5130d6e90dcd6a7f1730d04b55c6bfb3130c8f8d7f19  .github/nastroje/bubblewrap.package.json
           0214866024dc6a8f3b107832a947bef4dea16ccf83a43b95c2e5a9a0599198f4  .github/nastroje/bubblewrap.lock.json
@@ -620,7 +620,9 @@ jobs:
       && needs.vydej.outputs.nahrano == 'success' && needs.vydej.outputs.stav == 'completed'
       && vars.PLAY_PRODUKCE == 'ano' && inputs.vetev == '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # An hour of waiting for Google's review of what `vydej` has just sent
+    # (vydani.py povys_po_kontrole), and the tries themselves.
+    timeout-minutes: 80
     environment: play-produkce
     permissions:
       contents: read
@@ -639,8 +641,8 @@ jobs:
       - name: Over nastroje
         run: |
           sha256sum --check --strict <<'OTISKY'
-          5dcde391e07dabebfaec12a674e69dff6332064657c9b5e695a936900a2499f3  .github/nastroje/over_pokyn.py
-          cfc9acaa64eefbc2f87d2f4c51a44fc2919dea4b0d542958cfcefb1240e92c8a  .github/nastroje/vydani.py
+          77c986196b6ff035b37a7bcd75b43bf511748b4f2a130c2c4645060ca6c4cb8d  .github/nastroje/over_pokyn.py
+          dc51765af5f0d5e1ed11b24b7fc506657c1ae0997a6ed88bdcd8e45b4c91d7b0  .github/nastroje/vydani.py
           19b5377296db550a1b568b7ad0321cbc6fec6d5af98a1ad12574cea1f3111be1  .github/nastroje/knihovny_play.txt
           OTISKY
 

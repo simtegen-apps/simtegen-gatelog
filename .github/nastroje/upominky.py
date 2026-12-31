@@ -82,6 +82,11 @@ that cannot be read is not "nothing to announce": SimteGen moves the day of
 a notice whose e-mails did not all go out by its stamp + 8 days
 (manifest_pr.posun_tick).
 
+An account that already had a notice of the same document, still waiting,
+gets the next one as an addition to it (doplneni, 29. 12. 2026): the whole
+summary comes again, so under the same subject it read like a mail sent
+twice by mistake. Its own subject, and a first sentence naming what is new.
+
 Transactional, not marketing (contract performance, GDPR art. 6/1/b): the
 end of the customer's own trial, the product's name, the way to pay — no
 offers, no other products. The privacy policy says so (manifest entities
@@ -139,7 +144,21 @@ PRAVNI_OZNAMENI_DNI = 30
 _PRAVNI_NAZVY = {"cs": {"zasady": "zásady ochrany osobních údajů", "podminky": "obchodní podmínky",
                         "dpa": "smlouva o zpracování osobních údajů"},
                  "en": {"zasady": "privacy policy", "podminky": "terms",
-                        "dpa": "data processing agreement"}}
+                        "dpa": "data processing agreement"},
+                 "pl": {"zasady": "polityka prywatności", "podminky": "regulamin",
+                        "dpa": "umowa powierzenia przetwarzania danych"},
+                 "de": {"zasady": "Datenschutzerklärung", "podminky": "Allgemeine Geschäftsbedingungen",
+                        "dpa": "Vertrag zur Auftragsverarbeitung"}}
+# What a row of the terms adds to a notice a customer already had
+# (VERZE_DOKUMENTU in vykresli_zasady.py; what changes, in words that follow
+# "nově se mění i" / before "is now changing too"). A row that is not here
+# sends the plain notice.
+_DOPLNENI = {("podminky", "2.12"): {"cs": "článek 1", "en": "article 1", "pl": "artykuł 1", "de": "Artikel 1"}}
+# ("the notice about a change of …", "the other changes of …")
+_DOPLNENI_CEHO = {"cs": {"podminky": ("obchodních podmínek", "podmínek")},
+                  "en": {"podminky": ("the terms", "the terms")},
+                  "pl": {"podminky": ("regulaminu", "regulaminu")},
+                  "de": {"podminky": ("der Allgemeinen Geschäftsbedingungen", "der Geschäftsbedingungen")}}
 _STRANKA = re.compile(r"[a-z][a-z-]*(-\d+(\.\d+)+)?\.html")
 _DEN_ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
 _VERZE = re.compile(r"\d+(\.\d+)+")
@@ -202,20 +221,250 @@ def cz_datum(unix: int) -> str:
     return f"{d.day}. {d.month}. {d.year}"
 
 
-def _dny(n: int) -> str:
-    return "den" if n == 1 else ("dny" if 2 <= n <= 4 else "dní")
-
-
 # The account's language (migration 0950, set by the page — batch B,
-# 14. 11. 2026): English mail for a customer who reads the app in English,
-# Czech for everyone else and for every account from before.
+# 14. 11. 2026): the mail in the language the customer reads the app in,
+# Czech for every account from before.
 _MESICE_EN = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
 def en_datum(unix: int) -> str:
     """British order, like the app in English (web/simtegen.js): 25 Oct 2026."""
-    d = den_v_cesku(unix)
-    return f"{d.day} {_MESICE_EN[d.month - 1]} {d.year}"
+    return _den_slovy(den_v_cesku(unix), "en")
+
+
+def _den_slovy(d: date, jazyk: str) -> str:
+    if jazyk == "en":
+        return f"{d.day} {_MESICE_EN[d.month - 1]} {d.year}"
+    return f"{d.day}.{d.month}.{d.year}" if jazyk in ("pl", "de") else f"{d.day}. {d.month}. {d.year}"
+
+
+def _datum(unix: int, jazyk: str) -> str:
+    return _den_slovy(den_v_cesku(unix), jazyk)
+
+
+def _dni(n: int, jazyk: str) -> str:
+    jeden, dva, vic = _TEXTY[jazyk]["den"]
+    return f"{n} " + (jeden if n == 1 else dva if 2 <= n <= 4 else vic)
+
+
+# ── The words, by language ────────────────────────────────────────────
+# One table, so that a language is either whole or not here at all (the test
+# holds the keys equal). Czech and English word for word as they always went
+# out; Polish and German wait for the languages to be switched on
+# (jazyky.json) — until then no account has them (jazyk_uctu).
+_TEXTY = {
+    "cs": {
+        "paticka": ("Tento e-mail posíláme, protože vám v naší službě končí {co} — je to provozní "
+                    "zpráva k vašemu účtu, ne reklama."),
+        "zkusebni": "zkušební období",
+        "obdobi": "předplacené období",
+        "obnova_predmet": "{produkt}: předplatné končí {datum}",
+        "obnova": ("Dobrý den,\n\npředplacené období služby {produkt} končí {datum} (za {dni}). "
+                   "Aby vaše práce pokračovala bez přerušení, objednejte si další období v aplikaci v části Účet:\n"
+                   "{odkaz}\n\nPlatba převodem trvá den až dva, proto píšeme s týdenním předstihem. "
+                   "Pokud už máte další období objednané, tento e-mail ignorujte."),
+        "odpoved_predmet": "{produkt}: odpověď na vaše hlášení",
+        "odpoved": ("Dobrý den,\n\nna vaše hlášení v aplikaci {produkt} jsme odpověděli:\n\n{odpoved}\n\n"
+                    "Odpověď najdete i v aplikaci u svého hlášení:\n{adresa}\n\n"
+                    "Tento e-mail posíláme, protože jste nám z aplikace poslali hlášení — je to provozní zpráva "
+                    "k vašemu účtu, ne reklama.\n"),
+        "konec_predmet": "{produkt}: zkušební období skončilo",
+        "konec": ("Dobrý den,\n\nzkušební období služby {produkt} skončilo {datum}. Vaše data zůstávají "
+                  "uložená: přihlásíte se dál, stáhnete si je nebo účet smažete. Pokračovat v práci půjde po "
+                  "objednání předplatného v aplikaci v části Účet:\n{odkaz}\n\n{odchod}"
+                  "Tohle je naše poslední upozornění ke zkušebnímu období."),
+        "odchod": ("Nechcete pokračovat? Po přihlášení nám jedním klepnutím řekněte proč — pomůže nám to "
+                   "zlepšit.\n\n"),
+        "konci_predmet": "{produkt}: zkušební období končí {kdy}",
+        "konci": ("Dobrý den,\n\nzkušební období služby {produkt} končí {kdy} ({datum}). Aby vaše práce "
+                  "pokračovala bez přerušení, objednejte si předplatné v aplikaci v části Účet:\n"
+                  "{odkaz}\n\nVaše data zůstanou uložená i po skončení zkušebního období."),
+        "kdy": ("dnes", "zítra", "za {dni}"),
+        "den": ("den", "dny", "dní"),
+        "pravni_hned": ("{nazev} — nové znění platí od zveřejnění verze {verze} (vydáno {od}): {shrnuti}\n"
+                        "Nové znění:\n{nove}\nPředchozí znění (verze {drive}), které platilo do zveřejnění verze "
+                        "{verze}:\n{puvodni}"),
+        "pravni_ceka": ("{nazev} — nové znění od {od}: {shrnuti}\nNové znění:\n{nove}\n"
+                        "Předchozí znění (verze {drive}), které platí do {den_pred}:\n{puvodni}"),
+        "pravni_uvod": ("doplňujeme oznámení o změně {ceho}, které jsme vám už poslali: nově se mění i {co}."),
+        "pravni_zbytek": " Ostatní změny {zbytku} zůstávají stejné.",
+        "pravni_vypoved": ("\n\nKdyž se změnou nesouhlasíte, můžete smlouvu vypovědět ještě před její účinností, "
+                           "nejpozději {den}"),
+        "pravni_odpovedet": " — stačí odpovědět na tento e-mail.",
+        "pravni_predmet": "{produkt}: {doplneni}nové znění{od} — {nazvy}",
+        "pravni_doplneni": "doplnění oznámení, ",
+        "pravni_od": " od {den}",
+        "pravni": ("Dobrý den,\n\n{uvod}{ve} službě {produkt} se mění: {nazvy}. {plati}\n\n{radky}{vypoved}\n\n"
+                   "Tento e-mail posíláme všem zákazníkům služby, protože se mění dokumenty, se kterými jste "
+                   "souhlasili — je to provozní zpráva k vašemu účtu, ne reklama.\n"),
+        "pravni_ve": ("ve", "Ve"),
+        "pravni_plati": ("Nové znění už platí.", "Do účinnosti každé změny platí dosavadní znění."),
+    },
+    "en": {
+        "paticka": ("We send this e-mail because your {co} in our service is ending — it is a service "
+                    "message about your account, not advertising."),
+        "zkusebni": "trial",
+        "obdobi": "paid period",
+        "obnova_predmet": "{produkt}: your subscription ends {datum}",
+        "obnova": ("Hello,\n\nyour paid {produkt} period ends on {datum} (in {dni}). To keep working without a "
+                   "break, order the next period in the app under Account:\n{odkaz}\n\nA bank transfer takes a day "
+                   "or two, which is why we write a week ahead. If you have already ordered the next period, "
+                   "ignore this e-mail."),
+        "odpoved_predmet": "{produkt}: a reply to your report",
+        "odpoved": ("Hello,\n\nwe have replied to your report in {produkt}:\n\n{odpoved}\n\n"
+                    "You will find the reply in the app next to your report too:\n{adresa}\n\n"
+                    "We send this e-mail because you sent us a report from the app — it is a service message "
+                    "about your account, not advertising.\n"),
+        "konec_predmet": "{produkt}: your trial has ended",
+        "konec": ("Hello,\n\nyour {produkt} trial ended on {datum}. Your data stay saved: you can "
+                  "still sign in, download them or delete your account. To keep working, order a subscription "
+                  "in the app under Account:\n{odkaz}\n\n{odchod}"
+                  "This is our last reminder about the trial."),
+        "odchod": "Not carrying on? When you sign in, tell us why with one tap — it helps us improve.\n\n",
+        "konci_predmet": "{produkt}: your trial ends {kdy}",
+        "konci": ("Hello,\n\nyour {produkt} trial ends {kdy} ({datum}). To keep working without a "
+                  "break, order a subscription in the app under Account:\n{odkaz}\n\n"
+                  "Your data stay saved after the trial ends too."),
+        "kdy": ("today", "tomorrow", "in {dni}"),
+        "den": ("day", "days", "days"),
+        "pravni_hned": ("{nazev} — new wording in force since the publication of version {verze} (issued {od}): "
+                        "{shrnuti}\nThe new wording:\n{nove}\nThe previous wording (version {drive}), which applied "
+                        "until the publication of version {verze}:\n{puvodni}"),
+        "pravni_ceka": ("{nazev} — new wording from {od}: {shrnuti}\nThe new wording:\n{nove}\n"
+                        "The previous wording (version {drive}), which applies until {den_pred}:\n{puvodni}"),
+        "pravni_uvod": ("We are adding to the notice about a change of {ceho} that we have already sent you: "
+                        "{co} is now changing too."),
+        "pravni_zbytek": " The other changes of {zbytku} stay the same.",
+        "pravni_vypoved": ("\n\nIf you do not agree with the change, you can terminate the contract before it takes "
+                           "effect, at the latest on {den}"),
+        "pravni_odpovedet": " — just reply to this e-mail.",
+        "pravni_predmet": "{produkt}: {doplneni}a new wording of the {nazev}{od}",
+        "pravni_dokumentu": "documents",
+        "pravni_doplneni": "an addition to our notice, ",
+        "pravni_od": " from {den}",
+        "pravni": ("Hello,\n\n{uvod}{ve}{produkt} is changing: {nazvy}. {plati}\n\n{radky}{vypoved}\n\n"
+                   "We send this e-mail to every customer of the service because documents you agreed to are "
+                   "changing — it is a service message about your account, not advertising.\n"),
+        "pravni_ve": ("", ""),
+        "pravni_plati": ("The new wording already applies.",
+                         "Until each change takes effect, the current wording applies."),
+    },
+    "pl": {
+        "paticka": ("Wysyłamy tę wiadomość, ponieważ {co} w naszej usłudze dobiega końca — to wiadomość "
+                    "dotycząca konta, a nie reklama."),
+        "zkusebni": "okres próbny",
+        "obdobi": "opłacony okres",
+        "obnova_predmet": "{produkt}: subskrypcja kończy się {datum}",
+        "obnova": ("Dzień dobry,\n\nopłacony okres usługi {produkt} kończy się {datum} (za {dni}). Aby pracować "
+                   "dalej bez przerwy, proszę zamówić kolejny okres w aplikacji w części Konto:\n{odkaz}\n\n"
+                   "Przelew trwa dzień lub dwa, dlatego piszemy z tygodniowym wyprzedzeniem. Jeśli kolejny okres "
+                   "jest już zamówiony, proszę zignorować tę wiadomość."),
+        "odpoved_predmet": "{produkt}: odpowiedź na zgłoszenie",
+        "odpoved": ("Dzień dobry,\n\nodpowiedzieliśmy na zgłoszenie w aplikacji {produkt}:\n\n{odpoved}\n\n"
+                    "Odpowiedź jest też w aplikacji przy zgłoszeniu:\n{adresa}\n\n"
+                    "Wysyłamy tę wiadomość, ponieważ otrzymaliśmy zgłoszenie z aplikacji — to wiadomość "
+                    "dotycząca konta, a nie reklama.\n"),
+        "konec_predmet": "{produkt}: okres próbny się skończył",
+        "konec": ("Dzień dobry,\n\nokres próbny usługi {produkt} skończył się {datum}. Dane pozostają zapisane: "
+                  "nadal można się zalogować, pobrać je lub usunąć konto. Aby pracować dalej, proszę zamówić "
+                  "subskrypcję w aplikacji w części Konto:\n{odkaz}\n\n{odchod}"
+                  "To nasze ostatnie przypomnienie o okresie próbnym."),
+        "odchod": ("Rezygnacja? Po zalogowaniu można jednym dotknięciem podać powód — pomoże nam to "
+                   "ulepszyć aplikację.\n\n"),
+        "konci_predmet": "{produkt}: okres próbny kończy się {kdy}",
+        "konci": ("Dzień dobry,\n\nokres próbny usługi {produkt} kończy się {kdy} ({datum}). Aby pracować dalej "
+                  "bez przerwy, proszę zamówić subskrypcję w aplikacji w części Konto:\n{odkaz}\n\n"
+                  "Dane pozostaną zapisane także po zakończeniu okresu próbnego."),
+        "kdy": ("dzisiaj", "jutro", "za {dni}"),
+        "den": ("dzień", "dni", "dni"),
+        "pravni_hned": ("{nazev} — nowe brzmienie obowiązuje od publikacji wersji {verze} (wydano {od}): {shrnuti}\n"
+                        "Nowe brzmienie:\n{nove}\nPoprzednie brzmienie (wersja {drive}), które obowiązywało do "
+                        "publikacji wersji {verze}:\n{puvodni}"),
+        "pravni_ceka": ("{nazev} — nowe brzmienie od {od}: {shrnuti}\nNowe brzmienie:\n{nove}\n"
+                        "Poprzednie brzmienie (wersja {drive}), które obowiązuje do {den_pred}:\n{puvodni}"),
+        "pravni_uvod": ("uzupełniamy wysłane już zawiadomienie o zmianie {ceho}: teraz zmienia się także {co}."),
+        "pravni_zbytek": " Pozostałe zmiany {zbytku} pozostają takie same.",
+        "pravni_vypoved": ("\n\nW razie braku zgody na zmianę umowę można wypowiedzieć jeszcze przed jej wejściem "
+                           "w życie, najpóźniej {den}"),
+        "pravni_odpovedet": " — wystarczy odpowiedzieć na tę wiadomość.",
+        "pravni_predmet": "{produkt}: {doplneni}nowe brzmienie{od} — {nazvy}",
+        "pravni_doplneni": "uzupełnienie zawiadomienia, ",
+        "pravni_od": " od {den}",
+        "pravni": ("Dzień dobry,\n\n{uvod}{ve} usłudze {produkt} zmieniają się dokumenty: {nazvy}. {plati}\n\n{radky}{vypoved}\n\n"
+                   "Wysyłamy tę wiadomość do wszystkich klientów usługi, ponieważ zmieniają się zaakceptowane "
+                   "dokumenty — to wiadomość dotycząca konta, a nie reklama.\n"),
+        "pravni_ve": ("w", "W"),
+        "pravni_plati": ("Nowe brzmienie już obowiązuje.",
+                         "Do wejścia w życie każdej zmiany obowiązuje dotychczasowe brzmienie."),
+    },
+    "de": {
+        "paticka": ("Wir senden diese E-Mail, weil {co} in unserem Dienst endet — es ist eine Mitteilung zu "
+                    "Ihrem Konto, keine Werbung."),
+        "zkusebni": "Ihr Testzeitraum",
+        "obdobi": "Ihr bezahlter Zeitraum",
+        "obnova_predmet": "{produkt}: Ihr Abo endet am {datum}",
+        "obnova": ("Guten Tag,\n\nIhr bezahlter Zeitraum für {produkt} endet am {datum} (in {dni}). Damit Sie ohne "
+                   "Unterbrechung weiterarbeiten können, bestellen Sie den nächsten Zeitraum in der App unter "
+                   "Konto:\n{odkaz}\n\nEine Überweisung dauert ein bis zwei Tage, deshalb schreiben wir eine Woche "
+                   "im Voraus. Wenn Sie den nächsten Zeitraum bereits bestellt haben, ignorieren Sie diese E-Mail "
+                   "bitte."),
+        "odpoved_predmet": "{produkt}: Antwort auf Ihre Meldung",
+        "odpoved": ("Guten Tag,\n\nwir haben auf Ihre Meldung in {produkt} geantwortet:\n\n{odpoved}\n\n"
+                    "Sie finden die Antwort auch in der App bei Ihrer Meldung:\n{adresa}\n\n"
+                    "Wir senden diese E-Mail, weil Sie uns aus der App eine Meldung geschickt haben — es ist eine "
+                    "Mitteilung zu Ihrem Konto, keine Werbung.\n"),
+        "konec_predmet": "{produkt}: Ihr Testzeitraum ist beendet",
+        "konec": ("Guten Tag,\n\nIhr Testzeitraum für {produkt} endete am {datum}. Ihre Daten bleiben gespeichert: "
+                  "Sie können sich weiterhin anmelden, sie herunterladen oder Ihr Konto löschen. Um "
+                  "weiterzuarbeiten, bestellen Sie ein Abo in der App unter Konto:\n{odkaz}\n\n{odchod}"
+                  "Dies ist unsere letzte Erinnerung an den Testzeitraum."),
+        "odchod": ("Sie möchten nicht weitermachen? Sagen Sie uns nach der Anmeldung mit einem Tippen, warum — das "
+                   "hilft uns, besser zu werden.\n\n"),
+        "konci_predmet": "{produkt}: Ihr Testzeitraum endet {kdy}",
+        "konci": ("Guten Tag,\n\nIhr Testzeitraum für {produkt} endet {kdy} ({datum}). Damit Sie ohne Unterbrechung "
+                  "weiterarbeiten können, bestellen Sie ein Abo in der App unter Konto:\n{odkaz}\n\n"
+                  "Ihre Daten bleiben auch nach dem Ende des Testzeitraums gespeichert."),
+        "kdy": ("heute", "morgen", "in {dni}"),
+        "den": ("Tag", "Tagen", "Tagen"),
+        "pravni_hned": ("{nazev} — die neue Fassung gilt seit der Veröffentlichung der Version {verze} (ausgegeben am "
+                        "{od}): {shrnuti}\nDie neue Fassung:\n{nove}\nDie vorherige Fassung (Version {drive}), die "
+                        "bis zur Veröffentlichung der Version {verze} galt:\n{puvodni}"),
+        "pravni_ceka": ("{nazev} — neue Fassung ab {od}: {shrnuti}\nDie neue Fassung:\n{nove}\n"
+                        "Die vorherige Fassung (Version {drive}), die bis {den_pred} gilt:\n{puvodni}"),
+        "pravni_uvod": ("wir ergänzen die Mitteilung über eine Änderung {ceho}, die wir Ihnen bereits geschickt "
+                        "haben: Nun ändert sich auch {co}."),
+        "pravni_zbytek": " Die übrigen Änderungen {zbytku} bleiben gleich.",
+        "pravni_vypoved": ("\n\nWenn Sie mit der Änderung nicht einverstanden sind, können Sie den Vertrag noch vor "
+                           "ihrem Inkrafttreten kündigen, spätestens am {den}"),
+        "pravni_odpovedet": " — antworten Sie einfach auf diese E-Mail.",
+        "pravni_predmet": "{produkt}: {doplneni}neue Fassung{od} — {nazvy}",
+        "pravni_doplneni": "Ergänzung unserer Mitteilung, ",
+        "pravni_od": " ab {den}",
+        "pravni": ("Guten Tag,\n\n{uvod}{ve} {produkt} ändert sich Folgendes: {nazvy}. {plati}\n\n{radky}{vypoved}\n\n"
+                   "Wir senden diese E-Mail an alle Kunden des Dienstes, weil sich Dokumente ändern, denen Sie "
+                   "zugestimmt haben — es ist eine Mitteilung zu Ihrem Konto, keine Werbung.\n"),
+        "pravni_ve": ("bei", "Bei"),
+        "pravni_plati": ("Die neue Fassung gilt bereits.",
+                         "Bis zum Inkrafttreten jeder Änderung gilt die bisherige Fassung."),
+    },
+}
+
+
+def jazyk_uctu(jazyk: str | None, repo: str) -> str:
+    """The language of a mail to an account of `repo`: its own while the
+    language is on for that product (jazyky.json in this repository's root),
+    English once it is not — the app shows the customer English then too.
+    No language, or one unknown here = Czech, as ever."""
+    if jazyk not in _TEXTY:
+        return "cs"
+    if jazyk in ("cs", "en"):
+        return jazyk
+    try:
+        z = json.loads((Path(__file__).resolve().parents[2] / "jazyky.json").read_text(encoding="utf-8"))["jazyky"][jazyk]
+        zapnuty = z["stav"] == "vsude" or (z["stav"] == "zkouska" and repo in z["aplikace"])
+    except (OSError, ValueError, KeyError, TypeError):
+        zapnuty = False
+    return jazyk if zapnuty else "en"
 
 
 def _podpis(manifest: dict) -> str:
@@ -224,59 +473,30 @@ def _podpis(manifest: dict) -> str:
 
 
 def _paticka(manifest: dict, co: str, jazyk: str = "cs") -> str:
-    if jazyk == "en":
-        return (f"\n\nWe send this e-mail because your {co} in our service is ending — it is a service "
-                "message about your account, not advertising.\n" + _podpis(manifest))
-    return (
-        f"\n\nTento e-mail posíláme, protože vám v naší službě končí {co} — je to provozní "
-        "zpráva k vašemu účtu, ne reklama.\n" + _podpis(manifest)
-    )
+    t = _TEXTY[jazyk]
+    return "\n\n" + t["paticka"].format(co=t[co]) + "\n" + _podpis(manifest)
 
 
 def zprava_obnova(manifest: dict, repo: str, konec: int, nyni: int, jazyk: str = "cs") -> tuple[str, str]:
     """(subject, text) of the renewal reminder: when it ends, where to order."""
+    t = _TEXTY[jazyk]
     produkt = str(manifest.get("produkt") or repo).strip()
     adresa = str(manifest.get("adresa") or f"https://{repo}.pages.dev").rstrip("/")
-    dni = (den_v_cesku(konec) - den_v_cesku(nyni)).days
-    if jazyk == "en":
-        return (
-            f"{produkt}: your subscription ends {en_datum(konec)}",
-            f"Hello,\n\nyour paid {produkt} period ends on {en_datum(konec)} (in {dni} "
-            f"{'day' if dni == 1 else 'days'}). To keep working without a break, order the next period in "
-            f"the app under Account:\n{adresa}/?platba\n\nA bank transfer takes a day or two, which is why "
-            "we write a week ahead. If you have already ordered the next period, ignore this e-mail."
-            + _paticka(manifest, "paid period", "en"),
-        )
-    return (
-        f"{produkt}: předplatné končí {cz_datum(konec)}",
-        f"Dobrý den,\n\npředplacené období služby {produkt} končí {cz_datum(konec)} (za {dni} {_dny(dni)}). "
-        "Aby vaše práce pokračovala bez přerušení, objednejte si další období v aplikaci v části Účet:\n"
-        f"{adresa}/?platba\n\nPlatba převodem trvá den až dva, proto píšeme s týdenním předstihem. "
-        "Pokud už máte další období objednané, tento e-mail ignorujte." + _paticka(manifest, "předplacené období"),
-    )
+    datum = _datum(konec, jazyk)
+    return (t["obnova_predmet"].format(produkt=produkt, datum=datum),
+            t["obnova"].format(produkt=produkt, datum=datum, odkaz=f"{adresa}/?platba",
+                               dni=_dni((den_v_cesku(konec) - den_v_cesku(nyni)).days, jazyk))
+            + _paticka(manifest, "obdobi", jazyk))
 
 
 def zprava_odpoved(manifest: dict, repo: str, odpoved: str, jazyk: str = "cs") -> tuple[str, str]:
     """(subject, text) of the answer mail: the firm's answer, where else to
     find it. No link but the product's own address."""
+    t = _TEXTY[jazyk]
     produkt = str(manifest.get("produkt") or repo).strip()
     adresa = str(manifest.get("adresa") or f"https://{repo}.pages.dev").rstrip("/")
-    if jazyk == "en":
-        return (
-            f"{produkt}: a reply to your report",
-            f"Hello,\n\nwe have replied to your report in {produkt}:\n\n{odpoved.strip()}\n\n"
-            f"You will find the reply in the app next to your report too:\n{adresa}\n\n"
-            "We send this e-mail because you sent us a report from the app — it is a service message "
-            "about your account, not advertising.\n" + _podpis(manifest),
-        )
-    return (
-        f"{produkt}: odpověď na vaše hlášení",
-        f"Dobrý den,\n\nna vaše hlášení v aplikaci {produkt} jsme odpověděli:\n\n{odpoved.strip()}\n\n"
-        f"Odpověď najdete i v aplikaci u svého hlášení:\n{adresa}\n\n"
-        "Tento e-mail posíláme, protože jste nám z aplikace poslali hlášení — je to provozní zpráva "
-        "k vašemu účtu, ne reklama.\n" + str(manifest.get("provozovatel") or "SimteGen, s.r.o.")
-        + (f" · {manifest['kontakt_email']}" if manifest.get("kontakt_email") else "") + "\n",
-    )
+    return (t["odpoved_predmet"].format(produkt=produkt),
+            t["odpoved"].format(produkt=produkt, odpoved=odpoved.strip(), adresa=adresa) + _podpis(manifest))
 
 
 def _shrnuti(z: dict, jazyk: str) -> str | None:
@@ -357,7 +577,9 @@ def shrnuti_sedi(z: dict, manifest: dict) -> bool:
     def sedi(ceka: bool) -> bool:
         ocekavane = _vykresli_zasady().zmena_textu(z["dokument"], z["drive"], casti, az=z["verze"], ceka=ceka,
                                                     **({} if vlastni is None else {"vlastni": vlastni}))
-        return bool(ocekavane) and all(" ".join(str(ocekavane[j]).split()) == _shrnuti(z, j) for j in ("cs", "en"))
+        # A summary in a further language only as the generator wrote it too.
+        jazyky = [j for j in _TEXTY if j in ("cs", "en") or j in z["zmena"]]
+        return bool(ocekavane) and all(" ".join(str(ocekavane[j]).split()) == _shrnuti(z, j) for j in jazyky)
     try:
         # A waiting notice: also the row's own words ("; platí hned"), which
         # a product deployed before 16. 12. 2026 shows until its refresh —
@@ -373,18 +595,62 @@ def pravni_druh(z: dict) -> str:
     return f"pravni_{z['dokument']}_{z['verze']}"
 
 
+def _cisla(verze: str) -> tuple[int, ...]:
+    return tuple(int(c) for c in verze.split("."))
+
+
+def doplneni(z: dict, manifest: dict, druhy: list[str]) -> dict | None:
+    """Does the notice `z` only add to one this account already had (its
+    kinds in upominky)? {"co": what is new (_DOPLNENI), "zbytek": True when
+    everything else is what it was told}, or None — the plain notice.
+
+    Had means a version after the wording the customer has now (`drive`) and
+    before this one: an older notice is about a change that already holds.
+    What is new since then is read from the generator's own rows. "zbytek"
+    is a promise to the customer, so only where it is certain: one new row,
+    no change of the product's own in the stamp, and the day still the
+    fixed one of the change told before — a later stamp moves that day too."""
+    dokument, verze = z["dokument"], _cisla(z["verze"])
+    predpona = f"pravni_{dokument}_"
+    mel = [v for v in (d[len(predpona):] for d in druhy if d.startswith(predpona))
+           if _VERZE.fullmatch(v) and _cisla(z["drive"]) < _cisla(v) < verze]
+    posledni = max(mel, key=_cisla, default=None)
+    if hned(z) or posledni is None or not any(
+            d == dokument and _cisla(posledni) < _cisla(v) <= verze for d, v in _DOPLNENI):
+        return None
+    razitko = manifest.get("pravni_vydani") if isinstance(manifest.get("pravni_vydani"), dict) else {}
+    zaznam = razitko.get(dokument) if isinstance(razitko.get(dokument), dict) else {}
+    casti = zaznam.get("casti") if isinstance(zaznam.get("casti"), list) else None
+    gen = _vykresli_zasady()
+    nove = [r[0] for r in gen._recene(dokument, posledni, casti) if _cisla(r[0]) <= verze]
+    co = next((_DOPLNENI[(dokument, v)] for v in nove if (dokument, v) in _DOPLNENI), None)
+    if co is None:
+        return None
+    return {"co": co, "zbytek": (len(nove) == 1 and zaznam.get("vlastni") is None
+                                 and z["od"] == gen._pevny_den(dokument, z["drive"], casti))}
+
+
 def _iso_cz(iso: str, jazyk: str) -> str:
-    d = date.fromisoformat(iso)
-    return f"{d.day} {_MESICE_EN[d.month - 1]} {d.year}" if jazyk == "en" else f"{d.day}. {d.month}. {d.year}"
+    return _den_slovy(date.fromisoformat(iso), jazyk)
 
 
-def zprava_pravni(manifest: dict, repo: str, zmeny: list[dict], jazyk: str = "cs") -> tuple[str, str, list[str]]:
+def _v_jazyce(z: dict, pole: str, jazyk: str) -> str:
+    """The page of a changed document for a reader of `jazyk`: its own
+    language's, else the English one, else the Czech — a page name only."""
+    kde = () if jazyk == "cs" else ("en",) if jazyk == "en" else (jazyk, "en")
+    return next((z[f"{pole}_{j}"] for j in kde if _STRANKA.fullmatch(str(z.get(f"{pole}_{j}") or ""))), z[pole])
+
+
+def zprava_pravni(manifest: dict, repo: str, zmeny: list[dict], jazyk: str = "cs",
+                  doplnuje: dict | None = None) -> tuple[str, str, list[str]]:
     """(subject, text, links) of the notice of a change of the legal texts.
     Every link is the product's own address and a page name from its own
-    file; the text is ours, nothing of the customer's."""
+    file; the text is ours, nothing of the customer's. `doplnuje`: by
+    document, what the notice adds to one this account had (doplneni)."""
     from datetime import timedelta
 
-    j = "en" if jazyk == "en" else "cs"
+    j = jazyk
+    t = _TEXTY[j]
     produkt = str(manifest.get("produkt") or repo).strip()
     adresa = str(manifest.get("adresa") or f"https://{repo}.pages.dev").rstrip("/")
     den_pred = lambda iso: _iso_cz((date.fromisoformat(iso) - timedelta(days=1)).isoformat(), j)  # noqa: E731
@@ -396,115 +662,55 @@ def zprava_pravni(manifest: dict, repo: str, zmeny: list[dict], jazyk: str = "cs
     # A change already in force has no day before which to terminate:
     # the sentence is only for the waiting ones.
     smlouvy = sorted(str(z["od"]) for z in zmeny if z["dokument"] != "zasady" and not hned(z))
-    vse_hned = all(hned(z) for z in zmeny)
     odkazy, radky = [], []
-    for z in zmeny:
-        nove = z.get("stranka_en") if j == "en" and _STRANKA.fullmatch(str(z.get("stranka_en") or "")) else z["stranka"]
-        drive = (z.get("predchozi_en") if j == "en" and _STRANKA.fullmatch(str(z.get("predchozi_en") or ""))
-                 else z["predchozi"])
-        u_nove, u_drive = f"{adresa}/{nove}", f"{adresa}/{drive}"
+    for z, nazev in zip(zmeny, nazvy):
+        u_nove = f"{adresa}/{_v_jazyce(z, 'stranka', j)}"
+        u_drive = f"{adresa}/{_v_jazyce(z, 'predchozi', j)}"
         odkazy += [u_nove, u_drive]
-        nazev = _PRAVNI_NAZVY[j][z["dokument"]].capitalize()
-        drive_verze = z["drive"] if _VERZE.fullmatch(str(z.get("drive") or "")) else ""
-        if j == "en" and hned(z):
-            radky.append(f"{nazev} — new wording in force since the publication of version {z['verze']} "
-                         f"(issued {_iso_cz(z['od'], 'en')}): {_shrnuti(z, 'en')}\n"
-                         f"The new wording:\n{u_nove}\n"
-                         f"The previous wording (version {drive_verze}), which applied until the publication of "
-                         f"version {z['verze']}:\n{u_drive}")
-        elif j == "en":
-            radky.append(f"{nazev} — new wording from {_iso_cz(z['od'], 'en')}: {_shrnuti(z, 'en')}\n"
-                         f"The new wording:\n{u_nove}\n"
-                         f"The previous wording (version {drive_verze}), which applies until "
-                         f"{den_pred(z['od'])}:\n{u_drive}")
-        elif hned(z):
-            radky.append(f"{nazev} — nové znění platí od zveřejnění verze {z['verze']} (vydáno "
-                         f"{_iso_cz(z['od'], 'cs')}): {_shrnuti(z, 'cs')}\n"
-                         f"Nové znění:\n{u_nove}\n"
-                         f"Předchozí znění (verze {drive_verze}), které platilo do zveřejnění verze "
-                         f"{z['verze']}:\n{u_drive}")
-        else:
-            radky.append(f"{nazev} — nové znění od {_iso_cz(z['od'], 'cs')}: {_shrnuti(z, 'cs')}\n"
-                         f"Nové znění:\n{u_nove}\n"
-                         f"Předchozí znění (verze {drive_verze}), které platí do "
-                         f"{den_pred(z['od'])}:\n{u_drive}")
-    kontakt = bool(manifest.get("kontakt_email"))
-    if j == "en":
-        vypoved = (f"\n\nIf you do not agree with the change, you can terminate the contract before it takes "
-                   f"effect, at the latest on {den_pred(smlouvy[0])}"
-                   + (" — just reply to this e-mail." if kontakt else ".")) if smlouvy else ""
-        return (
-            f"{produkt}: a new wording of the {nazvy[0] if len(nazvy) == 1 else 'documents'}"
-            + (f" from {_iso_cz(dny[0], 'en')}" if len(dny) == 1 else ""),
-            f"Hello,\n\n{produkt} is changing: {', '.join(nazvy)}. "
-            + ("The new wording already applies.\n\n" if vse_hned
-               else "Until each change takes effect, the current wording applies.\n\n") + "\n\n".join(radky) + vypoved
-            + "\n\nWe send this e-mail to every customer of the service because documents you agreed to are "
-            "changing — it is a service message about your account, not advertising.\n" + _podpis(manifest),
-            odkazy,
-        )
-    vypoved = (f"\n\nKdyž se změnou nesouhlasíte, můžete smlouvu vypovědět ještě před její účinností, nejpozději "
-               f"{den_pred(smlouvy[0])}" + (" — stačí odpovědět na tento e-mail." if kontakt else ".")) \
-        if smlouvy else ""
+        radky.append(t["pravni_hned" if hned(z) else "pravni_ceka"].format(
+            nazev=nazev[0].upper() + nazev[1:], verze=z["verze"], od=_iso_cz(z["od"], j),
+            shrnuti=_shrnuti(z, j) or _shrnuti(z, "en"), nove=u_nove, puvodni=u_drive,
+            drive=z["drive"] if _VERZE.fullmatch(str(z.get("drive") or "")) else "", den_pred=den_pred(z["od"])))
+    doplnuje = {d: v for d, v in (doplnuje or {}).items() if v}
+    uvod = ""
+    for dokument, d in doplnuje.items():
+        ceho, zbytku = _DOPLNENI_CEHO[j][dokument]
+        uvod += (t["pravni_uvod"].format(ceho=ceho, co=d["co"][j])
+                 + (t["pravni_zbytek"].format(zbytku=zbytku) if d["zbytek"] else "") + "\n\n")
+    vypoved = (t["pravni_vypoved"].format(den=den_pred(smlouvy[0]))
+               + (t["pravni_odpovedet"] if manifest.get("kontakt_email") else ".")) if smlouvy else ""
     return (
-        f"{produkt}: nové znění" + (f" od {_iso_cz(dny[0], 'cs')}" if len(dny) == 1 else "") + f" — {', '.join(nazvy)}",
-        f"Dobrý den,\n\nve službě {produkt} se mění: {', '.join(nazvy)}. "
-        + ("Nové znění už platí.\n\n" if vse_hned else "Do účinnosti každé změny platí dosavadní znění.\n\n") + "\n\n".join(radky) + vypoved
-        + "\n\nTento e-mail posíláme všem zákazníkům služby, protože se mění dokumenty, se kterými jste "
-        "souhlasili — je to provozní zpráva k vašemu účtu, ne reklama.\n" + _podpis(manifest),
+        # A mail that also tells of another document for the first time is not
+        # only an addition: the plain subject, which names both.
+        t["pravni_predmet"].format(
+            produkt=produkt, doplneni=t["pravni_doplneni"] if len(doplnuje) == len(zmeny) else "",
+            nazev=nazvy[0] if len(nazvy) == 1 else t.get("pravni_dokumentu"), nazvy=", ".join(nazvy),
+            od=t["pravni_od"].format(den=_iso_cz(dny[0], j)) if len(dny) == 1 else ""),
+        t["pravni"].format(
+            uvod=uvod, ve=t["pravni_ve"][1 if uvod else 0], produkt=produkt, nazvy=", ".join(nazvy),
+            plati=t["pravni_plati"][0 if all(hned(z) for z in zmeny) else 1], radky="\n\n".join(radky),
+            vypoved=vypoved) + _podpis(manifest),
         odkazy,
     )
 
 
 def zprava(druh: str, manifest: dict, repo: str, konec: int, nyni: int, jazyk: str = "cs",
            s_odchodem: bool = False) -> tuple[str, str]:
-    """(subject, text) — short, the product's name and the way to pay; Czech,
-    or English for an account that reads the app in English. `s_odchodem`:
+    """(subject, text) — short, the product's name and the way to pay, in
+    the account's language. `s_odchodem`:
     the product asks why customers do not carry on (migration 0960, batch D2)
     — the last trial mail points to the one-tap question in the app."""
+    t = _TEXTY[jazyk]
     produkt = str(manifest.get("produkt") or repo).strip()
     adresa = str(manifest.get("adresa") or f"https://{repo}.pages.dev").rstrip("/")
-    odkaz = f"{adresa}/?platba"
-    if jazyk == "en":
-        paticka = _paticka(manifest, "trial", "en")
-        if druh == "konec":
-            return (
-                f"{produkt}: your trial has ended",
-                f"Hello,\n\nyour {produkt} trial ended on {en_datum(konec)}. Your data stay saved: you can "
-                "still sign in, download them or delete your account. To keep working, order a subscription "
-                f"in the app under Account:\n{odkaz}\n\n"
-                + ("Not carrying on? When you sign in, tell us why with one tap — it helps us improve.\n\n"
-                   if s_odchodem else "")
-                + "This is our last reminder about the trial." + paticka,
-            )
-        dni = (den_v_cesku(konec) - den_v_cesku(nyni)).days
-        kdy = "today" if dni <= 0 else "tomorrow" if dni == 1 else f"in {dni} days"
-        return (
-            f"{produkt}: your trial ends {kdy}",
-            f"Hello,\n\nyour {produkt} trial ends {kdy} ({en_datum(konec)}). To keep working without a "
-            f"break, order a subscription in the app under Account:\n{odkaz}\n\n"
-            "Your data stay saved after the trial ends too." + paticka,
-        )
-    datum = cz_datum(konec)
-    paticka = _paticka(manifest, "zkušební období")
-    if druh == "konec":
-        return (
-            f"{produkt}: zkušební období skončilo",
-            f"Dobrý den,\n\nzkušební období služby {produkt} skončilo {datum}. Vaše data zůstávají "
-            "uložená: přihlásíte se dál, stáhnete si je nebo účet smažete. Pokračovat v práci půjde po "
-            f"objednání předplatného v aplikaci v části Účet:\n{odkaz}\n\n"
-            + ("Nechcete pokračovat? Po přihlášení nám jedním klepnutím řekněte proč — pomůže nám to "
-               "zlepšit.\n\n" if s_odchodem else "")
-            + "Tohle je naše poslední upozornění ke zkušebnímu období." + paticka,
-        )
     dni = (den_v_cesku(konec) - den_v_cesku(nyni)).days
-    kdy = "dnes" if dni <= 0 else "zítra" if dni == 1 else f"za {dni} {_dny(dni)}"
-    return (
-        f"{produkt}: zkušební období končí {kdy}",
-        f"Dobrý den,\n\nzkušební období služby {produkt} končí {kdy} ({datum}). Aby vaše práce "
-        "pokračovala bez přerušení, objednejte si předplatné v aplikaci v části Účet:\n"
-        f"{odkaz}\n\nVaše data zůstanou uložená i po skončení zkušebního období." + paticka,
-    )
+    dnes, zitra, za = t["kdy"]
+    hodnoty = {"produkt": produkt, "odkaz": f"{adresa}/?platba", "datum": _datum(konec, jazyk),
+               "odchod": t["odchod"] if s_odchodem else "",
+               "kdy": dnes if dni <= 0 else zitra if dni == 1 else za.format(dni=_dni(dni, jazyk))}
+    text = "konec" if druh == "konec" else "konci"
+    return (t[f"{text}_predmet"].format(**hodnoty),
+            t[text].format(**hodnoty) + _paticka(manifest, "zkusebni", jazyk))
 
 
 def _jazyk_sloupec(s_jazykem: bool) -> str:
@@ -796,6 +1002,12 @@ def _pravni(repo: str, env: dict, nyni: int, souhrn: dict, *, d1, nacti_manifest
         souhrn.pop("rozesilka")  # a dry run is no rollout
         return
     barva = nacti_barvu(vlastnik, repo) if nacti_barvu and ucty else None
+    # What the batch already had (doplneni): one query, not one per account.
+    drivejsi: dict[int, list[str]] = {}
+    if ucty and {z["dokument"] for z in zmeny} & {d for d, _ in _DOPLNENI}:
+        ids = ", ".join(str(int(k["id"])) for k in ucty)
+        for r in d1(db, f"SELECT uzivatel_id, druh FROM upominky WHERE uzivatel_id IN ({ids})"):
+            drivejsi.setdefault(int(r["uzivatel_id"]), []).append(str(r["druh"]))
     for k in ucty:
         uid = int(k["id"])
         # Each notice the account has not had, claimed one by one: two runs
@@ -806,8 +1018,10 @@ def _pravni(repo: str, env: dict, nyni: int, souhrn: dict, *, d1, nacti_manifest
                            f"VALUES ({uid}, '{d}', {int(nyni)}) RETURNING uzivatel_id")]
         if not moje:
             continue
-        jazyk = "en" if k.get("jazyk") == "en" else "cs"
-        predmet, text, odkazy = zprava_pravni(manifest, repo, [z for z, _ in moje], jazyk)
+        jazyk = jazyk_uctu(k.get("jazyk"), repo)
+        predmet, text, odkazy = zprava_pravni(
+            manifest, repo, [z for z, _ in moje], jazyk,
+            {z["dokument"]: doplneni(z, manifest, drivejsi.get(uid, [])) for z, _ in moje})
         try:
             posli(env["RESEND_API_KEY"], env["EMAIL_ODESILATEL"], k["email"],
                   manifest.get("kontakt_email") or None, predmet, text,
@@ -894,7 +1108,7 @@ def _upominky(repo: str, env: dict, nyni: int, *, d1, nacti_manifest, posli, nac
         if not d1(db, f"INSERT OR IGNORE INTO upominky (uzivatel_id, druh, odeslano) "
                       f"VALUES ({uid}, '{druh}', {int(nyni)}) RETURNING uzivatel_id"):
             continue  # claimed by a run in parallel
-        jazyk = "en" if k.get("jazyk") == "en" else "cs"
+        jazyk = jazyk_uctu(k.get("jazyk"), repo)
         if klic == "odpoved":
             predmet, text = zprava_odpoved(manifest, repo, str(k.get("odpoved") or ""), jazyk)
         elif klic == "obnova":

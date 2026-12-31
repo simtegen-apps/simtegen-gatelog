@@ -57,8 +57,8 @@ jobs:
       # that list (py ops/otisky_vydani.py rewrites it); in a product's copy
       # it is never read.
       # OTISK-KONTROLY e1d3956c717af3710ce28a84c9042c199406e575ce364902b122c7ac532cde67  kontroly_ze_sablony.py
-      # OTISK-KONTROLY ab8df1039c8e26ae3c6ff865994cc940176052845539a02c6820811ab789b6c2  bezpecnostni_kontrola.py
-      # OTISK-KONTROLY 855d2c8a9bf3775997cb5be3a1e8ef0ff185a40b4e1ff613f5a3bb561d5921f2  otisky_sablony.json
+      # OTISK-KONTROLY 16ead77200d1639991a74db257bf8d529a7bd9a422ecdbd10d7a56300858ad85  bezpecnostni_kontrola.py
+      # OTISK-KONTROLY 0c8cf00a4b3f49688f0715a4f2120fc10ba7d6228007d63d37e3bd718c0403f5  otisky_sablony.json
       # OTISK-KONTROLY cbf45514abe11894b5fbd986eecdee71b271ef580a47ff5251803746e8f318a2  kontrola_migraci.py
       - name: Kontroly ze sablony
         working-directory: ${{ runner.temp }}
