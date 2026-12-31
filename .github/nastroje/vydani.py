@@ -64,11 +64,14 @@ VYSTUP = Path("vydani")
 _EPOCHA = datetime(2024, 1, 1, tzinfo=timezone.utc)
 # The English listing's language as Google Play names it (vykresli_aplikaci.JAZYK_EN).
 JAZYK_EN_PLAY = "en-US"
-# "What's new" for English customers. Fixed, never from the inputs: the note
-# SimteGen sends is Czech, a translation would need a model, and the
-# production job accepts exactly this text besides the hashed Czech one — so
-# the internal key cannot smuggle words into production through it.
+# "What's new" for customers who do not read Czech, by the language of the
+# store listing. Fixed, never from the inputs: the note SimteGen sends is
+# Czech, a translation would need a model, and the production job accepts
+# exactly these texts besides the hashed Czech one — so the internal key
+# cannot smuggle words into production through it. A language is used only
+# for an app that has a listing in it.
 POZNAMKA_EN = "A new version of the app."
+POZNAMKY = {JAZYK_EN_PLAY: POZNAMKA_EN, "pl-PL": "Nowa wersja aplikacji.", "de-DE": "Eine neue Version der App."}
 
 
 def verze(ted: datetime | None = None) -> tuple[int, str]:
@@ -249,15 +252,20 @@ def nakupy_v_produktu(host: str) -> bool:
 
 def balicek_z_repa(projekt: str, vlastnik: str) -> str | None:
     """The package the product's own repo declares (data-manifest.json on
-    main; product repos are public). None when it cannot be read — a
-    network hiccup must not stop a release the check exists only to guard."""
+    main; product repos are public), None when it declares none. A manifest
+    that cannot be read, three times in a row, stops the release: one built
+    without the check may send this product's declarations to another app."""
     adresa = f"https://raw.githubusercontent.com/{vlastnik}/{projekt}/main/data-manifest.json"
-    try:
-        with urllib.request.urlopen(urllib.request.Request(adresa, headers={"User-Agent": "simtegen-vydani"}),
-                                    timeout=30) as odpoved:
-            manifest = json.loads(odpoved.read().decode("utf-8"))
-    except Exception:  # noqa: BLE001
-        return None
+    for pokus in range(3):
+        try:
+            manifest = json.loads(_stahni_bajty(adresa).decode("utf-8"))
+            break
+        except Exception as e:  # noqa: BLE001 — unknown is not "the same product"
+            chyba = e
+            time.sleep(5 * pokus)
+    else:
+        raise SystemExit(f"Manifest repa {projekt} nejde přečíst ({chyba}) — nevím, jestli k doméně patří; "
+                         "vydání se nestaví. Zkusí se to při dalším nasazení.")
     balicek = (manifest.get("aplikace") or {}).get("balicek") if isinstance(manifest, dict) else None
     return str(balicek) if balicek else None
 
@@ -814,20 +822,34 @@ def _titulek(nazev: str, pripona: str) -> str:
     return jmeno + pripona
 
 
-def _listingy_predplatneho(nazev: str, nazev_en: str | None, rocni: bool) -> list[dict]:
-    """Czech always; English too when the app has an English store listing.
+# (monthly, yearly, benefits, description) of the subscription, by the
+# language of the store listing.
+_PREDPLATNE = {
+    "cs-CZ": (" — měsíční předplatné", " — roční předplatné",
+              ["Všechny funkce bez omezení", "Stejný účet v aplikaci i na webu"],
+              "Předplatné se automaticky obnovuje, zrušit ho lze kdykoli v Google Play."),
+    JAZYK_EN_PLAY: (" — monthly subscription", " — yearly subscription",
+                    ["All features, no limits", "Same account in the app and on the web"],
+                    "The subscription renews automatically; cancel any time in Google Play."),
+    "pl-PL": (" — subskrypcja miesięczna", " — subskrypcja roczna",
+              ["Wszystkie funkcje bez ograniczeń", "To samo konto w aplikacji i w sieci"],
+              "Subskrypcja odnawia się automatycznie; można ją anulować w Google Play."),
+    "de-DE": (" — Monatsabo", " — Jahresabo",
+              ["Alle Funktionen ohne Einschränkung", "Ein Konto für App und Web"],
+              "Das Abo verlängert sich automatisch; in Google Play jederzeit kündbar."),
+}
+
+
+def _listingy_predplatneho(nazev: str, nazvy: dict[str, str] | None, rocni: bool) -> list[dict]:
+    """Czech always; another language when the app has a store listing in it
+    (`nazvy`: language → the app's store name there).
     Google wants a subscription listing in the app's DEFAULT language, and a
     product that speaks English has en-US as its store default since
     13. 11. 2026 (#232) — a Czech-only listing would then be refused."""
-    listingy = [{"languageCode": "cs-CZ",
-                 "title": _titulek(nazev, f" — {'roční' if rocni else 'měsíční'} předplatné"),
-                 "benefits": ["Všechny funkce bez omezení", "Stejný účet v aplikaci i na webu"],
-                 "description": "Předplatné se automaticky obnovuje, zrušit ho lze kdykoli v Google Play."}]
-    if nazev_en:
-        listingy.append({"languageCode": JAZYK_EN_PLAY,
-                         "title": _titulek(nazev_en, f" — {'yearly' if rocni else 'monthly'} subscription"),
-                         "benefits": ["All features, no limits", "Same account in the app and on the web"],
-                         "description": "The subscription renews automatically; cancel any time in Google Play."})
+    listingy = [{"languageCode": jazyk, "title": _titulek(jmeno, rocne if rocni else mesicne),
+                 "benefits": list(vyhody), "description": popis}
+                for jazyk, (mesicne, rocne, vyhody, popis) in _PREDPLATNE.items()
+                if (jmeno := nazev if jazyk == "cs-CZ" else (nazvy or {}).get(jazyk))]
     for listing in listingy:
         prilis = ([listing["title"]] if len(listing["title"]) > MAX_TITULEK_PREDPLATNEHO else []) \
             + [v for v in listing["benefits"] if len(v) > MAX_VYHODA] \
@@ -838,11 +860,12 @@ def _listingy_predplatneho(nazev: str, nazev_en: str | None, rocni: bool) -> lis
 
 
 def nahraj_predplatne(session, balicek: str, polozky: list[dict], nazev: str,
-                      nazev_en: str | None = None) -> list[str]:
+                      nazvy: dict[str, str] | None = None) -> list[str]:
     """Create / reprice the app's subscription products. Returns one line
     per product for the summary; raises SystemExit with Google's words.
-    `nazev_en`: the app's English store name — then the subscription gets
-    an English listing too, and an existing one missing it gets it added."""
+    `nazvy`: the app's store name in its other languages — then the
+    subscription gets a listing in them too, and an existing one missing one
+    gets it added."""
     hotovo = []
     for polozka in polozky:
         pid = polozka["id"]
@@ -854,7 +877,7 @@ def nahraj_predplatne(session, balicek: str, polozky: list[dict], nazev: str,
         verze = (prevod.get("regionVersion") or {}).get("version") or "2022/02"
         telo = {
             "packageName": balicek, "productId": pid,
-            "listings": _listingy_predplatneho(nazev, nazev_en, rocni),
+            "listings": _listingy_predplatneho(nazev, nazvy, rocni),
             "basePlans": [_plan(polozka, prevod)],
         }
         odpoved = session.get(f"{_API}/{balicek}/subscriptions/{pid}")
@@ -871,7 +894,7 @@ def nahraj_predplatne(session, balicek: str, polozky: list[dict], nazev: str,
             stavajici, {**telo["basePlans"][0], **({} if polozka.get("ceny") else {
                 "regionalConfigs": [], "otherRegionsConfig": {}})})
         ma_jazyky = {x.get("languageCode") for x in stavajici.get("listings") or []}
-        chybi_jazyk = not {x["languageCode"] for x in telo["listings"]} <= ma_jazyky
+        chybi_jazyk = [x["languageCode"] for x in telo["listings"] if x["languageCode"] not in ma_jazyky]
         if cena_sedi and not chybi_jazyk:
             hotovo.append(f"{pid}: beze změny ({polozka['cena_czk']} Kč)")
             continue
@@ -891,7 +914,8 @@ def nahraj_predplatne(session, balicek: str, polozky: list[dict], nazev: str,
                              f"předplatitele; kde zdražila ({len(drazsi)} zemí), stávající platí dál původní)"]
             else:
                 cena_veta = [f"nová cena {polozka['cena_czk']} Kč (stávající předplatitelé platí dál původní)"]
-        hotovo.append(f"{pid}: " + "; ".join(cena_veta + (["doplněn anglický popis"] if chybi_jazyk else [])))
+        hotovo.append(f"{pid}: " + "; ".join(cena_veta + (["doplněn anglický popis" if chybi_jazyk == [JAZYK_EN_PLAY]
+                                                         else f"doplněn popis ({', '.join(chybi_jazyk)})"] if chybi_jazyk else [])))
     return hotovo
 
 
@@ -1070,7 +1094,7 @@ def stav_produkce(session, balicek: str) -> str:
 
 
 def nahraj_bundle(session, balicek: str, bundle: bytes, nazev_verze: str, poznamka: str,
-                  anglicky: bool = False, potvrzeni: dict = POTVRZENI) -> dict:
+                  jazyky: tuple[str, ...] | list[str] = (), potvrzeni: dict = POTVRZENI) -> dict:
     """One edit with the release only: insert → upload bundle → internal
     track → commit. `session` is an authorised requests-like session (tests
     pass a fake). The listing goes in its own edit afterwards
@@ -1078,8 +1102,8 @@ def nahraj_bundle(session, balicek: str, bundle: bytes, nazev_verze: str, poznam
     build back. Returns {"versionCode", "status"}; status "neznama" when
     Google does not know the package yet (the first upload is a human's, the
     API refuses it); raises SystemExit with Google's words — and, on a 403,
-    the permission to add — on anything else. `anglicky`: the app has an
-    English listing, so the release note gets the fixed English line too."""
+    the permission to add — on anything else. `jazyky`: the languages of the
+    app's other listings, so the release note gets their fixed line too."""
 
     def ok(odpoved, co):
         return _ok(odpoved, co, PRAVO_VYDANI)
@@ -1097,7 +1121,7 @@ def nahraj_bundle(session, balicek: str, bundle: bytes, nazev_verze: str, poznam
     kod = str(nahrano["versionCode"])
     vydani = {"name": nazev_verze, "versionCodes": [kod], "status": "completed",
               "releaseNotes": [{"language": "cs-CZ", "text": poznamka[:500] or "Průběžné vydání."}]
-              + ([{"language": JAZYK_EN_PLAY, "text": POZNAMKA_EN}] if anglicky else [])}
+              + [{"language": j, "text": text} for j, text in POZNAMKY.items() if j in jazyky]}
     odpoved = session.put(f"{_API}/{balicek}/edits/{edit}/tracks/internal",
                           json={"track": "internal", "releases": [vydani]})
     if odpoved.status_code == 400 and "draft" in odpoved.text.lower():
@@ -1193,7 +1217,7 @@ def nahraj(cesta_bundle: str) -> dict:
         return _odlozeno(produkce)
     potvrzeni = BEZ_ODESLANI if produkce == ZAMITNUTO else POTVRZENI
     vysledek = nahraj_bundle(session, twa["packageId"], Path(cesta_bundle).read_bytes(),
-                             twa["appVersionName"], poznamka, anglicky=JAZYK_EN_PLAY in preklady,
+                             twa["appVersionName"], poznamka, jazyky=list(preklady),
                              potvrzeni=potvrzeni)
     if vysledek["status"] == V_KONTROLE:
         return _odlozeno(V_KONTROLE)
@@ -1255,9 +1279,9 @@ def nahraj(cesta_bundle: str) -> dict:
         # Like the form: the release is in; a refused price is reported,
         # and the next release tries again.
         try:
-            nazev_en = str((preklady.get(JAZYK_EN_PLAY) or {}).get("nazev") or "") or None
+            nazvy = {j: str(p["nazev"]) for j, p in preklady.items() if isinstance(p, dict) and p.get("nazev")}
             vysledek["predplatne"] = nahraj_predplatne(session, twa["packageId"], polozky, twa.get("name") or "",
-                                                       nazev_en)
+                                                       nazvy)
             print("Předplatné v Google Play:", "; ".join(vysledek["predplatne"]))
             stav_predplatneho = "1"
         except (Exception, SystemExit) as e:  # noqa: BLE001
@@ -1367,8 +1391,7 @@ def _cisty(text: str) -> str:
 
 def adresa_z_repa(projekt: str, vlastnik: str) -> tuple[str | None, str | None]:
     """(host, package) the product's repo declares on main — or (None, None)
-    when it cannot be read. Unlike balicek_z_repa this one fails closed: a
-    production release without the check does not happen. Only an explicit
+    when it cannot be read; then no production release happens. Only an explicit
     https `adresa` counts: a bare <projekt>.pages.dev belongs to whoever
     created that Cloudflare project first, which need not be us."""
     adresa = f"https://raw.githubusercontent.com/{vlastnik}/{projekt}/main/data-manifest.json"
@@ -1476,17 +1499,19 @@ def povys(session, balicek: str, kod: str, verze: str, otisk: str, poznamka_sha:
                      f"verze {kod} není dokončená v interním testování — do produkce jde jen to, co tam je")
     poznamky = vydani.get("releaseNotes") or []
     cesky = next((n.get("text") or "" for n in poznamky if n.get("language") == "cs-CZ"), None)
-    # The Czech note this run hashed, plus at most the fixed English line —
-    # anything else was written by someone else and is not published.
+    # The Czech note this run hashed, plus at most the fixed lines of the
+    # other languages, each once — anything else was written by someone else
+    # and is not published.
+    jazyky = [n.get("language") for n in poznamky if n.get("language") != "cs-CZ"]
     cizi = [n for n in poznamky if n.get("language") != "cs-CZ"
-            and not (n.get("language") == JAZYK_EN_PLAY and n.get("text") == POZNAMKA_EN)]
+            and not (n.get("language") in POZNAMKY and n.get("text") == POZNAMKY[n["language"]])]
     cs_pocet = sum(1 for n in poznamky if n.get("language") == "cs-CZ")
-    if cs_pocet != 1 or cizi or len(poznamky) > 2 or cesky is None or _sha(cesky) != poznamka_sha:
+    if cs_pocet != 1 or cizi or len(set(jazyky)) != len(jazyky) or cesky is None or _sha(cesky) != poznamka_sha:
         return konec("poznamka",
                      "poznámka k vydání v interním testování není ta, kterou napsal tento běh — nepublikuje se")
     nove = {"name": nazev_produkce(verze, otisk), "versionCodes": [str(kod)], "status": "completed",
             "releaseNotes": [{"language": "cs-CZ", "text": cesky}]
-            + ([{"language": JAZYK_EN_PLAY, "text": POZNAMKA_EN}] if len(poznamky) == 2 else [])}
+            + [{"language": j, "text": text} for j, text in POZNAMKY.items() if j in jazyky]}
     odpoved = session.put(f"{_API}/{balicek}/edits/{edit}/tracks/production",
                           json={"track": "production", "releases": [nove]})
     if not zive and odpoved.status_code == 400 and "draft" in (odpoved.text or "").lower():
@@ -1507,6 +1532,58 @@ def povys(session, balicek: str, kod: str, verze: str, otisk: str, poznamka_sha:
     ok(odpoved, "potvrzení produkce")
     return {"stav": "povyseno", "kod": "prvni" if prvni else "",
             "duvod": f"verze {verze} (kód {kod}) odeslána ke kontrole Googlu do produkce"}
+
+
+# Something `vydej` sends moments earlier (the listing or the Data safety
+# form, the logs do not tell which) puts the app into Google's review, and
+# Google takes no production release meanwhile. The one try right after it
+# was therefore refused every time the shell had changed (GateLog three
+# times, 28. and 29. 12. 2026), and the retry a day later was a whole new
+# run that began the same way. An hour is an estimate: two listing changes
+# of 28. 12. were live about 20 minutes after they were sent, and Google
+# promises nothing. The workflow's timeout-minutes covers these waits (a
+# test holds the two together).
+KONTROLA_CEKANI_S = 5 * 60
+KONTROLA_POKUSU = 13
+
+
+def povys_po_kontrole(session, *argumenty, prvni: bool = False, spi=time.sleep) -> dict:
+    """povys, repeated while Google reviews this app's earlier changes. Every
+    try is a whole povys: a new edit, production and the internal track read
+    again — what changed meanwhile (the owner's release, a newer version)
+    decides as it always did. Still in review after the last one: the same
+    answer as before, and SimteGen tries tomorrow.
+
+    One failed try among the waits is forgiven: a 503 in the middle of the
+    hour would otherwise end as a refusal, which SimteGen does not retry.
+    A failure of the first try, or two in a row, is the answer."""
+    ceka = None
+    vypadek = False
+    for zbyva in range(KONTROLA_POKUSU - 1, -1, -1):
+        try:
+            vysledek = povys(session, *argumenty, prvni=prvni)
+        except (Exception, SystemExit) as e:  # noqa: BLE001 — raised again unless a single one
+            if ceka is None or vypadek:
+                raise
+            vypadek = True
+            # Another library's words stay out of the public log.
+            print("Povýšení se teď nepovedlo zkusit: "
+                  f"{jeden_radek(e) if isinstance(e, SystemExit) else type(e).__name__}")
+        else:
+            if vypadek and vysledek["kod"] == "obal_stejny":
+                # The failed try got through after all (a 5xx to a commit
+                # Google took): our name is in production, so say so.
+                return {"stav": "povyseno", "kod": "prvni" if prvni else "",
+                        "duvod": "verze odeslána do produkce už předchozím pokusem, na který Google odpověděl chybou"}
+            vypadek = False
+            if vysledek["kod"] != V_KONTROLE:
+                return vysledek
+            ceka = vysledek
+        if zbyva:
+            print(f"Google ještě kontroluje předchozí změny — za {KONTROLA_CEKANI_S // 60} minut znovu "
+                  f"(zbývá pokusů: {zbyva}).", flush=True)
+            spi(KONTROLA_CEKANI_S)
+    return ceka
 
 
 def povys_z_prostredi(env: dict | None = None) -> dict:
@@ -1534,8 +1611,9 @@ def povys_z_prostredi(env: dict | None = None) -> dict:
             pristup = service_account.Credentials.from_service_account_info(
                 json.loads(ucet_text), scopes=["https://www.googleapis.com/auth/androidpublisher"])
             try:
-                vysledek = povys(AuthorizedSession(pristup), env["BALICEK"], env["KOD"], env.get("VERZE", ""),
-                                 env["OTISK"], env.get("POZNAMKA_SHA", ""), prvni=prvni)
+                vysledek = povys_po_kontrole(AuthorizedSession(pristup), env["BALICEK"], env["KOD"],
+                                             env.get("VERZE", ""), env["OTISK"], env.get("POZNAMKA_SHA", ""),
+                                             prvni=prvni)
             except SystemExit as e:
                 # Google's words go to this job's log only; the result file
                 # sits on a public branch and travels on as data.
@@ -1735,7 +1813,8 @@ def inzertni_id(adresar: Path) -> bool | None:
 # came (GateLog, 21. 12. 2026). The other language is added by the first
 # automatic release as a translation (nahraj_zaznam).
 JAZYKY_KONZOLE = {"cs-CZ": "čeština – cs-CZ", JAZYK_EN_PLAY: "angličtina (Spojené státy) – en-US"}
-PRVNI_POZNAMKA = {"cs-CZ": "První verze.", JAZYK_EN_PLAY: "First version."}
+PRVNI_POZNAMKA = {"cs-CZ": "První verze.", JAZYK_EN_PLAY: "First version.", "pl-PL": "Pierwsza wersja.",
+                  "de-DE": "Erste Version."}
 
 
 # Where a new app goes on sale first, as Play Console's Czech country list

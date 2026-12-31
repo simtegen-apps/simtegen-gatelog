@@ -8,7 +8,7 @@ měsíce. Proto běh projde, jen když:
 - nese platný a čerstvý podpis SimteGenu (vstup `podpis`, klíč jen na
   mini PC; veřejná polovina v org proměnné SIMTEGEN_PODPIS), nebo
 - ho ručně spustil člověk ze seznamu v org proměnné SIMTEGEN_SPRAVCI
-  (loginy oddělené čárkou).
+  (loginy oddělené čárkou); opakování běhu (Re-run) platí jen od něj.
 
 Bez org proměnné SIMTEGEN_PODPIS projde jen správce: podpis nejde ověřit,
 a co nejde ověřit, neprojde. Proměnnou může změnit jen správce organizace.
@@ -173,6 +173,13 @@ def main() -> int:
     spravci = {s.strip().lower() for s in (env.get("SPRAVCI") or "").split(",") if s.strip()}
     if vstupy is None:
         print("::error::Chybí soubor události (GITHUB_EVENT_PATH) — vstupy nejde ověřit. Odmítnuto.")
+        return 1
+    # A re-run keeps the first run's actor and inputs: who asks for it now is
+    # GITHUB_TRIGGERING_ACTOR, set by the runner like GITHUB_RUN_ATTEMPT.
+    # Anything but a plain first attempt needs both people on the list.
+    znovu = env.get("GITHUB_RUN_ATTEMPT", "") != "1"
+    if akter.lower() in spravci and znovu and env.get("GITHUB_TRIGGERING_ACTOR", "").lower() not in spravci:
+        print("::error::Běh správce opakuje někdo, kdo není ve SIMTEGEN_SPRAVCI — odmítnuto. Spusť ho znovu od začátku.")
         return 1
     if akter.lower() in spravci:
         print(f"Běh spustil správce {akter} — bez podpisu je v pořádku.")
