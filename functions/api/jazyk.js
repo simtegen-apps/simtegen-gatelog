@@ -10,7 +10,21 @@ import { databazeSablony, uzivatelSablony } from "../../d1_hranice.js";
 // in Účet, or the account was made before the language was remembered.
 
 import { json } from "../../spolecne.js";
-import { JAZYKY_SABLONY } from "../../ochrana.js";
+import { JAZYKY_SABLONY, jazykyZeStranky } from "../../ochrana.js";
+
+// Czech and English as ever; another language only when the product's page
+// declares it — the server has its words before it is switched on, and an
+// account must not get mails in a language the app does not speak.
+async function umi(context, jazyk) {
+  if (jazyk === "cs" || jazyk === "en") return true;
+  if (!JAZYKY_SABLONY.includes(jazyk)) return false;
+  try {
+    const stranka = await context.env.ASSETS.fetch(new URL("/", context.request.url));
+    return stranka.ok && jazykyZeStranky(await stranka.text()).includes(jazyk);
+  } catch {
+    return false;
+  }
+}
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -23,7 +37,7 @@ export async function onRequestPost(context) {
     return json({ chyba: "Tělo požadavku musí být JSON.", kod: "format" }, 400);
   }
   const jazyk = String((telo && telo.jazyk) || "");
-  if (!JAZYKY_SABLONY.includes(jazyk)) return json({ chyba: "Tenhle jazyk aplikace neumí.", kod: "jazyk" }, 422);
+  if (!(await umi(context, jazyk))) return json({ chyba: "Tenhle jazyk aplikace neumí.", kod: "jazyk" }, 422);
   await databazeSablony(env).prepare("UPDATE uzivatele SET jazyk = ? WHERE id = ?").bind(jazyk, uzivatel.id).run();
   return json({ jazyk });
 }

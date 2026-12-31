@@ -9,7 +9,7 @@
 // name their old spolecne.js does not export would break the whole
 // Functions bundle on deploy. This file travels with them.
 
-import { htmlEmailu, PRIHLASIT, PRILOHA_LOGA } from "./email_obal.js";
+import { htmlEmailu, jazykTextu, PRIHLASIT, PRILOHA_LOGA } from "./email_obal.js";
 
 const KODOVAC = new TextEncoder();
 
@@ -19,7 +19,11 @@ const KODOVAC = new TextEncoder();
 // the page's (web/simtegen.js vyberJazyk): the language asked for, then the
 // browser's in order (Slovak reads Czech), then English if the product has
 // it — so the login mail matches the screen the customer is looking at.
-export const JAZYKY_SABLONY = ["cs", "en"];
+// This list is what the server has words for, not what is switched on: a
+// language counts only when the product's page declares it, and the
+// product's CI lets a page declare only what jazyky.json switches on
+// (kontrola_jazyku.py). So switching Polish on changes no file here.
+export const JAZYKY_SABLONY = ["cs", "en", "pl", "de"];
 
 export function jazykyZeStranky(html) {
   const m = String(html || "").match(/<meta\s+name=["']simtegen-jazyky["']\s+content=["']([^"'<>]*)["']/i);
@@ -40,29 +44,45 @@ export function jazykZadosti(jazyky, zadany, acceptLanguage) {
 
 // The login mail. Czech word for word as the template always wrote it (the
 // build swaps an older product's own copy of that text for this call —
-// stavitel._EMAIL_JAZYK); English for a customer reading the app in English.
+// stavitel._EMAIL_JAZYK); the other languages for a customer reading the
+// app in them.
 // The HTML part is the same text in the product's dress, the link as a
 // button (email_obal.js); `barva` is the product's colour the template
 // middleware read from web/produkt.css — absent (an older product's call
 // with three arguments) the square is ink, nothing else changes.
+const EMAIL_PRIHLASENI = {
+  cs: { zprava: (produkt, odkaz) => ({
+    subject: produkt ? `${produkt}: přihlašovací odkaz` : "Váš přihlašovací odkaz",
+    text: "Dobrý den,\n\npro přihlášení" + (produkt ? ` do služby ${produkt}` : "")
+      + " otevřete tento odkaz (platí 1 hodinu):\n"
+      + `${odkaz}\n\nPokud jste o přihlášení nežádali, e-mail ignorujte.\n`,
+  }) },
+  en: { zprava: (produkt, odkaz) => ({
+    subject: produkt ? `${produkt}: your sign-in link` : "Your sign-in link",
+    text: "Hello,\n\nto sign in" + (produkt ? ` to ${produkt}` : "")
+      + ", open this link (valid for 1 hour):\n"
+      + `${odkaz}\n\nIf you did not ask to sign in, ignore this e-mail.\n`,
+  }) },
+  pl: { zprava: (produkt, odkaz) => ({
+    subject: produkt ? `${produkt}: link do logowania` : "Link do logowania",
+    text: "Dzień dobry,\n\naby zalogować się" + (produkt ? ` do aplikacji ${produkt}` : "")
+      + ", proszę otworzyć ten link (ważny przez 1 godzinę):\n"
+      + `${odkaz}\n\nJeśli to nie Państwo prosili o logowanie, proszę zignorować tę wiadomość.\n`,
+  }) },
+  de: { zprava: (produkt, odkaz) => ({
+    subject: produkt ? `${produkt}: Ihr Anmeldelink` : "Ihr Anmeldelink",
+    text: "Guten Tag,\n\num sich" + (produkt ? ` bei ${produkt}` : "")
+      + " anzumelden, öffnen Sie bitte diesen Link (1 Stunde gültig):\n"
+      + `${odkaz}\n\nWenn Sie keine Anmeldung angefordert haben, ignorieren Sie diese E-Mail bitte.\n`,
+  }) },
+};
+
 export function prihlasovaciEmail(produkt, odkaz, jazyk, barva) {
-  const en = jazyk === "en";
-  const zprava = en
-    ? {
-      subject: produkt ? `${produkt}: your sign-in link` : "Your sign-in link",
-      text: "Hello,\n\nto sign in" + (produkt ? ` to ${produkt}` : "")
-        + ", open this link (valid for 1 hour):\n"
-        + `${odkaz}\n\nIf you did not ask to sign in, ignore this e-mail.\n`,
-    }
-    : {
-      subject: produkt ? `${produkt}: přihlašovací odkaz` : "Váš přihlašovací odkaz",
-      text: "Dobrý den,\n\npro přihlášení" + (produkt ? ` do služby ${produkt}` : "")
-        + " otevřete tento odkaz (platí 1 hodinu):\n"
-        + `${odkaz}\n\nPokud jste o přihlášení nežádali, e-mail ignorujte.\n`,
-    };
+  const j = jazykTextu(jazyk, EMAIL_PRIHLASENI);
+  const zprava = EMAIL_PRIHLASENI[j].zprava(produkt, odkaz);
   zprava.html = htmlEmailu({
-    predmet: zprava.subject, text: zprava.text, produkt, barva, jazyk: en ? "en" : "cs",
-    tlacitko: { odkaz, popisek: PRIHLASIT[en ? "en" : "cs"] },
+    predmet: zprava.subject, text: zprava.text, produkt, barva, jazyk: j,
+    tlacitko: { odkaz, popisek: PRIHLASIT[j] },
   });
   // The HTML's logo is cid:-referenced: without the attachment it is broken.
   zprava.attachments = [PRILOHA_LOGA];
@@ -363,6 +383,40 @@ const TEXTY_POTVRZENI = {
     neplatnyText: "The sign-in link has been used or has expired. Please ask for a new one.",
     uvodni: "Back to the start",
   },
+  pl: {
+    titulek: "Logowanie",
+    nadpis: "Logowanie",
+    uvod: "Aby dokończyć logowanie, proszę użyć przycisku poniżej.",
+    jako: (e) => `Zalogować się jako ${e}?`,
+    vysvetleni: (e) => `Link z e-maila loguje na konto ${e}. Jeśli to nie jest Państwa adres, proszę nie kontynuować — `
+      + "link mógł wysłać ktoś inny, aby zobaczyć, co zostanie wpisane w aplikacji.",
+    jiny: (j, e) => `Uwaga: w tej przeglądarce jest teraz zalogowane konto ${j}. Przycisk wyloguje z tego konta `
+      + `i zaloguje na konto ${e}.`,
+    znaky: "Wyróżnione znaki w adresie nie pochodzą ze zwykłego alfabetu. Przed przejściem dalej proszę sprawdzić, czy to na pewno Państwa adres.",
+    domena: "Domena adresu zawiera znaki spoza zwykłego alfabetu, dlatego pokazujemy ją w zapisie, na który e-mail naprawdę został wysłany (xn--…). Proszę sprawdzić, czy to na pewno Państwa adres.",
+    tlacitko: "Zaloguj się",
+    zpet: "Powrót na stronę główną bez logowania",
+    neplatny: "Link już nie działa",
+    neplatnyText: "Link do logowania został już użyty lub wygasł. Nowy link można zamówić na stronie głównej.",
+    uvodni: "Powrót na stronę główną",
+  },
+  de: {
+    titulek: "Anmeldung",
+    nadpis: "Anmeldung",
+    uvod: "Schließen Sie die Anmeldung mit der Schaltfläche unten ab.",
+    jako: (e) => `Als ${e} anmelden?`,
+    vysvetleni: (e) => `Der Link aus der E-Mail meldet Sie im Konto ${e} an. Wenn das nicht Ihre Adresse ist, fahren `
+      + "Sie nicht fort — jemand anderes könnte Ihnen den Link geschickt haben, um zu sehen, was Sie in der App eingeben.",
+    jiny: (j, e) => `Achtung: In diesem Browser sind Sie gerade als ${j} angemeldet. Die Schaltfläche meldet Sie von `
+      + `diesem Konto ab und im Konto ${e} an.`,
+    znaky: "Die hervorgehobenen Zeichen in der Adresse gehören nicht zum üblichen Alphabet. Prüfen Sie bitte, bevor Sie fortfahren, ob es wirklich Ihre Adresse ist.",
+    domena: "Die Domain der Adresse enthält Zeichen außerhalb des üblichen Alphabets. Deshalb zeigen wir sie in der Schreibweise, an die die E-Mail tatsächlich ging (xn--…). Prüfen Sie bitte, ob es wirklich Ihre Adresse ist.",
+    tlacitko: "Anmelden",
+    zpet: "Zurück zur Startseite ohne Anmeldung",
+    neplatny: "Dieser Link ist nicht mehr gültig",
+    neplatnyText: "Der Anmeldelink wurde bereits verwendet oder ist abgelaufen. Bitte fordern Sie einen neuen an.",
+    uvodni: "Zurück zur Startseite",
+  },
 };
 
 function stranka(jazyk, titulek, obsah, status, hlavicky = {}) {
@@ -430,7 +484,10 @@ ${obsah}
 // not reorder the sentence around it.
 const BEZNE_MISTNI = /^[\x21-\x7e]$|^[áäčďéěíĺľňóôŕřšťúůýžÁÄČĎÉĚÍĹĽŇÓÔŔŘŠŤÚŮÝŽ]$/u;
 const BEZNE_DOMENA = /^[\x21-\x7e]$/;
-function viditelnaAdresa(email) {
+// The letters of the page's own alphabet are usual to its reader; on a
+// Czech or an English page they stay highlighted, as ever.
+const BEZNE_NAVIC = { pl: /^[ąćęłńśźżĄĆĘŁŃŚŹŻ]$/u, de: /^[öüßÖÜẞ]$/u };
+function viditelnaAdresa(email, jazyk) {
   const adresa = String(email);
   const zavinac = adresa.lastIndexOf("@");
   const mistni = zavinac >= 0 ? adresa.slice(0, zavinac) : adresa;
@@ -448,14 +505,14 @@ function viditelnaAdresa(email) {
     }
   }
   let zvyrazneno = false;
-  const kus = (text, bezne) => [...text].map((z) => {
-    if (bezne.test(z)) return escapuj(z);
+  const kus = (text, ...bezne) => [...text].map((z) => {
+    if (bezne.some((b) => b && b.test(z))) return escapuj(z);
     zvyrazneno = true;
     const kod = `U+${z.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")}`;
     return `<mark title="${kod}">${/[\p{Cc}\p{Cf}\p{Z}]/u.test(z) ? kod : escapuj(z)}</mark>`;
   }).join("");
   const domenaHtml = punycode ? `<mark title="punycode">${escapuj(domena)}</mark>` : kus(domena, BEZNE_DOMENA);
-  return { html: `<bdi dir="ltr">${kus(mistni, BEZNE_MISTNI)}${zavinac >= 0 ? `@${domenaHtml}` : ""}</bdi>`,
+  return { html: `<bdi dir="ltr">${kus(mistni, BEZNE_MISTNI, BEZNE_NAVIC[jazyk])}${zavinac >= 0 ? `@${domenaHtml}` : ""}</bdi>`,
     zvyrazneno, punycode };
 }
 
@@ -471,7 +528,7 @@ export const CHRANENE_TABULKY = Object.freeze(["predplatne", "platby", "relace",
 
 export function potvrzeniPrihlaseni(token, ucet = null) {
   const t = escapuj(token);
-  const jazyk = ucet && ucet.jazyk === "en" ? "en" : "cs";
+  const jazyk = jazykTextu(ucet && ucet.jazyk, TEXTY_POTVRZENI);
   const x = TEXTY_POTVRZENI[jazyk];
   const tlacitko = `<form method="post" action="/api/overeni">
 <input type="hidden" name="token" value="${t}">
@@ -481,8 +538,8 @@ export function potvrzeniPrihlaseni(token, ucet = null) {
     return stranka("cs", x.titulek, `<h1>${x.nadpis}</h1>\n<p>${x.uvod}</p>\n${tlacitko}`, 200,
       { [ZNACKA_POTVRZENI]: "1" });
   }
-  const adresa = viditelnaAdresa(ucet.email);
-  const jiny = ucet.jiny ? viditelnaAdresa(ucet.jiny) : null;
+  const adresa = viditelnaAdresa(ucet.email, jazyk);
+  const jiny = ucet.jiny ? viditelnaAdresa(ucet.jiny, jazyk) : null;
   const e = adresa.html;
   const varovani = jiny ? `\n<p class="zprava chyba" role="alert">${x.jiny(jiny.html, e)}</p>` : "";
   const znaky = (adresa.zvyrazneno || (jiny && jiny.zvyrazneno) ? `\n<p class="zprava chyba">${x.znaky}</p>` : "")
@@ -494,7 +551,7 @@ export function potvrzeniPrihlaseni(token, ucet = null) {
 // A link that is spent, expired or unknown: said on the GET already, so the
 // customer does not press a button that can only fail.
 export function neplatnyOdkaz(jazyk) {
-  const j = jazyk === "en" ? "en" : "cs";
+  const j = jazykTextu(jazyk, TEXTY_POTVRZENI);
   const x = TEXTY_POTVRZENI[j];
   return stranka(j, x.neplatny, `<h1>${x.neplatny}</h1>\n<p>${x.neplatnyText}</p>\n`
     + `<p><a class="tlacitko" href="/">${x.uvodni}</a></p>`, 410);

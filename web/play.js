@@ -44,8 +44,9 @@
       "play.ukazka.pripravuji": "Připravuji ukázku…",
       "play.ukazka.nejde": "Ukázku teď nejde založit.",
       "play.ukazka.moc": "Ukázek je teď moc najednou. Zkuste to prosím za chvíli.",
-      "play.ukazka.pruh": "Prohlížíte ukázku s vymyšlenými daty. Za 24 hodin zmizí.",
-      "play.ukazka.odejit": "Odejít z ukázky",
+      "play.ukazka.pruh": "Ukázka, za 24 hodin zmizí",
+      "play.ukazka.zacit": "Začít zdarma",
+      "play.ukazka.odejit": "Odejít",
       "play.ukazka.nekupuje": "V ukázce se nic nekupuje — předplatné si koupíte ve vlastním účtu.",
       "play.sprava": "Spravovat nebo zrušit předplatné v Google Play",
       "play.chrome": "Nákup tu teď nejde spustit — aktualizujte prosím aplikaci Google Chrome.",
@@ -80,8 +81,9 @@
       "play.ukazka.pripravuji": "Preparing the demo…",
       "play.ukazka.nejde": "The demo can't be started right now.",
       "play.ukazka.moc": "Too many demos at once right now. Please try again in a little while.",
-      "play.ukazka.pruh": "You're looking at a demo with made-up data. It disappears in 24 hours.",
-      "play.ukazka.odejit": "Leave the demo",
+      "play.ukazka.pruh": "Demo, gone in 24 hours",
+      "play.ukazka.zacit": "Start free",
+      "play.ukazka.odejit": "Leave",
       "play.ukazka.nekupuje": "Nothing is bought in the demo — you subscribe in your own account.",
       "play.sprava": "Manage or cancel the subscription in Google Play",
       "play.chrome": "The purchase can't start here — please update the Google Chrome app.",
@@ -232,13 +234,35 @@
     var pruh = prvek("div", "sg-ukazka-pruh");
     pruh.setAttribute("role", "status");
     pruh.appendChild(prvek("span", "", t("play.ukazka.pruh")));
-    var odejit = prvek("button", "tlacitko", t("play.ukazka.odejit"));
-    odejit.type = "button";
-    odejit.addEventListener("click", function () {
-      api("/api/odhlaseni", "POST").then(function () { location.replace("/"); });
+    // Both leave the demo account; „Začít zdarma“ lands at the e-mail field
+    // (kEmailu). Quiet buttons: the screen's own main action stays the one.
+    [[t("play.ukazka.zacit"), "/?zacit"], [t("play.ukazka.odejit"), "/"]].forEach(function (volba) {
+      var b = prvek("button", "tlacitko vedlejsi", volba[0]);
+      b.type = "button";
+      b.addEventListener("click", function () {
+        api("/api/odhlaseni", "POST").then(function () { location.replace(volba[1]); });
+      });
+      pruh.appendChild(b);
     });
-    pruh.appendChild(odejit);
     doc.body.insertBefore(pruh, doc.body.firstChild);
+  }
+
+  // "/?zacit": from the demo straight to signing up. The product draws its
+  // login screen after /api/ja answers, so the field is waited for (6 s at
+  // most) — and any product has one, whatever its id.
+  function kEmailu() {
+    if (!/[?&]zacit(?:[=&]|$)/.test(location.search)) return;
+    history.replaceState(history.state, "", location.pathname + location.hash);
+    var zacatek = Date.now();
+    (function zkus() {
+      var pole = Array.prototype.filter.call(doc.querySelectorAll("#email, input[type=email]"), function (e) {
+        return e.getClientRects().length > 0;
+      })[0];
+      if (pole) {
+        pole.scrollIntoView({ block: "center" });
+        pole.focus({ preventScroll: true });
+      } else if (Date.now() - zacatek < 6000) setTimeout(zkus, 120);
+    })();
   }
 
   // ── Nákup v Google Play ──────────────────────────────────────────────
@@ -549,6 +573,7 @@
     var vAplikaci = signalAplikace();
     if (vAplikaci) koren.classList.add("sg-v-aplikaci");
     napojUkazku();
+    kEmailu();
     predplatne(vAplikaci);
   }
 

@@ -71,13 +71,13 @@
    "a9e45b9dc70f3f7c6db786c67babf3bcb429bb7e0b768cd9a71fcb50782e0762"
   ],
   "email_obal.js": [
-   "f391f33cc5494a01b291e7497e20d722c3394263257001a867a8e3bf50e6cc82"
+   "06f0ccfae677c28bb3525c0be06127da9281e43439e10060066f0df04967d2a1"
   ],
   "functions/_middleware.js": [
    "c25d9c4fcbe97991fc368f31165fac28fd2d7bdc4ceeb9b2dc7691fac6df4d15"
   ],
   "functions/api/_middleware.js": [
-   "1eb4e2b5a37af247c30efc254b03e3493bb92e8bd75b14b13dae3bfadddd4247"
+   "1c1aa098c4eb970cfd1013c67a13fc093d5a343f05cf6b82b2783bb300ea7297"
   ],
   "functions/api/ai-stav.js": [
    "98fa6784d9d2b9dd55fcc31bc20beed05aaaf92d92d4eb0a0132d1799dd0eb99"
@@ -101,7 +101,7 @@
    "349b76083044c1422e8d48d95cfe768a8238a849334b39bf36414663ffdaa8e1"
   ],
   "functions/api/jazyk.js": [
-   "e0288d664de0e432747a1b62b69485fab5926e06e6c6072ee7144317c89f635a"
+   "2d6b553cbb03220c17e8eb02c3bf15ec6734cd78b5f4ec55ff38b93390c7cc35"
   ],
   "functions/api/k-fakturaci.js": [
    "f688b435ad0311f451dde9bf7d7dc0766dca264da339a75d75692b26c2060091"
@@ -164,7 +164,7 @@
    "c93c9a38a34af8b8f73fbd74d85996ef8306ad9a3f5f3c62fe4ff90f063b06a7"
   ],
   "ochrana.js": [
-   "0eaf8eebc10b7b58200b956c36d400354afc742c8c6d6400619692fbf74fe2fc"
+   "4a1c5c674c49a96a3a72cbce6edb616d8955af7cf124ce028a5048fc1f90d0a2"
   ],
   "play_nakupy.js": [
    "92f56165660bae58a15e330234ff9759142b0613946c6ca30778678ad5ca5257"
@@ -179,22 +179,22 @@
  "aktualni": {
   "ai.js": "7e95f757c7e7f8eaad7ddf57375edddc8c839bf5a3cff5ca5fe72ae50843c9e6",
   "d1_hranice.js": "f0a9b15ecd296d606a489d6e1066022c9c6acf016365383f23221fb735116b29",
-  "email_obal.js": "f391f33cc5494a01b291e7497e20d722c3394263257001a867a8e3bf50e6cc82",
+  "email_obal.js": "06f0ccfae677c28bb3525c0be06127da9281e43439e10060066f0df04967d2a1",
   "functions/_middleware.js": "c25d9c4fcbe97991fc368f31165fac28fd2d7bdc4ceeb9b2dc7691fac6df4d15",
-  "functions/api/_middleware.js": "1eb4e2b5a37af247c30efc254b03e3493bb92e8bd75b14b13dae3bfadddd4247",
+  "functions/api/_middleware.js": "1c1aa098c4eb970cfd1013c67a13fc093d5a343f05cf6b82b2783bb300ea7297",
   "functions/api/ai/mereni.js": "2073125c0fd349674a237f240d2d79722acdaa8bbb33efb687b29c792959089a",
   "functions/api/ai/nahlasit.js": "77951714a5c5dd6ba67984911d865ac5ba02dfe717038e581c226daacfb0e888",
   "functions/api/ai/nastaveni.js": "30628d2551e346f86ab08a7fcd0f1b00118b1b334733a4296be5eb508c3a975a",
   "functions/api/ai/navrh.js": "c2a8fe0823aba6e799fe88373841aea9f9097ba5705a275c4bb6f68ca2d867c1",
   "functions/api/ai/souhrn.js": "9e509005ac28f341539307843801a99e7e5562d5713dbbead7375dc1033e77d2",
-  "functions/api/jazyk.js": "e0288d664de0e432747a1b62b69485fab5926e06e6c6072ee7144317c89f635a",
+  "functions/api/jazyk.js": "2d6b553cbb03220c17e8eb02c3bf15ec6734cd78b5f4ec55ff38b93390c7cc35",
   "functions/api/odchod.js": "03ecf8f407df1114b0b467450169f9e7096784d86ca8f1ad19bf4981b26308cf",
   "functions/api/play.js": "793f2796aef43294c302af9d1a7af0ba34e67ae4098cc9d3e6aac962093b2d2f",
   "functions/api/ucet/_middleware.js": "ef68075ed053e0d9eb0cea7a68f05bb8c9b3f66ac4bb7fbd427b52a9dba85c2a",
   "functions/api/ucet/smazat.js": "111c7e33adc61bab494bd6a309c851221f6d7dded1c0a4c410c56c2a2ea546ad",
   "functions/api/ukazka-uctu.js": "b995f9938e083f224bba4e22bc57934ef83abe8c1dc5ac663c29842ba4cfbc44",
   "functions/api/ukazka.js": "c93c9a38a34af8b8f73fbd74d85996ef8306ad9a3f5f3c62fe4ff90f063b06a7",
-  "ochrana.js": "0eaf8eebc10b7b58200b956c36d400354afc742c8c6d6400619692fbf74fe2fc",
+  "ochrana.js": "4a1c5c674c49a96a3a72cbce6edb616d8955af7cf124ce028a5048fc1f90d0a2",
   "play_nakupy.js": "92f56165660bae58a15e330234ff9759142b0613946c6ca30778678ad5ca5257",
   "schranka_sifra.js": "8d2aea05e957cbec5e29930d89c3dbd2ce340597940f247aa5da7ee7e418f812",
   "zamek.js": "355c57a87aaafb2197764e4b515648bcb613412acf8b76c53aec7eb5b5bf83d2"

@@ -48,7 +48,7 @@ import "../../zamek.js";
 // report or any log.
 
 import { json, ted } from "../../spolecne.js";
-import { htmlEmailu, PRILOHA_LOGA } from "../../email_obal.js";
+import { htmlEmailu, jazykTextu, PRILOHA_LOGA } from "../../email_obal.js";
 import { zrcadliHlaseni } from "../../schranka_sifra.js";
 
 export const LHUTA_DNI = 14;
@@ -57,8 +57,11 @@ const UKAZKOVY_UCET = "@ukazka.invalid";
 export const MAX_JMENO = 120;
 const SMLOUVA = /^(objednavka|play):([1-9][0-9]{0,9})$/;
 
+// The statement and its acknowledgement exist in Czech and English; a
+// customer reading the app in another language gets the English ones, like
+// the terms they refer to. null = nobody said.
 function jazykZ(hodnota) {
-  return hodnota === "en" ? "en" : hodnota === "cs" ? "cs" : null;
+  return hodnota === "cs" ? "cs" : jazykTextu(hodnota, {}) === "en" ? "en" : null;
 }
 
 // Day and time in Prague: the firm's time, and the one the terms speak in.

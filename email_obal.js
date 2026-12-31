@@ -42,12 +42,23 @@ const LINKA = "#dcd8cf";
 const INKOUST = "#141414";
 const DRUHOTNY = "#5e5c57";
 
-const PODPIS = { cs: "aplikace od SimteGen", en: "an app by SimteGen" };
+const PODPIS = { cs: "aplikace od SimteGen", en: "an app by SimteGen", pl: "aplikacja od SimteGen",
+  de: "eine App von SimteGen" };
+
+// The language a text goes out in: the customer's own when `texty` has it;
+// English for another language the template knows — a Pole reads Czech the
+// least of all (the same rule as retez in web/simtegen.js); Czech for an
+// account without a language and for anything else, as ever.
+export function jazykTextu(jazyk, texty) {
+  if (Object.hasOwn(texty, String(jazyk))) return jazyk;
+  return Object.hasOwn(PODPIS, String(jazyk)) ? "en" : "cs";
+}
+
 // The login link's button. The only words the HTML adds, and they are a
 // control's label, not a sentence: the Czech one is the button the link
 // opens on (ochrana.potvrzeniPrihlaseni), the English one the verb of the
 // English subject ("your sign-in link").
-export const PRIHLASIT = { cs: "Přihlásit se", en: "Sign in" };
+export const PRIHLASIT = { cs: "Přihlásit se", en: "Sign in", pl: "Zaloguj się", de: "Anmelden" };
 
 export function escapuj(hodnota) {
   return String(hodnota === undefined || hodnota === null ? "" : hodnota)
@@ -162,7 +173,7 @@ function patickaHtml(jazyk) {
 // { predmet, text, produkt, barva, jazyk, tlacitko: {odkaz, popisek}, odkazy }
 // → the whole HTML document. `text` is the mail's text part, unchanged.
 export function htmlEmailu({ predmet, text, produkt, barva, jazyk, tlacitko, odkazy } = {}) {
-  const j = jazyk === "en" ? "en" : "cs";
+  const j = jazykTextu(jazyk, PODPIS);
   const nazev = String(produkt || "").trim();
   return `<!doctype html>\n<html lang="${j}">\n<head>\n<meta charset="utf-8">\n`
     + `<meta name="viewport" content="width=device-width, initial-scale=1">\n`

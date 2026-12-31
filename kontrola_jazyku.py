@@ -34,9 +34,10 @@ SEZNAM = Path(__file__).resolve().parent / "jazyky.json"
 # (simtegen.js retez), and one missing word must not stop a release.
 UPLNE = ("cs", "en")
 # What the template already has of a language's `povinne`. Empty until the
-# server (login e-mail, confirmation page, account language, AI), the policy,
-# the business confirmation and the Impressum speak it: switching the language
-# on in jazyky.json alone does not let it out.
+# server, the policy, the business confirmation and the Impressum speak it:
+# switching the language on in jazyky.json alone does not let it out. Of the
+# server Polish and German have the login e-mail, the confirmation page, the
+# account's language and the reminders; the AI helper is still missing.
 HOTOVE: dict[str, frozenset[str]] = {}
 # Not app screens: generated legal pages and the offline shell (the same
 # list as the visual check) — they get their language from their generator.
@@ -79,6 +80,10 @@ def zapnute(seznam: Path | None = None) -> list[str]:
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise ValueError(f"jazyky.json (seznam jazyků ze šablony) nejde přečíst: {type(e).__name__}") from e
     try:
+        for j, z in jazyky_sablony.items():
+            # A language without the list of what it needs would need nothing.
+            if j not in UPLNE and not (isinstance(z.get("povinne"), list) and z["povinne"]):
+                raise ValueError(f"jazyky.json: jazyk „{j}“ nemá `povinne` (co musí šablona umět, než se zapne)")
         repo = os.environ.get("GITHUB_REPOSITORY", "").rsplit("/", 1)[-1]
         return [j for j, z in jazyky_sablony.items()
                 if (z["stav"] == "vsude" or (z["stav"] == "zkouska" and (repo in z["aplikace"] or not repo)))
