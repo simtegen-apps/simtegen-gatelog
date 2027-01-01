@@ -484,7 +484,8 @@ def _pod(cesta: str, slozka: Path | None) -> bool:
         return False
 
 
-def _prostredi_wrangleru(mimo: Path | None = None, domov: Path | None = None) -> dict:
+def _prostredi_wrangleru(mimo: Path | None = None, domov: Path | None = None,
+                         docasne: Path | None = None) -> dict:
     """The allowlisted environment, plus the switches wrangler is run with.
     Mail keys stay out, so login runs in development mode. `mimo`: a folder
     nothing in the environment may point into (PATH entries are dropped
@@ -499,7 +500,12 @@ def _prostredi_wrangleru(mimo: Path | None = None, domov: Path | None = None) ->
     PC to deploy the AI gateway and the mail Worker; a check of a model's
     build must never run under that login. npm's cache and settings keep
     their real places, named explicitly, or every run would download
-    wrangler again."""
+    wrangler again.
+
+    `docasne`: the run's own temporary folder. `pages dev` keeps a
+    miniflare-<32 hex> there and deletes it only when it ends by itself; we
+    kill it, so every check left one in %TEMP% (21 thousand on the
+    developer's PC by 1. 1. 2027)."""
     env = {k: v for k, v in os.environ.items()
            if k.upper() in _PROSTREDI_POVOLENE or k.upper().startswith("LC_")}
     if domov is not None:
@@ -511,13 +517,21 @@ def _prostredi_wrangleru(mimo: Path | None = None, domov: Path | None = None) ->
             env["NPM_CONFIG_USERCONFIG"] = str(puvodni_domov / ".npmrc")
         for k in [k for k in env if k.upper() in ("HOME", "USERPROFILE", "XDG_CONFIG_HOME", "HOMEDRIVE", "HOMEPATH")]:
             del env[k]
-        env.update({"HOME": str(domov), "USERPROFILE": str(domov), "XDG_CONFIG_HOME": str(domov / "config")})
     if mimo is not None:
         for k in list(env):
             if k.upper() == "PATH":
                 env[k] = os.pathsep.join(c for c in env[k].split(os.pathsep) if not _pod(c, mimo))
             elif any(_pod(c, mimo) for c in env[k].split(os.pathsep)):
                 del env[k]
+    # After `mimo`, which knows nothing of the run's own folders: the check of
+    # a bot PR runs from a folder right in %TEMP%, so `mimo` is %TEMP% itself
+    # and would take the stand-in home away again.
+    if domov is not None:
+        env.update({"HOME": str(domov), "USERPROFILE": str(domov), "XDG_CONFIG_HOME": str(domov / "config")})
+    if docasne is not None:
+        for k in [k for k in env if k.upper() in ("TEMP", "TMP", "TMPDIR")]:
+            del env[k]
+        env.update({"TEMP": str(docasne), "TMP": str(docasne), "TMPDIR": str(docasne)})
     env.update({"CI": "true", "WRANGLER_SEND_METRICS": "false", "NO_COLOR": "1",
                 # npx, wrangler and what they start: programs from PATH only.
                 "NoDefaultCurrentDirectoryInExePath": "1"})
@@ -935,7 +949,15 @@ def api_produktu(root: Path, npx: str, stav: Path | None = None):
     tady = Path(__file__).resolve().parent
     domov = prac / "domov"
     domov.mkdir()
-    env = _prostredi_wrangleru(tady.parent if tady != Path(os.path.abspath(root)).resolve() else None, domov)
+    # One letter: Windows paths end at 260 characters.
+    docasne = prac / "t"
+    # wrangler looks for a newer version of itself (16 MB from npm) unless an
+    # answer under an hour old lies in the temporary folder; ours is new
+    # every time, so the answer is put there: the locked version.
+    (docasne / "update-check").mkdir(parents=True)
+    (docasne / "update-check" / "wrangler-latest.json").write_text(
+        json.dumps({"latest": WRANGLER.partition("@")[2], "lastUpdate": int(time.time() * 1000)}), encoding="utf-8")
+    env = _prostredi_wrangleru(tady.parent if tady != Path(os.path.abspath(root)).resolve() else None, domov, docasne)
     server = None
     log = None
 

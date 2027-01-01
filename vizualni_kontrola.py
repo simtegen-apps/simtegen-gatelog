@@ -661,8 +661,15 @@ _SBER_DAT = r"""
 (() => {
   if (window.__sgData) return;
   window.__sgData = new Set();
+  // What the product's own code says (texty_produktu): the server's sentences
+  // are the app's words under whatever key they come, the page's are labels a
+  // warning may quote.
+  const texty = __TEXTY__;
+  const serveru = new Set(texty.server), vzory = texty.vzory.map((v) => new RegExp(v, 'u'));
+  window.__sgNase = new Set([...texty.server, ...texty.web]);
+  const nase = (s) => serveru.has(s) || (/\d/.test(s) && vzory.some((v) => v.test(s)));
   const puvodni = window.fetch;
-  const pridej = (s) => { if (s.length >= 3 && s.length <= 20000 && window.__sgData.size < 20000) window.__sgData.add(s); };
+  const pridej = (s) => { if (s.length >= 3 && s.length <= 20000 && window.__sgData.size < 20000 && !nase(s)) window.__sgData.add(s); };
   const sber = (x, klic) => {
     // The app's own words may come from the server too: a state, a hint.
     if (typeof x === 'string' && /^(stav|status|chyba|napoveda)$/.test(klic || '')) return;
@@ -675,6 +682,12 @@ _SBER_DAT = r"""
     else if (Array.isArray(x)) x.forEach((y) => sber(y, klic));
     else if (x && typeof x === 'object') Object.entries(x).forEach(([k, y]) => sber(y, k));
   };
+  // What a tap unfolded, as against what the screen opens with: one tap
+  // further is where standard 5 sends the rare things (_JEDNODUCHOST).
+  document.addEventListener('click', (u) => {
+    const s = u.target && u.target.closest && u.target.closest('summary');
+    if (s && s.parentElement) s.parentElement.__sgKlep = true;
+  }, true);
   // A file the customer opens (an import) is theirs too, cell by cell.
   const bunky = (s) => {
     try { if (typeof s === 'string') s.split(/[\n;,\t<>]/, 50000).forEach((b) => sber(b.replace(/^\s*"|"\s*$/g, ''))); } catch (e) { /* not ours to break */ }
@@ -698,6 +711,87 @@ _SBER_DAT = r"""
 })()
 """
 
+# A string in the product's code, quotes and escapes off. Not a parser: an
+# apostrophe in a comment makes a wrong piece, and a wrong piece matches
+# nothing anybody ever reads on a screen.
+_RETEZEC = re.compile(r"""'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`""")
+_SQL_RETEZEC = re.compile(r"'((?:[^']|'')*)'")
+TEXTU_MAX = 6000
+
+
+def texty_produktu(root: Path) -> dict[str, list[str]]:
+    """What the product's own code can say: `server` the sentences of
+    functions/ and of the rows its migrations put in, `vzory` those with a
+    number inside as patterns, `web` the words of its page. Without it a hint
+    the server sends under the key "popis" passed for the customer's data, and
+    the screen measured simpler than it is. What the demo data writes stays
+    the customer's even when the code knows the word too (a type of a gate
+    is offered by the app and chosen by the customer)."""
+    def cti(p: Path) -> str:
+        try:
+            return p.read_text(encoding="utf-8")
+        except (OSError, ValueError):
+            return ""
+
+    def cisty(x: str) -> str:
+        return re.sub(r"\s+", " ", re.sub(r"\\u\{?([0-9a-fA-F]{4,6})\}?", lambda m: chr(int(m[1], 16) % 0x110000),
+                                         x).replace("\\n", " ").replace("\\", "")).strip()
+
+    def veta(x: str) -> bool:
+        # Words for people: a space, a capital or a Czech letter. "telefon"
+        # alone is as often a key as a word.
+        return len(x) >= 3 and len(x) <= 400 and bool(re.search(r"[^\W\d_]{2}", x)) and (
+            " " in x or not x.isascii() or x[:1].isupper())
+
+    def retezce(text: str) -> list[str]:
+        return [next(g for g in m.groups() if g is not None) for m in _RETEZEC.finditer(text)]
+
+    ukazka: set[str] = set()
+
+    def sber(x) -> None:
+        if isinstance(x, str):
+            ukazka.add(cisty(x))
+        elif isinstance(x, (list, dict)):
+            for y in x.values() if isinstance(x, dict) else x:
+                sber(y)
+
+    try:
+        sber(json.loads(cti(root / "play" / "ukazka.json") or "null"))
+    except ValueError:
+        pass
+    server: dict[str, None] = {}
+    vzory: dict[str, None] = {}
+    for p in sorted((root / "functions").rglob("*.js")) if (root / "functions").is_dir() else []:
+        for r in retezce(cti(p)):
+            if "${" in r:
+                kusy = [cisty(k) for k in re.split(r"\$\{[^}]*\}", r)]
+                if any(veta(k) for k in kusy) and len(r) <= 400:
+                    vzory[r"^\s*" + r"[\s\d.,:/%-]*".join(re.sub(r"([.*+?^$(){}|\[\]\\/])", r"\\\1", k) for k in kusy)
+                          + r"\s*$"] = None
+            elif veta(cisty(r)):
+                server[cisty(r)] = None
+    for p in sorted((root / "db" / "migrace").glob("*.sql")) if (root / "db").is_dir() else []:
+        for m in _SQL_RETEZEC.finditer(re.sub(r"--[^\n]*", "", cti(p))):
+            if veta(cisty(m[1].replace("''", "'"))):
+                server[cisty(m[1].replace("''", "'"))] = None
+    web: dict[str, None] = {}
+    for p in sorted((root / "web").glob("*.js")) if (root / "web").is_dir() else []:
+        for r in retezce(cti(p)) if p.name not in ("simtegen.js", "sw.js") else []:
+            if veta(cisty(r)):
+                web[cisty(r)] = None
+    for kus in re.split(r"<[^>]*>", re.sub(r"(?s)<(script|style)\b.*?</\1>", "", cti(root / "web" / "index.html"))):
+        if len(cisty(kus)) >= 2:
+            web[cisty(kus)] = None
+    return {"server": [x for x in server if x not in ukazka][:TEXTU_MAX], "vzory": list(vzory)[:300],
+            "web": list(web)[:TEXTU_MAX]}
+
+
+def sber_dat(root: Path | None = None) -> str:
+    """_SBER_DAT with the product's own words filled in."""
+    texty = texty_produktu(root) if root else {"server": [], "vzory": [], "web": []}
+    return _SBER_DAT.replace("__TEXTY__", json.dumps(texty))
+
+
 # What waits behind a tap (design v5: a row of the account signpost, „Další
 # údaje“) is measured too, or moving a form there would take it out of every
 # rule above. One at a time, as a person opens them: all open at once would
@@ -716,9 +810,14 @@ _ROZBALENE = """
 # template's), the customer's data, the order form (its words are the law's)
 # and a document the screen prints (data-tisk="#id") — both are what they
 # must be. A phrase counts once however many rows repeat it: repetition has
-# its own limit.
+# its own limit. What a tap unfolded counts as folded: standard 5 sends the
+# rare things one tap further, and GateLog's detail was over the limit only
+# while somebody looked at its label. The rows of a signpost are screens of
+# their own, so the open one is measured — one at a time: a persona that had
+# opened all four left a screen nobody works on.
 _JEDNODUCHOST = r"""
 (() => {
+ const zmer = () => {
   const vid = (el) => {
     const r = el.getBoundingClientRect();
     return r.width >= 2 && r.height >= 2
@@ -727,7 +826,12 @@ _JEDNODUCHOST = r"""
   // "body …": <html> itself carries sg- classes (sg-ukazka, sg-mimo-cesko),
   // and closest() would then put the whole page among the template's parts.
   const SABLONA = '.sg-start, .toast, body [class^="sg-"], body [class*=" sg-"]';
-  const mimo = (el) => el.closest(SABLONA) || el.closest('nav, .navigace, .hlavicka, .paticka, .nahlasit-chybu, .jen-ctecka');
+  // The order form and the withdrawal card are what the law makes them: none
+  // of it is anybody's to simplify. Named exactly — "souhlas" anywhere in an
+  // id or a class hid a whole form. A consent is one box and its label, and a
+  // legal link one sentence (below).
+  const PRAVNI = '[data-objednavka], #objednavka-nahled, #sg-odstoupeni';
+  const mimo = (el) => el.closest(SABLONA) || el.closest('nav, .navigace, .hlavicka, .paticka, .nahlasit-chybu, .jen-ctecka') || el.closest(PRAVNI);
   const panel = [...document.querySelectorAll('.panel, dialog[open], [role=dialog]')]
     .filter((e) => vid(e) && !e.closest(SABLONA)).pop();
   const koren = panel || document.body;
@@ -761,9 +865,31 @@ _JEDNODUCHOST = r"""
     if (!sData.has(e)) { const t = norm(e.innerText || ''); sData.set(e, bezDat(t) !== t); }
     return sData.get(e);
   };
-  // What a warning may quote: the app's own words, never the customer's.
-  const popis = (el) => '„' + (bezDat(norm(el.innerText || el.value || el.getAttribute('aria-label') || '')).slice(0, 40)
-    || 'text zákazníka') + '“';
+  const nase = window.__sgNase || new Set();
+  // Every word of the customer's data, for what bezDat cannot see: a surname
+  // alone, a name cut in the middle or printed in capitals. As it is written
+  // there: "Zavřít" on a button is not their "psa zavřít do kotce".
+  let slovaDat = null;
+  const zDat = (w) => {
+    slovaDat = slovaDat || new Set(data.flatMap((d) => d.length > 2000 ? [] : d.match(/\p{L}[\p{L}\d'’-]+/gu) || []));
+    const cele = w.replace(/^[^\p{L}\d]+|[^\p{L}\d…]+$/gu, '');
+    if (cele.length < 2) return false;
+    if (/…$/.test(cele)) return cele.length > 3 && [...slovaDat].some((d) => d.startsWith(cele.slice(0, -1)));
+    if (cele === cele.toUpperCase()) return [...slovaDat].some((d) => d.toUpperCase() === cele);
+    return slovaDat.has(cele);
+  };
+  const KONTAKT = /\S+@\S+|\+?\d[\d\s().\/-]{5,}\d/g;
+  // What a warning may quote: the app's own words, never the customer's. A
+  // label the page's code says word for word is quoted whole; in any other
+  // the capitalised words of the customer's data go too.
+  const popis = (el) => {
+    const cely = norm(el.innerText || el.value || el.getAttribute('aria-label') || el.title || '');
+    if (!cely) return '„tlačítko bez popisku“';
+    if (nase.has(cely)) return '„' + cely.slice(0, 40) + '“';
+    const slov = norm(bezDat(cely).replace(KONTAKT, ' ').replace(/\.\.\./g, '…')).split(' ');
+    const ven = slov.filter((w, i) => !(/^\p{Lu}/u.test(w) && (i || slov.length === 1) && zDat(w)));
+    return '„' + (norm(ven.join(' ')).slice(0, 40) || 'text zákazníka') + '“';
+  };
   const TLACITKA = 'button, a.tlacitko, [role=button], input[type=submit], input[type=button]';
   const popisky = (e) => [...e.querySelectorAll(TLACITKA)].filter(vid).map(popis);
 
@@ -798,6 +924,10 @@ _JEDNODUCHOST = r"""
     for (const b of e.querySelectorAll(TLACITKA)) text = text.replace(norm(b.innerText || ''), ' ');
     return text;
   };
+  // A list by the name of its box: one record in it is a row as much as
+  // three, so the count does not turn on how many the account has today.
+  const vSeznamu = (e) => Boolean(e.parentElement) && e.parentElement !== koren
+    && /(^|[-_\s])(seznam|karty|list|items)([-_\s]|$)/i.test(`${e.parentElement.className} ${e.parentElement.id}`);
   const radkyEl = new Map();
   const jeRadek = (e) => {
     if (radkyEl.has(e)) return radkyEl.get(e);
@@ -808,15 +938,18 @@ _JEDNODUCHOST = r"""
           : e.matches('.radek') || e.querySelector('.radek') ? zaznam(e) : maData(e);
       }
     } else if (e.matches(TLACITKA)) {
-      je = maData(e) && stejne(e).some((x) => x !== e && maData(x));
-    } else if (e.querySelector(TLACITKA) && !slova(bezTlacitek(e))) {
+      je = maData(e) && (vSeznamu(e) || stejne(e).some((x) => x !== e && maData(x)));
+    } else if (e.querySelector(TLACITKA) && !slova(bezTlacitek(e)) && !(maData(e) && stejne(e).some((x) => x !== e && maData(x)))) {
       // The actions of a record laid out under it, as its next sibling.
       const pred = e.previousElementSibling;
-      je = Boolean(pred) && !pred.querySelector(TLACITKA) && jeRadek(pred)
+      // The record may itself open by its name: then the only buttons of the
+      // row above are the customer's own words.
+      const jmenem = (p) => p.matches(TLACITKA) ? maData(p) : [...p.querySelectorAll(TLACITKA)].every(maData);
+      je = Boolean(pred) && jmenem(pred) && (jeRadek(pred) || (maData(pred) && stejne(pred).length > 1))
         && (/radek/.test(e.className) || stejne(e).filter((x) => x.querySelector(TLACITKA) && !slova(bezTlacitek(x))).length > 1);
     } else if (maData(e) && !e.querySelector('ul, ol, table, .seznam')) {
       const moje = popisky(e);
-      je = stejne(e).some((x) => x !== e && maData(x) && (!moje.length || popisky(x).some((t) => moje.includes(t))));
+      je = vSeznamu(e) || stejne(e).some((x) => x !== e && maData(x) && (!moje.length || popisky(x).some((t) => moje.includes(t))));
     }
     radkyEl.set(e, je);
     return je;
@@ -832,6 +965,50 @@ _JEDNODUCHOST = r"""
     return nejbliz;
   };
 
+  // The customer's rights stay in sight wherever a product puts them.
+  const PRAVA = /^(stáhnout (moje |má |svá )?data|smazat (můj |svůj )?účet|odstoupit od smlouvy|download my data|delete (my |the )?account|withdraw from)/i;
+  const pravo = (el) => el.closest('.ucet-odkazy, #stahnout-data, #smazat-ucet, #odhlasit') || PRAVA.test(norm(el.innerText || ''));
+  const LISTINY = ['zasady', 'podminky', 'odstoupen', 'zpracovatelska', 'smazani-uctu', 'privacy', 'terms', 'data-processing']
+    .map((x) => `a[href*="${x}"]`).join(', ');
+  // A consent: one tick box whose name says so or whose label names what is
+  // agreed to by a link, with its label.
+  const souhlas = (el) => {
+    const c = el.matches('input') ? el : (el.closest('label') || {}).control;
+    return Boolean(c && c.type === 'checkbox' && (/souhlas|consent/i.test(`${c.id} ${c.name}`)
+      || [...(c.labels || [])].some((l) => l.querySelector(LISTINY))));
+  };
+  // The sentence that links to a legal page, not the paragraph around it: a
+  // link to the terms used to take 76 words of help with it. Over 30 words it
+  // is no consent's sentence and only the link's own words are the law's.
+  const pravniVety = new Map();
+  const bezVety = (n) => {
+    const blok = n.parentElement.closest('p, li, label, small, div, section');
+    if (!blok || !blok.querySelector(LISTINY)) return n.nodeValue;
+    if (!pravniVety.has(blok)) {
+      const uzly = [], w = document.createTreeWalker(blok, NodeFilter.SHOW_TEXT);
+      let cele = '';
+      for (let u = w.nextNode(); u; u = w.nextNode()) {
+        // Another block between two texts ends the sentence as a full stop does.
+        const jiny = u.parentElement.closest('p, li, label, small, div, section, h1, h2, h3, button') !== blok;
+        uzly.push({u, od: cele.length, odkaz: !jiny && Boolean(u.parentElement.closest(LISTINY))});
+        cele += jiny ? '\u0000'.repeat(u.nodeValue.length) : u.nodeValue;
+      }
+      const meze = [0, ...[...cele.matchAll(/[.!?…]+(?=\s)|\u0000+/g)].map((m) => m.index + m[0].length), cele.length];
+      const ven = new Map();
+      for (const o of uzly.filter((x) => x.odkaz)) {
+        const konec = o.od + o.u.nodeValue.length;
+        let od = Math.max(...meze.filter((m) => m <= o.od)), po = Math.min(...meze.filter((m) => m >= konec));
+        if (slova(cele.slice(od, po).replace(/\u0000/g, ' ')) > 30) { od = o.od; po = konec; }
+        for (const x of uzly) {
+          const a = Math.max(od, x.od), b = Math.min(po, x.od + x.u.nodeValue.length);
+          if (a < b) ven.set(x.u, [...(ven.get(x.u) || []), [a - x.od, b - x.od]]);
+        }
+      }
+      pravniVety.set(blok, ven);
+    }
+    return (pravniVety.get(blok).get(n) || []).reduce(
+      (t, [a, b]) => t.slice(0, a) + ' '.repeat(b - a) + t.slice(b), n.nodeValue);
+  };
   const tisk = [...document.querySelectorAll('[data-tisk^="#"]')]
     .map((b) => document.getElementById(b.getAttribute('data-tisk').slice(1))).filter(Boolean);
   const fraze = new Map(), stavy = new Map();
@@ -839,9 +1016,9 @@ _JEDNODUCHOST = r"""
   const w = document.createTreeWalker(koren, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) {
     const el = n.parentElement;
-    if (!el || el.closest('svg, script, style, select, template, noscript, [data-objednavka]') || mimo(el)
+    if (!el || el.closest('svg, script, style, select, template, noscript') || mimo(el) || souhlas(el) || (el.closest(TLACITKA) && pravo(el.closest(TLACITKA)))
         || tisk.some((d) => d.contains(el)) || !vid(el)) continue;
-    const t = norm(n.nodeValue), z = bezDat(t);
+    const t = norm(bezVety(n)), z = bezDat(t);
     if (!slova(z)) continue;
     fraze.set(z.replace(/\d+/g, '0'), slova(z));
     // The words of a choice (a radio's label) are the form's, not a state.
@@ -857,20 +1034,29 @@ _JEDNODUCHOST = r"""
   document.body.appendChild(sonda);
   const akce = getComputedStyle(sonda).color;
   sonda.remove();
+  // A way to another screen, not an action on this one: a row that says so by
+  // its arrow, or a button that names the screen it opens.
+  // "Smazat stěnu ›" is an action whatever it ends with.
+  const MAZE = /^(smazat|odstranit|zrušit|delete|remove|cancel)(?!\p{L})/iu;
+  const rozcesti = (el) => !MAZE.test(norm(el.innerText || '')) && (el.closest('.rozcestnik > *') === el
+    || (el.matches('.radek') && (/[›»→]\s*$/u.test(norm(el.textContent)) || el.querySelector('use[href$="#dalsi"], use[href$="#rozbalit"]')))
+    || [...el.attributes].some((a) => a.name.startsWith('data-') && /^[\w-]+$/.test(a.value)
+      && (document.getElementById(a.value) || {classList: {contains: () => false}}).classList.contains('obrazovka')));
   const vedlejsi = [], hlavni = [], radky = new Map();
   for (const el of koren.querySelectorAll(TLACITKA)) {
     // A chip or a tab is a state, not an action; the account's three small
     // links (sign out, my data, delete) are where the standard puts them.
-    if (!vid(el) || mimo(el) || el.closest('.ucet-odkazy') || el.matches('[aria-pressed], [aria-selected], [aria-current], [role=tab], [role=radio], [role=switch]')) continue;
+    if (!vid(el) || mimo(el) || pravo(el) || rozcesti(el) || el.matches('[aria-pressed], [aria-selected], [aria-current], [role=tab], [role=radio], [role=switch]')) continue;
     const r = vRadku(el);
-    if (r) { if (r !== el) radky.set(r, (radky.get(r) || 0) + 1); }
+    // A record opened by its own name is the row, not one more button in it.
+    if (r) { if (r !== el && !(maData(el) && !slova(bezDat(norm(el.innerText || ''))))) radky.set(r, [...(radky.get(r) || []), popis(el)]); }
     else (getComputedStyle(el).backgroundColor === akce ? hlavni : vedlejsi).push(popis(el));
   }
 
-  const skupiny = new Set();
+  const skupiny = new Set(), poliCo = [];
   let poli = 0;
   for (const el of koren.querySelectorAll('input, select, textarea')) {
-    if (['hidden', 'submit', 'button', 'reset', 'image', 'search'].includes(el.type) || mimo(el)) continue;
+    if (['hidden', 'submit', 'button', 'reset', 'image', 'search'].includes(el.type) || mimo(el) || souhlas(el)) continue;
     if (!vid(el) && !(['radio', 'checkbox'].includes(el.type) && [...(el.labels || [])].some(vid))) continue;
     if (el.type === 'radio') { if (skupiny.has(el.name)) continue; skupiny.add(el.name); }
     if (el.type === 'checkbox') {
@@ -884,6 +1070,10 @@ _JEDNODUCHOST = r"""
       skupiny.add(skupina);
     }
     poli += 1;
+    // A radio's own label is one of the answers; the question is above it.
+    const otazka = el.type === 'radio' && el.closest('fieldset, [role=radiogroup], [role=group]');
+    const jmeno = norm((otazka && ((otazka.querySelector('legend') || {}).innerText || otazka.getAttribute('aria-label'))) || ((el.labels || [])[0] || {}).innerText || el.getAttribute('aria-label') || el.placeholder || el.name || '');
+    poliCo.push('„' + (norm(bezDat(jmeno).replace(KONTAKT, ' ')).slice(0, 40) || 'pole bez popisku') + '“');
   }
 
   // Length: the customer's rows past the fifth are their data, not the
@@ -896,7 +1086,8 @@ _JEDNODUCHOST = r"""
     const skupiny = {};
     for (const c of p.children) if (vid(c) && !c.matches('.pole')) (skupiny[klic(c)] = skupiny[klic(c)] || []).push(c);
     for (const s of Object.values(skupiny)) {
-      if (s.length <= 5 || s.filter(maData).length * 2 < s.length) continue;
+      // Theirs also where the page computed it (a cutting list): numbers.
+      if (s.length <= 5 || s.filter(zaznam).length * 2 < s.length) continue;
       seznamy.push(p);
       navic += Math.max(0, s[s.length - 1].getBoundingClientRect().bottom - s[4].getBoundingClientRect().bottom);
     }
@@ -904,55 +1095,99 @@ _JEDNODUCHOST = r"""
   const vysky = (vyber) => [...document.querySelectorAll(vyber)].filter(vid).reduce((a, e) => a + e.getBoundingClientRect().height, 0);
   const vyska = panel ? panel.scrollHeight
     : document.documentElement.scrollHeight - vysky('.sg-pruhy, .sg-ukazka-pruh');
-  return {slov: [...fraze.values()].reduce((a, b) => a + b, 0), hlavni: panel ? hlavni : [], vedlejsi, v_radku: Math.max(0, ...radky.values()), poli,
-          vyska: Math.max(0, vyska - navic), lista: vysky('.sg-pruh:not(.sg-pruh--dokumenty), .sg-ukazka-pruh'),
-          stavy: [...stavy.values()]};
+  const radek = [...radky.values()].sort((a, b) => b.length - a.length)[0] || [];
+  return {slov: [...fraze.values()].reduce((a, b) => a + b, 0), hlavni: panel ? hlavni : [], vedlejsi, v_radku: radek.length, poli,
+          vyska: Math.max(0, vyska - navic - vysky('[data-objednavka]')), lista: vysky('.sg-pruh:not(.sg-pruh--dokumenty), .sg-ukazka-pruh'),
+          stavy: [...stavy.values()], radek, poli_co: poliCo,
+          // Quoted only when the page's or the server's code says them.
+          slova_co: [...fraze.entries()].filter(([f]) => nase.has(f)).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([f]) => f.slice(0, 80))};
+ };
+ const otevrene = [...document.querySelectorAll('details[open]')];
+ const radky = otevrene.filter((d) => d.matches('.rozcestnik > details'));
+ const slozene = otevrene.filter((d) => d.__sgKlep && !radky.includes(d));
+ const mereni = [];
+ try {
+   slozene.forEach((d) => { d.open = false; });
+   for (const d of radky.length > 1 ? radky : [null]) {
+     if (d) radky.forEach((x) => { x.open = x === d; });
+     mereni.push(zmer());
+   }
+ } finally {
+   otevrene.forEach((d) => { d.open = true; });
+ }
+ if (mereni.length === 1) return mereni[0];
+ // The worst of them on each count, with what was counted there.
+ const nej = (k) => mereni.reduce((a, b) => (k(b) > k(a) ? b : a));
+ const s = nej((m) => m.slov), v = nej((m) => m.vedlejsi.length), r = nej((m) => m.v_radku), p = nej((m) => m.poli);
+ return {...mereni[0], slov: s.slov, slova_co: s.slova_co, vedlejsi: v.vedlejsi, v_radku: r.v_radku, radek: r.radek,
+         poli: p.poli, poli_co: p.poli_co, hlavni: nej((m) => m.hlavni.length).hlavni, vyska: nej((m) => m.vyska).vyska,
+         stavy: nej((m) => Math.max(0, ...m.stavy.map((x) => x.krat))).stavy};
 })()
 """
 
 
-def jednoduchost(m: dict | None) -> list[str]:
-    """What a phone screen has over the simplicity limits, as Czech sentences
-    with the number and the limit. Warnings: see MAX_VEDLEJSICH."""
+def prekroceni(m: dict | None) -> list[dict]:
+    """What a phone screen has over the simplicity limits: {druh, namereno,
+    limit, veta} and `co`, what was counted, for whoever has to fix it. The
+    sentence alone is what a report shows. See MAX_VEDLEJSICH."""
     if not m:
         return []
     vyska = SIRKY[1][2]
-    out = []
+    out: list[dict] = []
+
+    def pridej(druh: str, namereno: float, limit: float, veta: str, co: str = "") -> None:
+        if namereno > limit:
+            out.append({"druh": druh, "namereno": namereno, "limit": limit, "veta": veta, "co": co})
+
+    def vycet(x) -> str:
+        return ", ".join((x or [])[:MAX_PROBLEMU_NA_DRUH])
+
     # On the screen itself the older check counts them (_DRUHY "akce"); it
     # does not look into an open panel.
-    if len(m.get("hlavni") or ()) > 1:
-        out.append(f"hlavních tlačítek v otevřeném panelu {len(m['hlavni'])}, nejvýš 1: "
-                   + ", ".join(m["hlavni"][:MAX_PROBLEMU_NA_DRUH]))
-    if len(m["vedlejsi"]) > MAX_VEDLEJSICH:
-        out.append(f"vedlejších tlačítek {len(m['vedlejsi'])}, nejvýš {MAX_VEDLEJSICH}: "
-                   + ", ".join(m["vedlejsi"][:MAX_PROBLEMU_NA_DRUH]))
-    if m["v_radku"] > MAX_V_RADKU:
-        out.append(f"tlačítek v jednom řádku seznamu {m['v_radku']}, nejvýš {MAX_V_RADKU}")
-    if m["poli"] > MAX_POLI:
-        out.append(f"viditelných polí {m['poli']}, nejvýš {MAX_POLI}")
-    if m["slov"] > MAX_SLOV_APLIKACE:
-        out.append(f"slov aplikace (bez dat zákazníka) {m['slov']}, nejvýš {MAX_SLOV_APLIKACE}")
+    hlavni, vedlejsi = m.get("hlavni") or [], m["vedlejsi"]
+    pridej("hlavni", len(hlavni), 1, f"hlavních tlačítek v otevřeném panelu {len(hlavni)}, nejvýš 1: {vycet(hlavni)}")
+    pridej("vedlejsi", len(vedlejsi), MAX_VEDLEJSICH,
+           f"vedlejších tlačítek {len(vedlejsi)}, nejvýš {MAX_VEDLEJSICH}: {vycet(vedlejsi)}")
+    pridej("v_radku", m["v_radku"], MAX_V_RADKU,
+           f"tlačítek v jednom řádku seznamu {m['v_radku']}, nejvýš {MAX_V_RADKU}", vycet(m.get("radek")))
+    pridej("poli", m["poli"], MAX_POLI, f"viditelných polí {m['poli']}, nejvýš {MAX_POLI}",
+           ", ".join((m.get("poli_co") or [])[:12]))
+    pridej("slov", m["slov"], MAX_SLOV_APLIKACE,
+           f"slov aplikace (bez dat zákazníka) {m['slov']}, nejvýš {MAX_SLOV_APLIKACE}",
+           ("nejdelší: " + " / ".join(f"„{x}“" for x in m["slova_co"])) if m.get("slova_co") else "")
     obrazovek = round(m["vyska"] / vyska, 1)
-    if obrazovek > MAX_OBRAZOVEK:
-        out.append(f"délka {str(obrazovek).replace('.', ',')} obrazovky telefonu, nejvýš {MAX_OBRAZOVEK:.0f}")
+    pridej("vyska", obrazovek, MAX_OBRAZOVEK,
+           f"délka {str(obrazovek).replace('.', ',')} obrazovky telefonu, nejvýš {MAX_OBRAZOVEK:.0f}",
+           f"{round(m['vyska'])} px při výšce telefonu {vyska} px, seznam jen do pátého řádku")
     # Never the text itself: what did not come from /api/ (a file the
     # customer opened) cannot be told from the app's own words.
-    out += [f"stejný text se v řádcích opakuje {s['krat']}×, nejvýš {MAX_STAV}× ({s['prvek']})"
-            for s in m["stavy"] if s["krat"] > MAX_STAV][:3]
+    for s in [s for s in m["stavy"] if s["krat"] > MAX_STAV][:3]:
+        pridej("stav", s["krat"], MAX_STAV,
+               f"stejný text se v řádcích opakuje {s['krat']}×, nejvýš {MAX_STAV}× ({s['prvek']})")
     lista = round(m["lista"] / vyska * 100)
-    if lista > MAX_LISTA:
-        out.append(f"lišty nahoře berou {lista} % první obrazovky, nejvýš {MAX_LISTA} %")
+    pridej("lista", lista, MAX_LISTA, f"lišty nahoře berou {lista} % první obrazovky, nejvýš {MAX_LISTA} %")
     return out
 
 
-def zmer_jednoduchost(dt: "_DevTools") -> list[str]:
-    """The warnings of the screen in the browser right now. A failure of this
-    measurement is one more warning: it runs beside the checks that do return
-    a build, and must not take their findings (or a persona's shots) along."""
+def jednoduchost(m: dict | None) -> list[str]:
+    """prekroceni as Czech sentences. Warnings only."""
+    return [x["veta"] for x in prekroceni(m)]
+
+
+def zmer_prekroceni(dt: "_DevTools") -> list[dict]:
+    """prekroceni of the screen in the browser right now. A failure of this
+    measurement is one more warning (druh "chyba", which is no limit and
+    returns nothing): it runs beside the checks that do return a build, and
+    must not take their findings (or a persona's shots) along."""
     try:
-        return jednoduchost(dt.js(_JEDNODUCHOST))
+        return prekroceni(dt.js(_JEDNODUCHOST))
     except Exception as e:  # noqa: BLE001 — whatever it is, the older checks go on
-        return [f"jednoduchost se nepodařilo změřit ({type(e).__name__})"]
+        return [{"druh": "chyba", "namereno": 0, "limit": 0, "co": "",
+                 "veta": f"jednoduchost se nepodařilo změřit ({type(e).__name__})"}]
+
+
+def zmer_jednoduchost(dt: "_DevTools") -> list[str]:
+    return [x["veta"] for x in zmer_prekroceni(dt)]
 
 
 # The way in and the loading skeleton are not screens anybody works on.
@@ -1487,7 +1722,7 @@ def zkontroluj(root: Path | None = None, *, snimky: Path | None = None,
         dt.volej("Page.enable")
         dt.volej("Page.addScriptToEvaluateOnNewDocument", source=_HLIDAC_UVODNI)
         if upozorneni is not None:
-            dt.volej("Page.addScriptToEvaluateOnNewDocument", source=_SBER_DAT)
+            dt.volej("Page.addScriptToEvaluateOnNewDocument", source=sber_dat(root))
         if cookie:
             jmeno, _, hodnota = cookie.partition("=")
             dt.volej("Network.setCookie", name=jmeno, value=hodnota, url=zaklad + "/", path="/")
