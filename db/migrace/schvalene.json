@@ -1,4 +1,11 @@
 {
   "_": "GENEROVANÝ SOUBOR — schválení migrací, které mažou nebo přepisují data. Píše ho jen SimteGen (podpis klíčem z mini PC); úprava ručně nebo stavitelem schválení zneplatní.",
-  "schvaleno": []
+  "schvaleno": [
+    {
+      "soubor": "db/migrace/0010_termin_bez_oprav.sql",
+      "sha256": "9c48c8e0bad5e9c754a2d6bd8de85196c788658d252852ff5434798b5bc553a2",
+      "repo": "simtegen-apps/simtegen-gatelog",
+      "podpis": "FHLUhUZgKbkYCf3EG5AUKmACr4zkflYZlUKYQX6jqiWPBS2U/Z66G9CUkLsSnNKMvEf80ZKoJdzub3I7gsd6eRKyoLTSA2dtStzJcVZmaLkEEo73hkHMD5TNFXgBp6W7DaTfCMkfFTOVwHFVU+BfcOHdaNmMmxRxDrhcRNAF1FBlFecCMHDdaRhx6rNinJ4f6Eh/fr26ElqBVZoXWvr3rX+iIe/EWnDYlbgiaR+0pDgZNyWzSJXki08fvIXKcdg5Hzw7s7bs3VcNPXmgRiy2y/1sqxu5kLUXKgbGcbcyj1bP+IO9PuX8fj2ZDRjucwS/TiLE2nX7JJJQ608+DbXe2xKpWtou80VZ6bH52wfJ7zOh1+Qe57BmzK0VN3t6/9GXScniEuZ+D3jCUGjeatgAO5QcI7Phsd+GezeDEaxZlauY9YlIbiC4ds/swSu9bybW3h2ifg+eQL8zymBkF4DysSM5KgxrqFV9C8u1LUXmiSPpeud7S3/s1acJuRj1UkVn"
+    }
+  ]
 }

@@ -1,5 +1,5 @@
 {
- "popis": "Ukázková data Gatelogu: vymyšlení klienti servisní firmy, jejich vrata a servisy. Data servisů jsou relativní (-400d = před 400 dny), aby Termíny vždy ukázaly vrata po termínu, tento i příští měsíc (servis před 365 dny s ročním intervalem má termín dnes, takže sekce Tento měsíc je plná i poslední den v měsíci). Nastavení firmy se nemění.",
+ "popis": "Ukázková data Gatelogu: vymyšlení klienti servisní firmy, jejich vrata a servisy. Data servisů jsou relativní (-400d = před 400 dny), aby Termíny vždy ukázaly vrata po termínu, tento i příští měsíc (servis před 365 dny s ročním intervalem má termín dnes, takže sekce Tento měsíc je plná i poslední den v měsíci). Dílna — vrata 1 má opravu novější než prohlídku a přesto je po termínu: oprava termín neposouvá. Nastavení firmy se nemění.",
  "kroky": [
   {
    "pozadavek": "POST /api/vrata",
@@ -165,27 +165,6 @@
    "pozadavek": "POST /api/servisy",
    "telo": {
     "vrata_id": "{g4}",
-    "datum": "-380d",
-    "druh": "oprava",
-    "technik": "Jana Horká",
-    "body": {
-     "mechanika": "zavada",
-     "vedeni": "ok",
-     "pohon": "ok",
-     "sila": "ok",
-     "fotobunky": "ok",
-     "odblokovani": "ok",
-     "vystraha": "ok",
-     "ovladani": "ok"
-    },
-    "zavady": "Prasklá torzní pružina, vyměněna za novou. Vrata seřízena.",
-    "vysledek": "vyhovuje"
-   }
-  },
-  {
-   "pozadavek": "POST /api/servisy",
-   "telo": {
-    "vrata_id": "{g4}",
     "datum": "-200d",
     "druh": "prohlidka",
     "technik": "Petr Malý",
@@ -199,6 +178,27 @@
      "vystraha": "ok",
      "ovladani": "ok"
     },
+    "vysledek": "vyhovuje"
+   }
+  },
+  {
+   "pozadavek": "POST /api/servisy",
+   "telo": {
+    "vrata_id": "{g4}",
+    "datum": "-60d",
+    "druh": "oprava",
+    "technik": "Jana Horká",
+    "body": {
+     "mechanika": "nehodnoceno",
+     "vedeni": "nehodnoceno",
+     "pohon": "nehodnoceno",
+     "sila": "nehodnoceno",
+     "fotobunky": "nehodnoceno",
+     "odblokovani": "nehodnoceno",
+     "vystraha": "nehodnoceno",
+     "ovladani": "nehodnoceno"
+    },
+    "zavady": "Prasklá torzní pružina, vyměněna za novou. Vrata seřízena.",
     "vysledek": "vyhovuje"
    }
   },

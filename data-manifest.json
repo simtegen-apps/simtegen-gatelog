@@ -424,7 +424,8 @@
         "titulek": "Servisní historie a QR štítek",
         "kliky": [
           "a[data-sekce=\"vrata\"]",
-          "#vrata-seznam a[href^=\"#vrata/\"]"
+          "#vrata-seznam a[href^=\"#vrata/\"]",
+          "#detail-stitek > summary"
         ],
         "tablet": true
       },
@@ -445,7 +446,7 @@
         "kliky": [
           "a[data-sekce=\"vrata\"]",
           "#vrata-seznam a[href^=\"#vrata/\"]",
-          "#detail-protokol"
+          "#detail-historie a"
         ]
       }
     ],

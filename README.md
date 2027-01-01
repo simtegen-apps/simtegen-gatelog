@@ -1,22 +1,33 @@
-# Gatelog — servisní kniha vrat a bran (v1.0, build 43)
+# Gatelog — servisní kniha vrat a bran (v1.0, build 45)
 
 Webová aplikace pro drobné servisní firmy vrat, bran a pohonů: evidence vrat
 podle klientů (Vrata → Přidat klienta / Přidat vrata), zápis servisu s kontrolními body a tiskem protokolu, termíny
 příštích prohlídek, připomínky klientům e-mailem jedním klepnutím (Termíny →
 Odeslat připomínky, jednomu klientovi detail vrat → Odeslat připomínku) a veřejný QR štítek na vrata (`/stitek?k=KOD`), který ukazuje
 servis vrat a kontakt na firmu, nikdy údaje klienta. Česky i anglicky (jazyk
-zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
+zařízení, ručně v Účtu → Nastavení). Specifikace a odchylky k potvrzení: `SPEC.md`.
+
+- Termín příští prohlídky počítá jen `prepocitejTermin` v `gatelog.js`: poslední prohlídka
+  nebo montáž (nebo servis před evidencí) a k ní interval vrat. Oprava termín neposouvá.
+  Dosavadní termíny podle toho jednorázově přepočetla migrace `0010_termin_bez_oprav.sql`.
+- Zápis servisu: neoznačený bod prohlídky se uloží jako v pořádku a říká to tlačítko uložení,
+  u opravy a montáže jako nehodnocený. Výsledek bez předvolby je povinný, jakmile některý bod
+  není v pořádku; hlídá to i server (`vysledek_chybi`).
+- Přidání vrat: klient se vybírá z nabídky (`klient_id`), samotné jméno vždy založí nového.
+  Nabídka hledá i podle adresy, e-mailu a telefonu a zůstává otevřená, dokud si člověk nevybere.
+  E-mail a telefon známého klienta se jen doplní, vyplněné se nepřepíšou.
+- Účet je rozcestník: Firma, Předplatné, Nastavení, Pomoc; odhlášení, data a smazání účtu pod ním.
 
 - Frontend: `web/index.html` + `web/aplikace.js` (obrazovky podle `#adresy`),
   `web/stitek.html` + `web/stitek.js` (veřejný štítek), `web/odhlaseni.html` +
   `web/odhlaseni.js` (odhlášení příjemce připomínek), `web/kontakt.html` +
   `web/kontakt.js` (Kontakt a nahlášení obsahu: e-mail kontaktního místa
   z `kontakt_email` v manifestu a formulář, který připraví e-mail oznamovatele;
-  odkaz v Účtu/Nastavení, v patičce a na štítku), `web/qr.js` (QR kodér bez
-  knihoven, načítá se až v detailu vrat), slova v `web/texty.js`.
+  odkaz v Účtu pod Pomoc, v patičce a na štítku), `web/qr.js` (QR kodér bez
+  knihoven, načítá se až po otevření QR štítku v detailu vrat), slova v `web/texty.js`.
 - API: `functions/api/{firma,klienti,vrata,servisy,terminy,pripominky,stitek,odhlaseni-pripominek}`,
   sdílené pomůcky v `gatelog.js`, data v migracích `db/migrace/0007_servisni_kniha.sql`,
-  `0008_odhlasene_adresy.sql` a `0009_odhlasovaci_odkazy.sql`.
+  `0008_odhlasene_adresy.sql`, `0009_odhlasovaci_odkazy.sql` a `0010_termin_bez_oprav.sql`.
 - Smazání účtu: `functions/api/ucet/smazat/_middleware.js` smaže tabulky produktu po jednom
   příkazu a pak předá šablonovému `smazat.js` (jedna dávka přes všechny tabulky přetekla
   v lokální D1 limit podžurnálu: `SQLITE_CANTOPEN`). Účet s nákupem v Google Play bez
@@ -30,7 +41,7 @@ zařízení, ručně v Účtu). Specifikace a odchylky k potvrzení: `SPEC.md`.
   posledních 7 dní zkušební doby, 14 dní předplatného a po vypršení, jindy je v Účtu jen znění
   souhlasu spotřebitele k přečtení. Ve zkušební době karta předplatného v prohlížeči ukazuje
   cenu z `web/cenik.json` a den, od kterého půjde objednat (den jen v Česku).
-  V prohlížeči je v Účtu i Přidat na plochu.
+  V prohlížeči je v Účtu → Nastavení i Přidat na plochu.
   Kontakt a náhled štítku (`?z=aplikace`) mají „Zpět do aplikace“.
 - Připomínky jdou lidem, kteří nejsou naši zákazníci, proto mají pojistky: 20 volání
   za hodinu a 10 e-mailů denně na zkušební účet, 100 na skutečně zaplacený (ochranná

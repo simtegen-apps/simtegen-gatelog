@@ -1,1 +1,2 @@
-E-maily s připomínkou servisu mají stejnou barvu jako aplikace. Připomínku si na ukázkových datech vyzkoušíte hned, bez vyplňování údajů firmy. Vaše data a termíny zůstávají stejné.
+Termín příští prohlídky posouvá jen prohlídka a montáž, oprava už ne. Termíny posunuté opravou se vrátily podle poslední prohlídky, některá vrata proto můžou být po termínu. Vrata jen s opravou jsou bez termínu.
+Prohlídku bez závad uložíte jedním tlačítkem. Známého klienta při přidání vrat vyberete z nabídky. Účet má čtyři přehledné řádky. Tisk a mazání jsou pod Více.

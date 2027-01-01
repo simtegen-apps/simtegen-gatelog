@@ -92,7 +92,7 @@
         {
           "jako": "A",
           "pozadavek": "POST /api/servisy",
-          "telo": {"vrata_id": "{vrata}", "datum": "-340d", "body": {}},
+          "telo": {"vrata_id": "{vrata}", "datum": "-340d", "body": {}, "vysledek": "vyhovuje"},
           "ocekavam": 200,
           "obsahuje": ["\"pristi_servis\":"],
           "uloz": {"pristi": "pristi_servis"}
@@ -124,7 +124,7 @@
         {
           "jako": "A",
           "pozadavek": "POST /api/servisy",
-          "telo": {"vrata_id": "{vrata}", "datum": "-400d", "body": {}},
+          "telo": {"vrata_id": "{vrata}", "datum": "-400d", "body": {}, "vysledek": "vyhovuje"},
           "ocekavam": 200
         },
         {
@@ -262,7 +262,7 @@
         {
           "jako": "A",
           "pozadavek": "POST /api/servisy",
-          "telo": {"vrata_id": "{vrata}", "datum": "-30d", "body": {}},
+          "telo": {"vrata_id": "{vrata}", "datum": "-30d", "body": {}, "vysledek": "vyhovuje"},
           "ocekavam": 200
         },
         {
@@ -315,7 +315,7 @@
         {
           "jako": "A",
           "pozadavek": "POST /api/servisy",
-          "telo": {"vrata_id": "{vrata}", "datum": "-10d", "technik": "UAT-technik-A", "body": {}},
+          "telo": {"vrata_id": "{vrata}", "datum": "-10d", "technik": "UAT-technik-A", "body": {}, "vysledek": "vyhovuje"},
           "ocekavam": 200,
           "uloz": {"servis": "id"}
         },
@@ -380,7 +380,7 @@
         {
           "jako": "A",
           "pozadavek": "POST /api/servisy",
-          "telo": {"vrata_id": "{vrata}", "datum": "-50d", "technik": "UAT-technik-O", "body": {}},
+          "telo": {"vrata_id": "{vrata}", "datum": "-50d", "technik": "UAT-technik-O", "body": {}, "vysledek": "vyhovuje"},
           "ocekavam": 200
         },
         {
@@ -414,6 +414,250 @@
       ]
     },
     {
+      "nazev": "Servisák A zapíše po prohlídce novější opravu a termín příští prohlídky zůstane stejný; posune ho až montáž",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-T1"}, "oznaceni": "UAT-vrata-T1", "interval_mesicu": 12},
+          "ocekavam": 200,
+          "uloz": {"vrata": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-200d", "druh": "prohlidka", "body": {"mechanika": "ok", "vedeni": "ok", "pohon": "ok", "sila": "ok", "fotobunky": "ok", "odblokovani": "ok", "vystraha": "ok", "ovladani": "ok"}},
+          "ocekavam": 200,
+          "uloz": {"termin": "pristi_servis"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-20d", "druh": "oprava", "body": {}, "zavady": "Vyměněná pružina UAT-oprava-T1", "vysledek": "vyhovuje"},
+          "ocekavam": 200,
+          "obsahuje": ["\"pristi_servis\":{termin}"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{vrata}",
+          "ocekavam": 200,
+          "obsahuje": ["\"pristi_servis\":{termin}", "\"druh\":\"oprava\""]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-10d", "druh": "montaz", "body": {}, "vysledek": "vyhovuje"},
+          "ocekavam": 200,
+          "neobsahuje": ["\"pristi_servis\":{termin}", "\"pristi_servis\":null"]
+        }
+      ]
+    },
+    {
+      "nazev": "Servisák A zapíše k vratům bez prohlídky jen opravu a zůstanou bez termínu; s datem servisu před evidencí se termín počítá z něj",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-T2"}, "oznaceni": "UAT-vrata-T2"},
+          "ocekavam": 200,
+          "uloz": {"bez": "id", "klient": "klient_id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{bez}", "datum": "-20d", "druh": "oprava", "body": {}, "vysledek": "s_vyhradou"},
+          "ocekavam": 200,
+          "obsahuje": ["\"pristi_servis\":null"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient_id": "{klient}", "oznaceni": "UAT-vrata-T3", "posledni_servis": "-100d"},
+          "ocekavam": 200,
+          "uloz": {"pred": "id", "termin": "pristi_servis"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{pred}", "datum": "-20d", "druh": "oprava", "body": {}, "vysledek": "vyhovuje"},
+          "ocekavam": 200,
+          "obsahuje": ["\"pristi_servis\":{termin}"],
+          "neobsahuje": ["\"pristi_servis\":null"]
+        }
+      ]
+    },
+    {
+      "nazev": "Servisák A bez výsledku neuloží prohlídku se závadou nebo nehodnoceným bodem, opravu ani montáž; v historii nic nepřibude",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-V"}, "oznaceni": "UAT-vrata-V"},
+          "ocekavam": 200,
+          "uloz": {"vrata": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-10d", "druh": "prohlidka", "zavady": "Znečištěná fotobuňka", "body": {"mechanika": "ok", "vedeni": "ok", "pohon": "ok", "sila": "ok", "fotobunky": "zavada", "odblokovani": "ok", "vystraha": "ok", "ovladani": "ok"}},
+          "ocekavam": 422,
+          "obsahuje": ["vysledek_chybi", "Vyberte výsledek."]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-10d", "druh": "prohlidka", "body": {"mechanika": "ok", "vedeni": "ok", "pohon": "ok", "sila": "nehodnoceno", "fotobunky": "ok", "odblokovani": "ok", "vystraha": "ok", "ovladani": "ok"}},
+          "ocekavam": 422,
+          "obsahuje": ["vysledek_chybi"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-10d", "druh": "oprava", "zavady": "Výměna pružiny", "body": {}},
+          "ocekavam": 422,
+          "obsahuje": ["vysledek_chybi"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-10d", "druh": "montaz", "body": {}, "vysledek": "neznamy"},
+          "ocekavam": 422,
+          "obsahuje": ["vysledek_chybi"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{vrata}",
+          "ocekavam": 200,
+          "obsahuje": ["\"servisy\":[]", "\"pristi_servis\":null"]
+        }
+      ]
+    },
+    {
+      "nazev": "Servisák A uloží prohlídku se všemi body v pořádku a v historii má výsledek Vyhovuje a nový termín",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-W"}, "oznaceni": "UAT-vrata-W", "interval_mesicu": 6},
+          "ocekavam": 200,
+          "obsahuje": ["\"pristi_servis\":null"],
+          "uloz": {"vrata": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-1d", "druh": "prohlidka", "body": {"mechanika": "ok", "vedeni": "ok", "pohon": "ok", "sila": "ok", "fotobunky": "ok", "odblokovani": "ok", "vystraha": "ok", "ovladani": "ok"}},
+          "ocekavam": 200,
+          "neobsahuje": ["\"pristi_servis\":null"],
+          "uloz": {"termin": "pristi_servis"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{vrata}",
+          "ocekavam": 200,
+          "obsahuje": ["\"vysledek\":\"vyhovuje\"", "\"pristi_servis\":{termin}"]
+        }
+      ]
+    },
+    {
+      "nazev": "Servisák A doplní e-mail známému klientovi při přidání vrat, vyplněný se nepřepíše a stejné jméno založí druhého klienta",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-E"}, "oznaceni": "UAT-vrata-E1"},
+          "ocekavam": 200,
+          "uloz": {"prvni": "klient_id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient_id": "{prvni}", "klient_email": "uat-doplneny@example.cz", "oznaceni": "UAT-vrata-E2"},
+          "ocekavam": 200,
+          "uloz": {"druha": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{druha}",
+          "ocekavam": 200,
+          "obsahuje": ["uat-doplneny@example.cz"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient_id": "{prvni}", "klient_email": "uat-prepsany@example.cz", "oznaceni": "UAT-vrata-E3"},
+          "ocekavam": 200,
+          "uloz": {"treti": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{treti}",
+          "ocekavam": 200,
+          "obsahuje": ["uat-doplneny@example.cz"],
+          "neobsahuje": ["uat-prepsany@example.cz"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-E"}, "oznaceni": "UAT-vrata-E4"},
+          "ocekavam": 200,
+          "neobsahuje": ["\"klient_id\":{prvni},"],
+          "uloz": {"ctvrta": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{ctvrta}",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-klient-E"],
+          "neobsahuje": ["uat-doplneny@example.cz"]
+        }
+      ]
+    },
+    {
+      "nazev": "Servisák B nevidí vrata ani klienty účtu A, nepřidá k nim vrata, e-mail ani servis a nic v nich nezmění",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-C"}, "oznaceni": "UAT-vrata-C", "posledni_servis": "-400d"},
+          "ocekavam": 200,
+          "uloz": {"vrata": "id", "klient": "klient_id"}
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient_id": "{klient}", "klient_email": "uat-cizi@example.cz", "oznaceni": "UAT-cizi-B"},
+          "ocekavam": 422,
+          "obsahuje": ["klient_neznamy"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-5d", "druh": "prohlidka", "body": {}, "vysledek": "vyhovuje"},
+          "ocekavam": 404
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/terminy",
+          "ocekavam": 200,
+          "neobsahuje": ["UAT-vrata-C", "UAT-klient-C"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/vrata",
+          "ocekavam": 200,
+          "neobsahuje": ["UAT-vrata-C", "UAT-klient-C", "UAT-cizi-B"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{vrata}",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-vrata-C", "\"servisy\":[]"],
+          "neobsahuje": ["uat-cizi@example.cz"]
+        }
+      ]
+    },
+    {
       "nazev": "Příjemce se odhlásí jen náhodným odkazem ze své připomínky; vymyšlený odkaz nic nezapíše a další připomínka neodejde",
       "kroky": [
         {
@@ -438,7 +682,7 @@
         {
           "jako": "A",
           "pozadavek": "POST /api/servisy",
-          "telo": {"vrata_id": "{vrata1}", "datum": "-400d", "body": {}},
+          "telo": {"vrata_id": "{vrata1}", "datum": "-400d", "body": {}, "vysledek": "vyhovuje"},
           "ocekavam": 200
         },
         {
@@ -475,7 +719,7 @@
         {
           "jako": "A",
           "pozadavek": "POST /api/servisy",
-          "telo": {"vrata_id": "{vrata2}", "datum": "-400d", "body": {}},
+          "telo": {"vrata_id": "{vrata2}", "datum": "-400d", "body": {}, "vysledek": "vyhovuje"},
           "ocekavam": 200
         },
         {
@@ -696,7 +940,7 @@
         {
           "jako": "B",
           "pozadavek": "POST /api/servisy",
-          "telo": {"vrata_id": "{vrata}", "datum": "-400d", "body": {}},
+          "telo": {"vrata_id": "{vrata}", "datum": "-400d", "body": {}, "vysledek": "vyhovuje"},
           "ocekavam": 200
         },
         {
@@ -727,7 +971,7 @@
         {
           "jako": "B",
           "pozadavek": "POST /api/servisy",
-          "telo": {"vrata_id": "{vrata}", "datum": "-5d", "technik": "UAT-technik-B", "body": {}},
+          "telo": {"vrata_id": "{vrata}", "datum": "-5d", "technik": "UAT-technik-B", "body": {}, "vysledek": "vyhovuje"},
           "ocekavam": 200
         },
         {
