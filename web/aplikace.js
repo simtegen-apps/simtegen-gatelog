@@ -365,7 +365,7 @@
     return li;
   }
 
-  function radekTabulky(r) {
+  function radekTabulky(r, seStavem) {
     var tr = prvek("tr");
     // Client and gate in one cell (client bold, gate under it): three
     // columns fit the tablet's narrower table without breaking every word.
@@ -377,6 +377,7 @@
     td.appendChild(prvek("div", "popisek", r.oznaceni));
     tr.appendChild(td);
     tr.appendChild(oznacPoTerminu(prvek("td", "", SimteGen.datum(r.pristi_servis, { dny: true })), r.pristi_servis));
+    if (!seStavem) return tr;
     var stavBunka = prvek("td", "", textStavu(r));
     var zavolat = odkazZavolat(r);
     if (zavolat) {
@@ -400,7 +401,11 @@
     $("sekce-" + klic).hidden = !radky.length;
     var zobraz = prvnichPet(klic, radky);
     $("seznam-" + klic).replaceChildren.apply($("seznam-" + klic), zobraz.map(radekTerminu));
-    $("tabulka-" + klic).replaceChildren.apply($("tabulka-" + klic), zobraz.map(radekTabulky));
+    // The status column only when a row on screen has something to say in it.
+    var tabulka = $("tabulka-" + klic);
+    var seStavem = zobraz.some(textStavu);
+    tabulka.parentNode.querySelector("th:last-child").hidden = !seStavem;
+    tabulka.replaceChildren.apply(tabulka, zobraz.map(function (r) { return radekTabulky(r, seStavem); }));
   }
 
   function vykresliTerminy() {
@@ -724,9 +729,9 @@
         if (v.id === vybrana) a.setAttribute("aria-current", "true");
         var hlavni = prvek("span", "hlavni");
         hlavni.appendChild(celyNazev(v.oznaceni));
-        hlavni.appendChild(prvek("span", "", t("druh." + v.druh)));
+        // The drive tells more than the type; the type is in the gate's detail.
         var pohon = [v.vyrobce_pohonu, v.model_pohonu].filter(Boolean).join(" ");
-        if (pohon) hlavni.appendChild(prvek("span", "rozmer", pohon));
+        hlavni.appendChild(pohon ? prvek("span", "rozmer", pohon) : prvek("span", "", t("druh." + v.druh)));
         a.appendChild(hlavni);
         a.appendChild(oznacPoTerminu(prvek("span", "vpravo",
           v.pristi_servis ? SimteGen.datum(v.pristi_servis) : t("vrata.bez_terminu")), v.pristi_servis));
@@ -1125,6 +1130,8 @@
     prepniDetail("obsah");
     $("detail-nazev").textContent = v.oznaceni;
     $("detail-podnadpis").textContent = [v.klient.nazev, v.adresa].filter(Boolean).join(" · ");
+    // Only here, for the signed-in firm: never on the label or in the protocol.
+    $("detail-email").textContent = v.klient.email || t("stav.bez_emailu");
     var pohon = [t("druh." + v.druh), [v.vyrobce_pohonu, v.model_pohonu].filter(Boolean).join(" ")];
     if (v.vyrobni_cislo) pohon.push(t("detail.vyrobni_cislo", { cislo: v.vyrobni_cislo }));
     if (v.rok_montaze) pohon.push(t("detail.rok", { rok: String(v.rok_montaze) }));
@@ -1215,7 +1222,8 @@
     nazev.setAttribute("data-oznacit", "nehodnoceno");
     Object.assign(nazev.style, { minHeight: "var(--dotyk)", padding: "0", border: "0", background: "none",
       font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer" });
-    nazev.appendChild(celyNazev(t("bod." + bod)));
+    // What mechanics covers is written out in the protocol.
+    nazev.appendChild(celyNazev(t(bod === "mechanika" ? "bod.mechanika_kratce" : "bod." + bod)));
     nazev.appendChild(prvek("span"));
     li.appendChild(nazev);
     var zavada = prvek("button", "tlacitko vedlejsi", t("stav_bodu.zavada"));
@@ -1242,8 +1250,20 @@
     var znacka = tlacitko.getAttribute("data-oznacit");
     nastavPole(pole, pole.value === znacka ? "" : znacka);
   });
+  // A missing result is reported on saving only: not on leaving the field
+  // (simtegen.js checks on focusout), and another type drops the old report —
+  // a change of a field not required for the moment makes simtegen.js clear it.
+  var poleVysledku = $("servis-vysledek");
+  poleVysledku.addEventListener("focusout", function (e) { e.stopPropagation(); });
   Array.prototype.forEach.call(formServis.querySelectorAll("[data-druh]"), function (b) {
-    b.addEventListener("click", function () { nastavPole(formServis.elements.druh, b.getAttribute("data-druh")); });
+    b.addEventListener("click", function () {
+      var druh = b.getAttribute("data-druh");
+      if (druh === formServis.elements.druh.value) return;
+      nastavPole(formServis.elements.druh, druh);
+      poleVysledku.required = false;
+      nastavPole(poleVysledku, poleVysledku.value);
+      poleVysledku.required = true;
+    });
   });
 
   // An item without a mark: in order after an inspection (the button says so
@@ -1417,7 +1437,7 @@
   // A label and its value. styl.css keeps table headers on one line
   // (white-space: nowrap); a long checklist item ("Síla zavírání a reverzace
   // na překážku") then pushed the value out of sight on a phone and off the
-  // printed page. Here the label wraps and the value keeps its line.
+  // printed page. Here the label wraps.
   function radekUdaju(nazev, hodnota, zvyraznit) {
     var tr = prvek("tr");
     var th = prvek("th", "", nazev);
@@ -1463,7 +1483,10 @@
       }));
       $("protokol-body").replaceChildren.apply($("protokol-body"), BODY.map(function (b) {
         var hodnota = s.body[b] || "nehodnoceno";
-        return radekUdaju(t("bod." + b), t("stav_bodu." + hodnota), hodnota === "zavada");
+        var tr = radekUdaju(t("bod." + b), t("stav_bodu." + hodnota), hodnota === "zavada");
+        // The result keeps its line, on a phone and on paper.
+        tr.lastChild.style.whiteSpace = "nowrap";
+        return tr;
       }));
       $("protokol-zavady-obal").hidden = !s.zavady;
       $("protokol-zavady-nadpis").textContent = popisekPopisu(s.druh);
