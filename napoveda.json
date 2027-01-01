@@ -7,7 +7,7 @@
     },
     {
       "nadpis": "Jak přidat klienta a vrata",
-      "text": "- Otevřete Vrata a klepněte na Přidat vrata.\n- Začněte psát jméno klienta. Známého vyberte z nabídky, nové jméno založí nového klienta.\n- Dva klienti stejného jména zůstanou zvlášť. V nabídce je poznáte podle adresy, e-mailu nebo telefonu.\n- Zadejte označení vrat (např. Garáž 1). Z data posledního servisu aplikace spočítá příští termín.\n- Adresa, pohon a interval prohlídek jsou pod Další údaje. Interval je 12 měsíců, dokud ho nezměníte.\n- Klienta bez vrat založíte přes Přidat klienta.\n- Vrata nebo klienta smažete v jejich úpravě pod Více."
+      "text": "- Otevřete Vrata a klepněte na Přidat vrata.\n- Začněte psát jméno klienta. Na známého klepněte v nabídce pod polem, nové jméno založí nového klienta.\n- Nemá známý klient e-mail? Doplníte ho rovnou v tomto formuláři.\n- Dva klienti stejného jména zůstanou zvlášť. V nabídce je poznáte podle adresy, e-mailu nebo telefonu.\n- Zadejte označení vrat (např. Garáž 1). Z data posledního servisu aplikace spočítá příští termín.\n- Adresa, pohon a interval prohlídek jsou pod Další údaje. Interval je 12 měsíců, dokud ho nezměníte.\n- Klienta bez vrat založíte přes Přidat klienta.\n- Vrata nebo klienta smažete v jejich úpravě pod Více."
     },
     {
       "nadpis": "Jak zapsat servis",
@@ -65,7 +65,7 @@
       },
       {
         "nadpis": "Adding a client and a gate",
-        "text": "- Open Gates and tap Add a gate.\n- Start typing the client's name. Pick a known client from the list; a new name adds a new client.\n- Two clients with the same name stay separate. In the list you tell them apart by address, e-mail or phone.\n- Enter a gate label (e.g. Garage 1). From the date of the last service the app works out the next due date.\n- Address, drive and inspection interval are under More details. The interval is 12 months until you change it.\n- To add a client without a gate, use Add a client.\n- To delete a gate or a client, open it for editing and look under More."
+        "text": "- Open Gates and tap Add a gate.\n- Start typing the client's name. Tap a known client in the list below the field; a new name adds a new client.\n- Known client without an e-mail? Add it right in this form.\n- Two clients with the same name stay separate. In the list you tell them apart by address, e-mail or phone.\n- Enter a gate label (e.g. Garage 1). From the date of the last service the app works out the next due date.\n- Address, drive and inspection interval are under More details. The interval is 12 months until you change it.\n- To add a client without a gate, use Add a client.\n- To delete a gate or a client, open it for editing and look under More."
       },
       {
         "nadpis": "Logging a service",

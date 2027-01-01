@@ -166,6 +166,10 @@ DATOVÝ MODEL
 - Číslo stavby je v celém dokumentu 45, schválený text uváděl v nadpisu 45 a dál 44.
 - Snímek „Servisní historie a QR štítek“ pro obchod klepne navíc na „QR štítek“, protože štítek je nově sbalený a snímek by ho neukázal.
 - Přidat vrata s jediným klientem v evidenci ho už předem nevybere. Pole je prázdné a klient je v nabídce po klepnutí do něj.
+- Nabídka klientů v Přidat vrata je seznam tlačítek přímo pod polem, hledá i podle adresy, e-mailu a telefonu a nezmizí při odchodu z pole. Modeloví zákazníci v ní dřív klienta nedokázali vybrat.
+- Pod polem Klient přibyly dvě věty: „Známého klienta vyberte z nabídky, jinak se založí nový.“ a v prázdné evidenci „Nový klient. V evidenci zatím žádný není.“ Upozornění na stejné jméno nově dodává „můžete ho vybrat z nabídky“.
+- Prázdná evidence ve Vratech neukazuje hledání, jen „Přidat vrata“ a „Naplnit ukázkovými daty“.
+- Pod otevřeným panelem nejde stránku ovládat a odkazy „Upravit“ u klientů jsou po tu dobu skryté.
 - U opravy a montáže je nad rozbalenými body věta „Neoznačené body se uloží jako nehodnocené.“ a klepnutí na název tam nic nedělá.
 - Řádek výrobce je jen v Účtu. Šablona ho kreslí na jediné místo, z patičky úvodu proto zmizí.
 
@@ -176,7 +180,7 @@ NA TELEFONU (náhled, „Vyzkoušet ukázku“)
 3. Nový zápis: nic není předem označené. U Fotobuněk klepněte na Závada. Tlačítko řekne „Uložit: 1 závada, ostatní v pořádku“ a objeví se popis a výsledek bez předvolby. Bez výsledku uložit nejde.
 4. Závadu zrušte a klepněte na název bodu. Tlačítko řekne „Uložit: 1 nehodnoceno, ostatní v pořádku“, popis chybí, výsledek je povinný.
 5. Zapněte Oprava: body jsou sbalené, výsledek není vybraný. Uložte ji a zkontrolujte, že datum příští prohlídky zůstalo stejné.
-6. Vrata, „Přidat vrata“: napište „SVJ“ a vyberte SVJ Lipová 12. Pole pro e-mail zmizí. U klienta Dvořákovi zůstane. Napište celé jméno bez výběru: aplikace upozorní, že založí nového klienta.
+6. Vrata, „Přidat vrata“: napište „SVJ“ a vyberte SVJ Lipová 12. Pole pro e-mail zmizí. Pak napište „Dvořák“, klepněte na Dvořákovi, vyplňte e-mail dvorak@example.cz a označení a uložte. E-mail je pak u klienta pod „Upravit“ a Dvořákovi jsou ve Vratech jen jednou. Nakonec napište celé jméno bez výběru: aplikace upozorní, že založí nového klienta.
 7. Protokol otevřete z historie vrat. Tisk a smazání jsou pod „Více“. Štítek je v detailu pod „QR štítek“.
 8. Účet: 4 řádky a pod nimi Odhlásit se, Stáhnout moje data, Smazat účet. Odhlásit na všech zařízeních je v Nastavení, kontakt a doporučení v Pomoci.
 9. Totéž projděte anglicky a na šířce tabletu a notebooku.

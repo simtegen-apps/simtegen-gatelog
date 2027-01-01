@@ -199,7 +199,7 @@
               <button type="button" class="tlacitko" data-akce="pridat-vrata" data-t="vrata.pridat">Přidat vrata</button>
               <button type="button" class="tlacitko vedlejsi" data-akce="pridat-klienta" data-t="klient.pridat">Přidat klienta</button>
             </div>
-            <div class="pole">
+            <div class="pole" id="vrata-hledani">
               <label for="hledat" data-t="vrata.hledat">Hledat</label>
               <input id="hledat" type="search" autocomplete="off" placeholder="Klient, adresa, označení, pohon"
                      data-t-placeholder="vrata.hledat_priklad">
@@ -538,15 +538,13 @@
         <form id="form-vrata" data-formular class="sloupec">
           <div class="pole">
             <label for="pv-klient" data-t="vrata.klient">Klient</label>
-            <!-- Nabídka leží přes formulář: kdyby ho odsouvala, klepnutí na tlačítko
-                 pod ní by při jejím zavření minulo. -->
-            <div style="position: relative">
-              <input id="pv-klient" name="klient" type="text" maxlength="120" required autocomplete="off"
-                     role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pv-klienti"
-                     aria-describedby="pv-klient-stav" placeholder="SVJ Lipová 12" data-t-placeholder="klient.nazev_priklad">
-              <ul class="seznam" id="pv-klienti" role="listbox" aria-label="Klienti" data-t-aria-label="vrata.klienti" hidden
-                  style="position: absolute; top: 100%; left: 0; right: 0; z-index: 2; background: var(--barva-list); border: 1px solid var(--barva-linka-2); border-radius: var(--radius-maly); box-shadow: var(--stin)"></ul>
-            </div>
+            <input id="pv-klient" name="klient" type="text" maxlength="120" required autocomplete="off"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pv-klienti"
+                   aria-describedby="pv-klient-stav" placeholder="SVJ Lipová 12" data-t-placeholder="klient.nazev_priklad">
+            <!-- Nabídka je v toku formuláře a zůstává, dokud si člověk nevybere:
+                 nic nezakrývá a při odchodu z pole nezmizí ani neposune tlačítka. -->
+            <ul class="seznam" id="pv-klienti" role="listbox" aria-label="Klienti" data-t-aria-label="vrata.klienti" hidden
+                style="background: var(--barva-list); border: 1px solid var(--barva-linka-2); border-radius: var(--radius-maly)"></ul>
             <div class="popisek" id="pv-klient-stav" role="status"></div>
           </div>
           <div class="pole" id="pv-email-pole">

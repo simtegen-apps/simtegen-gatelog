@@ -139,10 +139,30 @@
 
   // On a phone the panel lies over the menu at the bottom: the menu goes while
   // it is open, so no item stays there covered. The tablet's side menu stays.
+  // The page behind is inert, and the clients' "Upravit" links go too: next to
+  // the form they looked like a way to the client, but the backdrop took the tap.
+  var panelOtevren = false;
+  function ukazUpravitKlienta() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-klient]"), function (a) {
+      a.style.visibility = panelOtevren ? "hidden" : "";
+    });
+  }
   function otevriPanel(id) {
     var menu = $("navigace");
-    var panel = SimteGen.panel($(id), { priZavreni: function () { menu.style.visibility = ""; } });
+    var predtim = document.activeElement;
+    var pod = [menu, document.querySelector(".obrazovka.aktivni")].filter(Boolean);
+    var panel = SimteGen.panel($(id), { priZavreni: function () {
+      menu.style.visibility = "";
+      pod.forEach(function (el) { el.inert = false; });
+      panelOtevren = false;
+      ukazUpravitKlienta();
+      // simtegen.js returns the focus first, while the page is still inert.
+      if (predtim && predtim.isConnected && document.activeElement === document.body) predtim.focus();
+    } });
     if (window.matchMedia("(max-width: 767px)").matches) menu.style.visibility = "hidden";
+    pod.forEach(function (el) { el.inert = true; });
+    panelOtevren = true;
+    ukazUpravitKlienta();
     return panel;
   }
 
@@ -636,6 +656,8 @@
     $("vrata-prazdne").hidden = co !== "prazdne";
     $("vrata-seznam").hidden = co !== "obsah";
     $("vrata-lista").hidden = co !== "obsah";
+    // Nothing to search in an empty book: the way on is the buttons below.
+    $("vrata-hledani").hidden = co === "prazdne";
     if (co !== "obsah") $("vrata-nic").hidden = $("vrata-pocet").hidden = true;
   }
 
@@ -686,6 +708,7 @@
       upravit.href = "#vrata";
       upravit.setAttribute("data-klient", String(s.klient.id));
       upravit.setAttribute("aria-label", t("vrata.upravit_klienta_aria", { nazev: s.klient.nazev }));
+      if (panelOtevren) upravit.style.visibility = "hidden";
       titulek.appendChild(upravit);
       sekce.appendChild(titulek);
       var ul = prvek("ul", "seznam");
@@ -831,31 +854,55 @@
     ukazKlienta();
   }
 
-  function otevriNabidku() {
+  // The known clients the typed text fits: every word of it in the name or in
+  // the details the menu shows, so a row of the menu typed over finds itself.
+  // Those found by the name come first.
+  function najdiKlienty() {
     var f = bezDiakritiky(poleKlienta.value).trim();
-    var nalezeni = stav.klienti.filter(function (k) {
-      return !f || bezDiakritiky(k.nazev).indexOf(f) >= 0;
-    }).slice(0, KLIENTU_V_NABIDCE);
-    zavriNabidku();
-    if (vybranyKlient || !nalezeni.length) return;
-    nabidkaKlientu.replaceChildren.apply(nabidkaKlientu, nalezeni.map(function (k, i) {
-      var li = prvek("li", "radek");
-      li.id = "pv-klient-" + i;
-      li.setAttribute("role", "option");
-      li.setAttribute("aria-selected", "false");
-      li.style.padding = "var(--mezera-2) var(--mezera-4)";
-      li.style.cursor = "pointer";
-      var hlavni = prvek("span", "hlavni");
-      hlavni.appendChild(celyNazev(k.nazev));
+    var slova = f.split(/[\s,·]+/).filter(Boolean);
+    var adresy = {};
+    (stav.vrata || []).forEach(function (v) {
+      if (v.adresa && !adresy[v.klient_id]) adresy[v.klient_id] = v.adresa;
+    });
+    var podleJmena = [], ostatni = [];
+    stav.klienti.forEach(function (k) {
       // What tells two clients of the same name apart.
-      var vrata = (stav.vrata || []).filter(function (v) { return v.klient_id === k.id && v.adresa; })[0];
-      var podrobnosti = [vrata && vrata.adresa, k.email || k.telefon].filter(Boolean).join(" · ");
-      if (podrobnosti) hlavni.appendChild(prvek("span", "", podrobnosti));
-      li.appendChild(hlavni);
-      // mousedown would take the focus from the field and close the menu.
-      li.addEventListener("mousedown", function (e) { e.preventDefault(); });
-      li.addEventListener("click", function () { vyberKlienta(k); });
-      li.sgKlient = k;
+      var radek = { klient: k, podrobnosti: [adresy[k.id], k.email || k.telefon].filter(Boolean).join(" · ") };
+      var text = bezDiakritiky([k.nazev, adresy[k.id], k.email, k.telefon].filter(Boolean).join(" "));
+      if (bezDiakritiky(k.nazev).indexOf(f) >= 0) podleJmena.push(radek);
+      else if (slova.length && slova.every(function (s) { return text.indexOf(s) >= 0; })) ostatni.push(radek);
+    });
+    return podleJmena.concat(ostatni).slice(0, KLIENTU_V_NABIDCE);
+  }
+
+  // Each row is a real button, for a finger, Tab and a screen reader alike.
+  // The menu stays until a client is picked, the text fits nobody, or Escape.
+  function otevriNabidku() {
+    zavriNabidku();
+    var nalezeni = vybranyKlient ? [] : najdiKlienty();
+    if (!nalezeni.length) return;
+    nabidkaKlientu.replaceChildren.apply(nabidkaKlientu, nalezeni.map(function (r, i) {
+      var li = prvek("li");
+      li.setAttribute("role", "presentation");
+      var b = prvek("button", "radek");
+      b.type = "button";
+      b.id = "pv-klient-" + i;
+      b.setAttribute("role", "option");
+      b.setAttribute("aria-selected", "false");
+      Object.assign(b.style, { width: "100%", padding: "var(--mezera-2) var(--mezera-4)", borderWidth: "0 0 1px",
+        background: "none", font: "inherit", textAlign: "left", cursor: "pointer" });
+      var hlavni = prvek("span", "hlavni");
+      hlavni.appendChild(celyNazev(r.klient.nazev));
+      if (r.podrobnosti) hlavni.appendChild(prvek("span", "", r.podrobnosti));
+      b.appendChild(hlavni);
+      // The focus stays in the field: leaving it would report it as unfinished.
+      b.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      b.addEventListener("click", function () {
+        var zKlavesnice = document.activeElement === b;
+        vyberKlienta(r.klient);
+        if (zKlavesnice) poleKlienta.focus();
+      });
+      li.appendChild(b);
       return li;
     }));
     nabidkaKlientu.hidden = false;
@@ -863,11 +910,11 @@
   }
 
   function oznacKlienta(i) {
-    var radky = nabidkaKlientu.children;
+    var radky = nabidkaKlientu.querySelectorAll("button");
     aktivniKlient = (i + radky.length) % radky.length;
-    Array.prototype.forEach.call(radky, function (li, n) {
-      li.setAttribute("aria-selected", String(n === aktivniKlient));
-      li.style.background = n === aktivniKlient ? "var(--barva-produktu-svetla)" : "";
+    Array.prototype.forEach.call(radky, function (b, n) {
+      b.setAttribute("aria-selected", String(n === aktivniKlient));
+      b.style.background = n === aktivniKlient ? "var(--barva-produktu-svetla)" : "none";
     });
     poleKlienta.setAttribute("aria-activedescendant", radky[aktivniKlient].id);
   }
@@ -888,7 +935,9 @@
     else if (nazev && upravovana) text = t("chyba.klient_neznamy");
     else if (nazev) {
       var stejny = stav.klienti.some(function (x) { return x.nazev.toLowerCase() === nazev.toLowerCase(); });
-      text = t(stejny ? "vrata.klient_stejny" : "vrata.klient_novy");
+      if (stejny) text = t("vrata.klient_stejny");
+      else if (!stav.klienti.length) text = t("vrata.klient_prvni");
+      else text = t(najdiKlienty().length ? "vrata.klient_vyber" : "vrata.klient_novy");
     }
     if ($("pv-klient-stav").textContent !== text) $("pv-klient-stav").textContent = text;
     ukazPole("pv-email-pole", !upravovana && !(k && k.email));
@@ -901,7 +950,13 @@
     ukazKlienta();
   });
   poleKlienta.addEventListener("click", otevriNabidku);
-  poleKlienta.addEventListener("blur", zavriNabidku);
+  nabidkaKlientu.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    e.stopPropagation();
+    poleKlienta.focus();
+    zavriNabidku();
+  });
   poleKlienta.addEventListener("keydown", function (e) {
     var otevrena = !nabidkaKlientu.hidden;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -914,7 +969,7 @@
       // Closes only the menu: neither the form is sent nor the panel closed.
       e.preventDefault();
       e.stopPropagation();
-      if (e.key === "Enter" && aktivniKlient >= 0) vyberKlienta(nabidkaKlientu.children[aktivniKlient].sgKlient);
+      if (e.key === "Enter" && aktivniKlient >= 0) nabidkaKlientu.querySelectorAll("button")[aktivniKlient].click();
       else zavriNabidku();
     }
   });

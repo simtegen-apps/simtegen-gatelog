@@ -14,6 +14,7 @@ zařízení, ručně v Účtu → Nastavení). Specifikace a odchylky k potvrzen
   u opravy a montáže jako nehodnocený. Výsledek bez předvolby je povinný, jakmile některý bod
   není v pořádku; hlídá to i server (`vysledek_chybi`).
 - Přidání vrat: klient se vybírá z nabídky (`klient_id`), samotné jméno vždy založí nového.
+  Nabídka hledá i podle adresy, e-mailu a telefonu a zůstává otevřená, dokud si člověk nevybere.
   E-mail a telefon známého klienta se jen doplní, vyplněné se nepřepíšou.
 - Účet je rozcestník: Firma, Předplatné, Nastavení, Pomoc; odhlášení, data a smazání účtu pod ním.
 
