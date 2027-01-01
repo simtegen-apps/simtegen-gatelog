@@ -1,2 +1,5 @@
-Termín příští prohlídky posouvá jen prohlídka a montáž, oprava už ne. Termíny posunuté opravou se vrátily podle poslední prohlídky, některá vrata proto můžou být po termínu. Vrata jen s opravou jsou bez termínu.
-Prohlídku bez závad uložíte jedním tlačítkem. Známého klienta při přidání vrat vyberete z nabídky. Účet má čtyři přehledné řádky. Tisk a mazání jsou pod Více.
+V detailu vrat hned vidíte e-mail klienta, nebo že chybí. Na QR štítku ani v protokolu není.
+Výsledek kontrolního bodu v protokolu zůstává na jednom řádku, na telefonu i na papíře.
+Po přepnutí mezi prohlídkou, opravou a montáží zmizí stará výzva k výběru výsledku.
+Zápis servisu a seznam vrat mají méně textu. Druh vrat s vyplněným pohonem najdete v jejich detailu.
+Na tabletu je v Termínech sloupec Stav, jen když je co ukázat.

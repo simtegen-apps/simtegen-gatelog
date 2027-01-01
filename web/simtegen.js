@@ -703,13 +703,22 @@
     pravniVJazyce(radek);
   }
 
+  // The page must really load again. location.replace() to the same address
+  // with # in it (/#ucet, where the switch itself stands) is only a jump
+  // within the page: the choice was stored and every text stayed in the old
+  // language. So the address is tidied in place — ?jazyk= would win over the
+  // new choice — and then reloaded; the rest, # included, keeps the customer
+  // on the screen they are on.
   function nastavJazyk(j) {
     ulozVolbu("jazyk", j);
     try {
       var url = new URL(location.href);
-      url.searchParams.delete("jazyk");
-      location.replace(url.toString());
-    } catch (e) { location.reload(); }
+      if (url.searchParams.has("jazyk")) {
+        url.searchParams.delete("jazyk");
+        history.replaceState(history.state, "", url.href);
+      }
+    } catch (e) { /* an old browser keeps the address, the page still loads */ }
+    location.reload();
   }
 
   // Language names in their own language (JAZYKY): someone who cannot read

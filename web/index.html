@@ -200,8 +200,8 @@
               <button type="button" class="tlacitko vedlejsi" data-akce="pridat-klienta" data-t="klient.pridat">Přidat klienta</button>
             </div>
             <div class="pole" id="vrata-hledani">
-              <label for="hledat" data-t="vrata.hledat">Hledat</label>
-              <input id="hledat" type="search" autocomplete="off" placeholder="Klient, adresa, označení, pohon"
+              <label for="hledat" class="jen-ctecka" data-t="vrata.hledat">Hledat</label>
+              <input id="hledat" type="search" autocomplete="off" placeholder="Hledat klienta, vrata, adresu, pohon"
                      data-t-placeholder="vrata.hledat_priklad">
             </div>
             <div id="vrata-pocet" class="popisek" role="status" hidden></div>
@@ -258,6 +258,7 @@
                 </button>
               </div>
               <div class="popisek" id="detail-podnadpis"></div>
+              <div class="popisek" id="detail-email" style="overflow-wrap: anywhere"></div>
               <div class="popisek" id="detail-pohon"></div>
               <!-- Hlavní akce nahoře v toku stránky (na telefonu ji .lista-dole
                    u spodního okraje zakrývalo spodní menu). -->
@@ -299,7 +300,7 @@
 
       <!-- Zápis servisu: protokol vyplňovaný u vrat (koncept se drží v zařízení). -->
       <section id="obrazovka-servis" class="obrazovka">
-        <a class="zpet" href="#vrata" id="servis-zpet" data-t="servis.zpet">Zpět na vrata</a>
+        <a class="zpet" href="#vrata" id="servis-zpet" aria-label="Zpět na vrata" data-t-aria-label="servis.zpet" data-t="zpet">Zpět</a>
         <h2 id="servis-nadpis" tabindex="-1" data-t="servis.titulek">Zápis servisu</h2>
         <form id="form-servis" data-formular data-koncept="servis">
           <div class="dva-sloupce">

@@ -1,4 +1,4 @@
-# Gatelog — servisní kniha vrat a bran (v1.0, build 45)
+# Gatelog — servisní kniha vrat a bran (v1.0, build 46)
 
 Webová aplikace pro drobné servisní firmy vrat, bran a pohonů: evidence vrat
 podle klientů (Vrata → Přidat klienta / Přidat vrata), zápis servisu s kontrolními body a tiskem protokolu, termíny
@@ -12,7 +12,10 @@ zařízení, ručně v Účtu → Nastavení). Specifikace a odchylky k potvrzen
   Dosavadní termíny podle toho jednorázově přepočetla migrace `0010_termin_bez_oprav.sql`.
 - Zápis servisu: neoznačený bod prohlídky se uloží jako v pořádku a říká to tlačítko uložení,
   u opravy a montáže jako nehodnocený. Výsledek bez předvolby je povinný, jakmile některý bod
-  není v pořádku; hlídá to i server (`vysledek_chybi`).
+  není v pořádku; hlídá to i server (`vysledek_chybi`). Chybějící výsledek se hlásí jen při
+  uložení a přepnutí druhu hlášku smaže.
+- E-mail klienta ukazuje jen detail vrat v přihlášené aplikaci, nikdy štítek ani protokol.
+- Termíny na tabletu a počítači mají sloupec Stav, jen když ho některý zobrazený řádek té tabulky potřebuje.
 - Přidání vrat: klient se vybírá z nabídky (`klient_id`), samotné jméno vždy založí nového.
   Nabídka hledá i podle adresy, e-mailu a telefonu a zůstává otevřená, dokud si člověk nevybere.
   E-mail a telefon známého klienta se jen doplní, vyplněné se nepřepíšou.

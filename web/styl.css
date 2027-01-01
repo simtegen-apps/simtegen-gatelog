@@ -902,6 +902,23 @@ html:not(.sg-ukazkova-nabidka) [data-ukazkova-data] { display: none !important; 
 }
 @keyframes panel-in-bok { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 
+/* ── Tlačítko přes celý sloupec na tabletu ────────────────────────── */
+/* A third of the grid beside the rail is some 170 px on a tablet. With the
+   everyday side padding „Odeslat připomínky“ had 107 px left and broke into
+   two lines. The label is centred and the button as wide as its column, so
+   less padding shows only where the label would not fit. A longer one still
+   wraps, with air above and below, and a word wider than the column breaks:
+   overflow is hidden here and would cut it. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .tlacitko.plne { padding: var(--mezera-2) var(--mezera-1); overflow-wrap: anywhere; }
+}
+/* On an upright tablet the column itself is at its narrowest: a size down,
+   or the two words would fill the button from edge to edge (and break again
+   in a computer's window, where the scrollbar takes its 15 px). */
+@media (min-width: 768px) and (max-width: 899px) {
+  .mrizka > .s4 .tlacitko.plne { font-size: 1rem; }
+}
+
 /* ── Nástroj ≥ 1000 px: výkres vlevo, vlastnosti a akce vpravo ────── */
 /* Not from 768: beside the icon rail a narrow tablet left the drawing a
    strip 290 px wide — stacked, it gets the whole width instead. */

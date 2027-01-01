@@ -658,6 +658,170 @@
       ]
     },
     {
+      "nazev": "Servisák A má v detailu vrat e-mail klienta, u klienta bez e-mailu prázdnou hodnotu; protokol, QR štítek ani účet B e-mail nedostanou",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "PUT /api/firma",
+          "telo": {"nazev": "UAT-firma-A", "telefon": "+420 600 999 000"},
+          "ocekavam": 200
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-M1", "email": "uat-detail@example.cz"}, "oznaceni": "UAT-vrata-M1"},
+          "ocekavam": 200,
+          "uloz": {"vrata": "id", "kod": "stitek_kod"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-M2"}, "oznaceni": "UAT-vrata-M2"},
+          "ocekavam": 200,
+          "uloz": {"bez": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-15d", "body": {}, "vysledek": "vyhovuje"},
+          "ocekavam": 200,
+          "uloz": {"servis": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{vrata}",
+          "ocekavam": 200,
+          "obsahuje": ["\"nazev\":\"UAT-klient-M1\"", "\"email\":\"uat-detail@example.cz\""]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{bez}",
+          "ocekavam": 200,
+          "obsahuje": ["\"nazev\":\"UAT-klient-M2\"", "\"email\":null"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/servisy/{servis}",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-vrata-M1", "UAT-klient-M1"],
+          "neobsahuje": ["uat-detail@example.cz"]
+        },
+        {
+          "jako": "nikdo",
+          "pozadavek": "GET /api/stitek?k={kod}",
+          "ocekavam": 200,
+          "obsahuje": ["UAT-vrata-M1", "UAT-firma-A"],
+          "neobsahuje": ["UAT-klient-M1", "uat-detail@example.cz"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/vrata/{vrata}",
+          "ocekavam": 404
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/servisy/{servis}",
+          "ocekavam": 404
+        }
+      ]
+    },
+    {
+      "nazev": "Servisák A zkusí bez výsledku uložit opravu a po přepnutí montáž, pokaždé dostane výzvu; s výsledkem se uloží právě jeden záznam",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-Z"}, "oznaceni": "UAT-vrata-Z"},
+          "ocekavam": 200,
+          "uloz": {"vrata": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-3d", "druh": "oprava", "zavady": "Výměna fotobuňky UAT-Z", "body": {}, "vysledek": ""},
+          "ocekavam": 422,
+          "obsahuje": ["vysledek_chybi", "Vyberte výsledek."]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-3d", "druh": "montaz", "zavady": "Výměna fotobuňky UAT-Z", "body": {}, "vysledek": ""},
+          "ocekavam": 422,
+          "obsahuje": ["vysledek_chybi", "Vyberte výsledek."]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{vrata}",
+          "ocekavam": 200,
+          "obsahuje": ["\"servisy\":[]"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/servisy",
+          "telo": {"vrata_id": "{vrata}", "datum": "-3d", "druh": "montaz", "zavady": "Výměna fotobuňky UAT-Z", "body": {}, "vysledek": "vyhovuje"},
+          "ocekavam": 200,
+          "uloz": {"servis": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/vrata/{vrata}",
+          "ocekavam": 200,
+          "obsahuje": ["\"servisy\":[{\"id\":{servis},", "\"druh\":\"montaz\""],
+          "neobsahuje": ["},{", "\"druh\":\"oprava\""]
+        }
+      ]
+    },
+    {
+      "nazev": "V Termínech servisáka A nemají vrata klienta s e-mailem před připomínkou žádný stav, vrata klienta bez e-mailu ho mají; po odeslání ho mají i první a účet B nevidí ani jedny",
+      "kroky": [
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-X1", "email": "uat-stav@example.cz", "telefon": "+420 600 111 444"}, "oznaceni": "UAT-vrata-X1", "posledni_servis": "-400d"},
+          "ocekavam": 200,
+          "uloz": {"vrata": "id"}
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/vrata",
+          "telo": {"klient": {"nazev": "UAT-klient-X2", "telefon": "+420 600 111 555"}, "oznaceni": "UAT-vrata-X2", "posledni_servis": "-400d"},
+          "ocekavam": 200
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/terminy",
+          "ocekavam": 200,
+          "obsahuje": [
+            "\"klient\":\"UAT-klient-X1\",\"telefon\":\"+420 600 111 444\",\"ma_email\":true,\"pripomenuto\":null,\"lze_poslat\":true",
+            "\"klient\":\"UAT-klient-X2\",\"telefon\":\"+420 600 111 555\",\"ma_email\":false,\"pripomenuto\":null,\"lze_poslat\":false"
+          ]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "POST /api/pripominky",
+          "telo": {"vrata_ids": ["{vrata}"]},
+          "ocekavam": 200,
+          "obsahuje": ["\"odeslano\":1"]
+        },
+        {
+          "jako": "A",
+          "pozadavek": "GET /api/terminy",
+          "ocekavam": 200,
+          "obsahuje": [
+            "\"klient\":\"UAT-klient-X1\",\"telefon\":\"+420 600 111 444\",\"ma_email\":true,\"pripomenuto\":",
+            "\"klient\":\"UAT-klient-X2\",\"telefon\":\"+420 600 111 555\",\"ma_email\":false,\"pripomenuto\":null"
+          ],
+          "neobsahuje": ["\"klient\":\"UAT-klient-X1\",\"telefon\":\"+420 600 111 444\",\"ma_email\":true,\"pripomenuto\":null"]
+        },
+        {
+          "jako": "B",
+          "pozadavek": "GET /api/terminy",
+          "ocekavam": 200,
+          "neobsahuje": ["UAT-vrata-X", "UAT-klient-X", "+420 600 111 444"]
+        }
+      ]
+    },
+    {
       "nazev": "Příjemce se odhlásí jen náhodným odkazem ze své připomínky; vymyšlený odkaz nic nezapíše a další připomínka neodejde",
       "kroky": [
         {
