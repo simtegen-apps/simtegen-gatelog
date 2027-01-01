@@ -12,7 +12,6 @@
   var t = function (klic, promenne) { return SimteGen.t(klic, promenne); };
 
   var BODY = ["mechanika", "vedeni", "pohon", "sila", "fotobunky", "odblokovani", "vystraha", "ovladani"];
-  var STAVY_BODU = ["ok", "zavada", "nehodnoceno"];
   var SEKCE = {
     "obrazovka-terminy": "terminy", "obrazovka-vrata": "vrata", "obrazovka-detail": "vrata",
     "obrazovka-servis": "vrata", "obrazovka-protokol": "vrata", "obrazovka-ucet": "ucet",
@@ -57,6 +56,22 @@
     var dnes = new Date();
     dnes.setHours(0, 0, 0, 0);
     return Boolean(unix) && unix * 1000 < dnes.getTime();
+  }
+
+  // Red is only for what is overdue (.dnes in styl.css is the product's blue).
+  function oznacPoTerminu(el, unix) {
+    var po = poTerminu(unix);
+    el.style.color = po ? "var(--barva-chyba)" : "";
+    el.style.fontWeight = po ? "700" : "";
+    return el;
+  }
+
+  // styl.css cuts a name in a row with "…"; a client or a gate must be read whole.
+  function celyNazev(text) {
+    var el = prvek("strong", "", text);
+    el.style.whiteSpace = "normal";
+    el.style.overflowWrap = "anywhere";
+    return el;
   }
 
   function stejnyDen(unix) {
@@ -296,14 +311,14 @@
     });
   }
 
+  // Only what is out of the ordinary; "" = a gate waiting for its reminder.
   function textStavu(r) {
     if (r.pripomenuto) {
       return stejnyDen(r.pripomenuto) ? t("stav.pripomenuto_dnes")
         : t("stav.pripomenuto", { datum: SimteGen.datum(r.pripomenuto) });
     }
     if (!r.ma_email) return t("stav.bez_emailu");
-    if (r.lze_poslat) return t("stav.k_pripomenuti");
-    return t("stav.vypnuto");
+    return r.lze_poslat ? "" : t("stav.vypnuto");
   }
 
   function odkazZavolat(r) {
@@ -318,11 +333,13 @@
     var a = prvek("a", "hlavni");
     a.href = "#vrata/" + r.vrata_id;
     a.style.textDecoration = "none";
-    a.appendChild(prvek("strong", "", r.klient + " · " + r.oznaceni));
-    a.appendChild(prvek("span", "", textStavu(r)));
+    a.appendChild(celyNazev(r.klient));
+    a.appendChild(prvek("span", "", r.oznaceni));
+    var vyjimka = textStavu(r);
+    if (vyjimka) a.appendChild(prvek("span", "", vyjimka));
     li.appendChild(a);
-    li.appendChild(prvek("span", "vpravo" + (poTerminu(r.pristi_servis) ? " dnes" : ""),
-      SimteGen.datum(r.pristi_servis, { dny: true })));
+    li.appendChild(oznacPoTerminu(prvek("span", "vpravo", SimteGen.datum(r.pristi_servis, { dny: true })),
+      r.pristi_servis));
     var zavolat = odkazZavolat(r);
     if (zavolat) li.appendChild(zavolat);
     return li;
@@ -339,8 +356,7 @@
     td.appendChild(a);
     td.appendChild(prvek("div", "popisek", r.oznaceni));
     tr.appendChild(td);
-    tr.appendChild(prvek("td", poTerminu(r.pristi_servis) ? "dnes-text" : "",
-      SimteGen.datum(r.pristi_servis, { dny: true })));
+    tr.appendChild(oznacPoTerminu(prvek("td", "", SimteGen.datum(r.pristi_servis, { dny: true })), r.pristi_servis));
     var stavBunka = prvek("td", "", textStavu(r));
     var zavolat = odkazZavolat(r);
     if (zavolat) {
@@ -351,13 +367,18 @@
     return tr;
   }
 
-  function vykresliSekci(klic, radky) {
-    $("sekce-" + klic).hidden = !radky.length;
+  // The first five rows, all of them after "Vše →" ([data-vse=klic]).
+  function prvnichPet(klic, radky) {
     var vse = Boolean(stav.rozbalene[klic]);
-    var zobraz = vse ? radky : radky.slice(0, 5);
     var odkaz = document.querySelector('[data-vse="' + klic + '"]');
     odkaz.hidden = radky.length <= 5;
     odkaz.textContent = vse ? t("mene") : t("vse");
+    return vse ? radky : radky.slice(0, 5);
+  }
+
+  function vykresliSekci(klic, radky) {
+    $("sekce-" + klic).hidden = !radky.length;
+    var zobraz = prvnichPet(klic, radky);
     $("seznam-" + klic).replaceChildren.apply($("seznam-" + klic), zobraz.map(radekTerminu));
     $("tabulka-" + klic).replaceChildren.apply($("tabulka-" + klic), zobraz.map(radekTabulky));
   }
@@ -536,6 +557,7 @@
       // The Account form shows the same details next time.
       formFirma.elements.nazev.value = v.data.firma.nazev || "";
       formFirma.elements.telefon.value = v.data.firma.telefon || "";
+      ukazFirmu();
       return true;
     });
   }
@@ -678,13 +700,13 @@
         a.href = "#vrata/" + v.id;
         if (v.id === vybrana) a.setAttribute("aria-current", "true");
         var hlavni = prvek("span", "hlavni");
-        hlavni.appendChild(prvek("strong", "", v.oznaceni));
+        hlavni.appendChild(celyNazev(v.oznaceni));
         hlavni.appendChild(prvek("span", "", t("druh." + v.druh)));
         var pohon = [v.vyrobce_pohonu, v.model_pohonu].filter(Boolean).join(" ");
         if (pohon) hlavni.appendChild(prvek("span", "rozmer", pohon));
         a.appendChild(hlavni);
-        a.appendChild(prvek("span", "vpravo" + (poTerminu(v.pristi_servis) ? " dnes" : ""),
-          v.pristi_servis ? SimteGen.datum(v.pristi_servis) : t("vrata.bez_terminu")));
+        a.appendChild(oznacPoTerminu(prvek("span", "vpravo",
+          v.pristi_servis ? SimteGen.datum(v.pristi_servis) : t("vrata.bez_terminu")), v.pristi_servis));
         li.appendChild(a);
         ul.appendChild(li);
       });
@@ -717,7 +739,8 @@
     formKlient.elements.jazyk.value = id ? (k.jazyk === "en" ? "en" : "cs") : SimteGen.jazyk();
     $("pk-chyba").hidden = true;
     $("pk-nadpis").textContent = t(id ? "klient.titulek" : "klient.pridat");
-    $("pk-smazat").hidden = !id;
+    $("pk-vice").hidden = !id;
+    $("pk-vice").open = false;
     panelKlient = otevriPanel("panel-klient");
   }
 
@@ -782,32 +805,119 @@
   var upravovana = null;
   var panelVrata = null;
 
-  function prepniNovehoKlienta() {
-    var novy = formVrata.elements.klient_id.value === "novy";
-    $("pv-novy").hidden = !novy;
-    ["klient_nazev", "klient_email", "klient_telefon"].forEach(function (n) {
-      formVrata.elements[n].disabled = !novy;
-    });
+  // The client: free text with a menu of the known ones. Only a client picked
+  // from the menu is used; a name just typed makes a new one — two people of
+  // the same name are never joined. In an edit the gate moves between known
+  // clients only.
+  var poleKlienta = $("pv-klient");
+  var nabidkaKlientu = $("pv-klienti");
+  var vybranyKlient = null;
+  var aktivniKlient = -1;
+  var KLIENTU_V_NABIDCE = 6;
+
+  function zavriNabidku() {
+    nabidkaKlientu.hidden = true;
+    aktivniKlient = -1;
+    poleKlienta.setAttribute("aria-expanded", "false");
+    poleKlienta.removeAttribute("aria-activedescendant");
   }
 
-  // In an edit the gate moves between existing clients only; a new client
-  // is made when the gate is added.
-  function naplnKlienty(vybrany, upravuji) {
-    var select = formVrata.elements.klient_id;
-    select.replaceChildren();
-    if (!upravuji) {
-      var novy = prvek("option", "", t("vrata.novy_klient"));
-      novy.value = "novy";
-      select.appendChild(novy);
-    }
-    stav.klienti.forEach(function (k) {
-      var o = prvek("option", "", k.nazev);
-      o.value = String(k.id);
-      select.appendChild(o);
-    });
-    select.value = vybrany ? String(vybrany) : "novy";
-    prepniNovehoKlienta();
+  function vyberKlienta(k) {
+    vybranyKlient = k;
+    poleKlienta.value = k ? k.nazev : "";
+    zavriNabidku();
+    // The form drops an error shown at the field.
+    poleKlienta.dispatchEvent(new Event("change", { bubbles: true }));
+    ukazKlienta();
   }
+
+  function otevriNabidku() {
+    var f = bezDiakritiky(poleKlienta.value).trim();
+    var nalezeni = stav.klienti.filter(function (k) {
+      return !f || bezDiakritiky(k.nazev).indexOf(f) >= 0;
+    }).slice(0, KLIENTU_V_NABIDCE);
+    zavriNabidku();
+    if (vybranyKlient || !nalezeni.length) return;
+    nabidkaKlientu.replaceChildren.apply(nabidkaKlientu, nalezeni.map(function (k, i) {
+      var li = prvek("li", "radek");
+      li.id = "pv-klient-" + i;
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", "false");
+      li.style.padding = "var(--mezera-2) var(--mezera-4)";
+      li.style.cursor = "pointer";
+      var hlavni = prvek("span", "hlavni");
+      hlavni.appendChild(celyNazev(k.nazev));
+      // What tells two clients of the same name apart.
+      var vrata = (stav.vrata || []).filter(function (v) { return v.klient_id === k.id && v.adresa; })[0];
+      var podrobnosti = [vrata && vrata.adresa, k.email || k.telefon].filter(Boolean).join(" · ");
+      if (podrobnosti) hlavni.appendChild(prvek("span", "", podrobnosti));
+      li.appendChild(hlavni);
+      // mousedown would take the focus from the field and close the menu.
+      li.addEventListener("mousedown", function (e) { e.preventDefault(); });
+      li.addEventListener("click", function () { vyberKlienta(k); });
+      li.sgKlient = k;
+      return li;
+    }));
+    nabidkaKlientu.hidden = false;
+    poleKlienta.setAttribute("aria-expanded", "true");
+  }
+
+  function oznacKlienta(i) {
+    var radky = nabidkaKlientu.children;
+    aktivniKlient = (i + radky.length) % radky.length;
+    Array.prototype.forEach.call(radky, function (li, n) {
+      li.setAttribute("aria-selected", String(n === aktivniKlient));
+      li.style.background = n === aktivniKlient ? "var(--barva-produktu-svetla)" : "";
+    });
+    poleKlienta.setAttribute("aria-activedescendant", radky[aktivniKlient].id);
+  }
+
+  function ukazPole(id, ukazat) {
+    var pole = $(id);
+    pole.hidden = !ukazat;
+    pole.querySelector("input, select, textarea").disabled = !ukazat;
+  }
+
+  // Under the field: what saving does with the client. The e-mail and the
+  // phone are asked for only when they are not known yet.
+  function ukazKlienta() {
+    var k = vybranyKlient;
+    var nazev = poleKlienta.value.trim();
+    var text = "";
+    if (k) text = t("vrata.klient_znamy", { pocet: SimteGen.pocet(k.vrat, "vrata_pocet") });
+    else if (nazev && upravovana) text = t("chyba.klient_neznamy");
+    else if (nazev) {
+      var stejny = stav.klienti.some(function (x) { return x.nazev.toLowerCase() === nazev.toLowerCase(); });
+      text = t(stejny ? "vrata.klient_stejny" : "vrata.klient_novy");
+    }
+    if ($("pv-klient-stav").textContent !== text) $("pv-klient-stav").textContent = text;
+    ukazPole("pv-email-pole", !upravovana && !(k && k.email));
+    ukazPole("pv-telefon-pole", !upravovana && !(k && k.telefon));
+  }
+
+  poleKlienta.addEventListener("input", function () {
+    vybranyKlient = null;
+    otevriNabidku();
+    ukazKlienta();
+  });
+  poleKlienta.addEventListener("click", otevriNabidku);
+  poleKlienta.addEventListener("blur", zavriNabidku);
+  poleKlienta.addEventListener("keydown", function (e) {
+    var otevrena = !nabidkaKlientu.hidden;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!otevrena) otevriNabidku();
+      if (nabidkaKlientu.hidden) return;
+      if (e.key === "ArrowDown") oznacKlienta(aktivniKlient + 1);
+      else oznacKlienta(aktivniKlient < 0 ? -1 : aktivniKlient - 1);
+    } else if (otevrena && (e.key === "Enter" || e.key === "Escape")) {
+      // Closes only the menu: neither the form is sent nor the panel closed.
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === "Enter" && aktivniKlient >= 0) vyberKlienta(nabidkaKlientu.children[aktivniKlient].sgKlient);
+      else zavriNabidku();
+    }
+  });
 
   // vrata = a gate to edit, or null for a new one; klient = the client a new
   // gate is for (chosen in advance after "Přidat klienta").
@@ -819,11 +929,14 @@
       fVrata.hotovo();
       $("pv-chyba").hidden = true;
       $("pv-nadpis").textContent = t(vrata ? "vrata.upravit" : "vrata.pridat");
-      $("pv-smazat").hidden = !vrata;
+      $("pv-posledni-popisek").textContent = t(vrata ? "vrata.posledni_pred" : "vrata.posledni");
+      $("pv-vice").hidden = !vrata;
+      $("pv-vice").open = false;
       formVrata.elements.posledni_servis.max = dnesIso();
       var el = formVrata.elements;
+      var koho = vrata ? vrata.klient.id : klient;
+      vyberKlienta(stav.klienti.filter(function (k) { return k.id === koho; })[0] || null);
       if (vrata) {
-        naplnKlienty(vrata.klient.id, true);
         el.oznaceni.value = vrata.oznaceni || "";
         el.druh.value = vrata.druh;
         el.adresa.value = vrata.adresa || "";
@@ -833,35 +946,38 @@
         el.rok_montaze.value = vrata.rok_montaze || "";
         el.interval_mesicu.value = String(vrata.interval_mesicu || 12);
         el.posledni_servis.value = isoZDne(vrata.posledni_servis_pred);
-      } else {
-        naplnKlienty(klient || (stav.klienti.length === 1 ? stav.klienti[0].id : null));
       }
+      // What is filled in must not stay unseen.
+      $("pv-dalsi").open = Boolean(vrata && (vrata.adresa || vrata.vyrobce_pohonu || vrata.model_pohonu ||
+        vrata.vyrobni_cislo || vrata.rok_montaze || Number(vrata.interval_mesicu) !== 12));
       panelVrata = otevriPanel("panel-vrata");
     });
   }
 
-  formVrata.elements.klient_id.addEventListener("change", prepniNovehoKlienta);
-
   var POLE_VRAT = {
-    klient_nazev: "klient_nazev", email_neplatny: "klient_email", telefon_neplatny: "klient_telefon",
-    vrata_oznaceni: "oznaceni", rok_neplatny: "rok_montaze", datum_neplatne: "posledni_servis",
-    datum_budouci: "posledni_servis",
+    klient_nazev: "klient", klient_neznamy: "klient", email_neplatny: "klient_email",
+    telefon_neplatny: "klient_telefon", vrata_oznaceni: "oznaceni", rok_neplatny: "rok_montaze",
+    datum_neplatne: "posledni_servis", datum_budouci: "posledni_servis",
   };
 
   formVrata.addEventListener("submit", function (e) {
     e.preventDefault();
     var el = formVrata.elements;
+    if (upravovana && !vybranyKlient) { fVrata.chyba("klient", t("chyba.klient_neznamy")); return; }
     var telo = {
       oznaceni: el.oznaceni.value, druh: el.druh.value, adresa: el.adresa.value,
       vyrobce_pohonu: el.vyrobce_pohonu.value, model_pohonu: el.model_pohonu.value,
       vyrobni_cislo: el.vyrobni_cislo.value, rok_montaze: el.rok_montaze.value,
       interval_mesicu: Number(el.interval_mesicu.value), posledni_servis: el.posledni_servis.value || null,
     };
-    if (el.klient_id.value === "novy") {
-      telo.klient = { nazev: el.klient_nazev.value, email: el.klient_email.value, telefon: el.klient_telefon.value,
-        jazyk: SimteGen.jazyk() };
+    if (vybranyKlient) {
+      telo.klient_id = vybranyKlient.id;
+      // A hidden field is disabled and the client has that detail already.
+      if (!el.klient_email.disabled) telo.klient_email = el.klient_email.value;
+      if (!el.klient_telefon.disabled) telo.klient_telefon = el.klient_telefon.value;
     } else {
-      telo.klient_id = Number(el.klient_id.value);
+      telo.klient = { nazev: el.klient.value, email: el.klient_email.value, telefon: el.klient_telefon.value,
+        jazyk: SimteGen.jazyk() };
     }
     var id = upravovana;
     var odemkni = zamkniFormular(formVrata);
@@ -911,6 +1027,7 @@
   }
 
   function nactiDetail(id) {
+    if (stav.vybrana !== id) stav.rozbalene.historie = false;
     stav.vybrana = id;
     if (!stav.detail || stav.detail.vrata.id !== id) prepniDetail("nacitani");
     if (stav.vrata) vykresliSeznam($("detail-seznam"), "", id);
@@ -959,13 +1076,13 @@
     $("detail-pohon").textContent = pohon.filter(Boolean).join(" · ");
     var pristi = $("detail-pristi");
     pristi.textContent = v.pristi_servis ? SimteGen.datum(v.pristi_servis, { rok: true }) : t("vrata.bez_terminu");
-    pristi.className = poTerminu(v.pristi_servis) ? "dnes-text" : "";
+    oznacPoTerminu(pristi, v.pristi_servis);
     $("detail-interval").textContent = t("interval." + v.interval_mesicu);
-    $("detail-vysledek").textContent = d.servisy[0] ? t("vysledek." + d.servisy[0].vysledek) : "";
+    $("detail-vysledek").textContent = d.servisy[0] ? vyjimkaVysledku(d.servisy[0]) : "";
 
     var historie = $("detail-historie");
     historie.replaceChildren();
-    d.servisy.forEach(function (s) {
+    prvnichPet("historie", d.servisy).forEach(function (s) {
       var li = prvek("li");
       var a = prvek("a", "radek");
       a.href = "#protokol/" + s.id;
@@ -973,35 +1090,42 @@
       hlavni.appendChild(prvek("strong", "", SimteGen.datum(s.datum, { rok: true })));
       hlavni.appendChild(prvek("span", "", [t("druh_servisu." + s.druh), s.technik].filter(Boolean).join(" · ")));
       a.appendChild(hlavni);
-      a.appendChild(prvek("span", "vpravo", t("vysledek." + s.vysledek)));
+      a.appendChild(prvek("span", "vpravo", vyjimkaVysledku(s)));
       li.appendChild(a);
       historie.appendChild(li);
     });
     $("detail-bez-historie").hidden = d.servisy.length > 0;
-    // The latest protocol one tap from the gate (to print it for the client).
-    var protokol = $("detail-protokol");
-    protokol.hidden = !d.servisy.length;
-    if (d.servisy.length) protokol.href = "#protokol/" + d.servisy[0].id;
 
-    var adresa = adresaStitku(v.stitek_kod);
     // z=aplikace: the preview shows a way back (the Play app has no address bar).
-    $("detail-nahled").href = adresa + "&z=aplikace";
+    $("detail-nahled").href = adresaStitku(v.stitek_kod) + "&z=aplikace";
     $("stitek-kod").textContent = v.stitek_kod;
     // The printed label hangs on the gate for anyone to read: the gate's
     // label only, never the client's name (it stays in the heading above).
     $("stitek-oznaceni").textContent = v.oznaceni;
     vykresliFirmuNaStitku();
+    vykresliQR();
+    vykresliSeznam($("detail-seznam"), "", v.id);
+  }
+
+  // Empty for a passed service: only the exceptions are written out.
+  function vyjimkaVysledku(s) {
+    return s.vysledek === "vyhovuje" ? "" : t("vysledek." + s.vysledek);
+  }
+
+  // The code is drawn only when the label is open.
+  function vykresliQR() {
     var qr = $("stitek-qr");
     qr.replaceChildren();
+    if (!stav.detail || !$("detail-stitek").open) return;
+    var v = stav.detail.vrata;
     nactiQR().then(function (QR) {
       if (!stav.detail || stav.detail.vrata.id !== v.id) return;
-      var svg = QR.svg(adresa, { velikost: 168, popis: t("stitek.qr_popis") });
-      qr.replaceChildren(svg);
+      qr.replaceChildren(QR.svg(adresaStitku(v.stitek_kod), { velikost: 168, popis: t("stitek.qr_popis") }));
     }).catch(function () {
       qr.replaceChildren(prvek("span", "popisek", t("stitek.qr_chyba")));
     });
-    vykresliSeznam($("detail-seznam"), "", v.id);
   }
+  $("detail-stitek").addEventListener("toggle", vykresliQR);
 
   function vykresliFirmuNaStitku() {
     var f = stav.firma;
@@ -1019,63 +1143,137 @@
 
   var formServis = $("form-servis");
   var fServis = SimteGen.formular(formServis);
-  var vysledekRucne = false;
 
   // The checklist is drawn once, before the draft comes back (simtegen.js
-  // restores it after /api/ja), so a half-filled protocol returns whole.
-  (function vykresliBody() {
-    var obal = $("servis-body");
-    BODY.forEach(function (bod) {
-      var skupina = prvek("div", "sloupec");
-      skupina.setAttribute("role", "radiogroup");
-      var popisek = prvek("strong", "", t("bod." + bod));
-      popisek.id = "bod-" + bod + "-popisek";
-      skupina.setAttribute("aria-labelledby", popisek.id);
-      skupina.appendChild(popisek);
-      var radka = prvek("div", "radka");
-      STAVY_BODU.forEach(function (s) {
-        var label = prvek("label", "volba");
-        var input = document.createElement("input");
-        input.type = "radio";
-        input.name = "bod_" + bod;
-        input.value = s;
-        if (s === "ok") input.defaultChecked = true;
-        label.appendChild(input);
-        label.appendChild(document.createTextNode(" " + t("stav_bodu." + s)));
-        radka.appendChild(label);
-      });
-      skupina.appendChild(radka);
-      obal.appendChild(skupina);
-    });
-  })();
-
-  // A new protocol starts on today's date (a draft that comes back overrides it).
-  formServis.elements.datum.value = dnesIso();
-  formServis.elements.datum.max = dnesIso();
-
-  function hodnotaBodu(bod) {
-    var vybrany = formServis.querySelector('input[name="bod_' + bod + '"]:checked');
-    return vybrany ? vybrany.value : "nehodnoceno";
-  }
-
-  formServis.addEventListener("change", function (e) {
-    if (e.target.name === "vysledek") {
-      if (e.isTrusted) vysledekRucne = true;
-      return;
-    }
-    if (!/^bod_/.test(e.target.name || "") || vysledekRucne) return;
-    var zavada = BODY.some(function (b) { return hodnotaBodu(b) === "zavada"; });
-    formServis.elements.vysledek.value = zavada ? "s_vyhradou" : "vyhovuje";
+  // restores it after /api/ja), so a half-filled protocol returns whole. Each
+  // item keeps its mark in a hidden field: "" (not marked), "zavada" or
+  // "nehodnoceno"; a tap on the mark that is on takes it off.
+  BODY.forEach(function (bod) {
+    var li = prvek("li", "radek");
+    var vstup = prvek("input");
+    vstup.type = "text";
+    vstup.name = "bod_" + bod;
+    vstup.hidden = true;
+    li.appendChild(vstup);
+    var nazev = prvek("button", "hlavni");
+    nazev.type = "button";
+    nazev.setAttribute("data-oznacit", "nehodnoceno");
+    Object.assign(nazev.style, { minHeight: "var(--dotyk)", padding: "0", border: "0", background: "none",
+      font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer" });
+    nazev.appendChild(celyNazev(t("bod." + bod)));
+    nazev.appendChild(prvek("span"));
+    li.appendChild(nazev);
+    var zavada = prvek("button", "tlacitko vedlejsi", t("stav_bodu.zavada"));
+    zavada.type = "button";
+    zavada.setAttribute("data-oznacit", "zavada");
+    zavada.setAttribute("aria-label", t("stav_bodu.zavada") + ": " + t("bod." + bod));
+    li.appendChild(zavada);
+    $("servis-body").appendChild(li);
   });
 
-  function vychoziServis(nazev) {
-    formServis.reset();
-    fServis.hotovo();
-    vysledekRucne = false;
-    formServis.elements.vrata.value = nazev;
-    formServis.elements.datum.value = dnesIso();
-    formServis.elements.technik.value = stav.technik || "";
+  $("servis-vysledek").setAttribute("data-chyba", t("chyba.vysledek_chybi"));
+
+  // A change made by a button goes the way of a typed one: the draft is saved
+  // and the screen redrawn by the form's own listeners.
+  function nastavPole(pole, hodnota) {
+    pole.value = hodnota;
+    pole.dispatchEvent(new Event("change", { bubbles: true }));
   }
+
+  $("servis-body").addEventListener("click", function (e) {
+    var tlacitko = e.target.closest("[data-oznacit]");
+    if (!tlacitko) return;
+    var pole = tlacitko.parentNode.querySelector("input");
+    var znacka = tlacitko.getAttribute("data-oznacit");
+    nastavPole(pole, pole.value === znacka ? "" : znacka);
+  });
+  Array.prototype.forEach.call(formServis.querySelectorAll("[data-druh]"), function (b) {
+    b.addEventListener("click", function () { nastavPole(formServis.elements.druh, b.getAttribute("data-druh")); });
+  });
+
+  // An item without a mark: in order after an inspection (the button says so
+  // before saving), not checked when the visit was a repair or an installation.
+  function hodnotaBodu(bod) {
+    var znacka = formServis.elements["bod_" + bod].value;
+    if (znacka === "zavada" || znacka === "nehodnoceno") return znacka;
+    return formServis.elements.druh.value === "prohlidka" ? "ok" : "nehodnoceno";
+  }
+
+  function popisekPopisu(druh) {
+    return t(druh === "prohlidka" ? "servis.zavady" : "servis.popis_" + druh);
+  }
+
+  // The button says exactly what it saves.
+  function textUlozeni(druh, zavad, nehodnoceno) {
+    if (druh !== "prohlidka") {
+      return zavad ? t("servis.ulozit_" + druh + "_zavady", { n: zavad }) : t("servis.ulozit_" + druh);
+    }
+    if (!zavad && !nehodnoceno) return t("servis.ulozit_vse");
+    var klic = zavad && nehodnoceno ? "oboji" : zavad ? "zavady" : "nehodnoceno";
+    if (zavad + nehodnoceno === BODY.length) klic += "_bez_ostatnich";
+    return t("servis.ulozit_" + klic, { n: zavad || nehodnoceno, nehodnoceno: nehodnoceno });
+  }
+
+  var nakreslenyDruh = "prohlidka";
+  function vykresliServis() {
+    var el = formServis.elements;
+    var druh = el.druh.value;
+    var prohlidka = druh === "prohlidka";
+    Array.prototype.forEach.call(formServis.querySelectorAll("[data-druh]"), function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-druh") === druh));
+    });
+    $("servis-kdy-text").textContent = [
+      el.datum.value && SimteGen.datum(new Date(el.datum.value + "T12:00"), { dny: true }),
+      el.technik.value.trim() || t("servis.bez_technika"),
+    ].filter(Boolean).join(" · ");
+
+    var obal = $("servis-body-obal");
+    obal.querySelector("summary").hidden = prohlidka;
+    if (druh !== nakreslenyDruh) obal.open = prohlidka;
+    nakreslenyDruh = druh;
+    $("servis-body-napoveda").textContent = t(prohlidka ? "servis.napoveda_body" : "servis.napoveda_neoznacene");
+
+    var zavad = 0, nehodnoceno = 0;
+    BODY.forEach(function (bod, i) {
+      var hodnota = hodnotaBodu(bod);
+      var jeZavada = hodnota === "zavada";
+      var jeNehodnoceno = prohlidka && hodnota === "nehodnoceno";
+      if (jeZavada) zavad += 1;
+      if (jeNehodnoceno) nehodnoceno += 1;
+      var li = $("servis-body").children[i];
+      var nazev = li.querySelector('[data-oznacit="nehodnoceno"]');
+      nazev.disabled = !prohlidka;
+      nazev.setAttribute("aria-pressed", String(jeNehodnoceno));
+      nazev.lastChild.textContent = jeNehodnoceno ? t("stav_bodu.nehodnoceno") : "";
+      var zavada = li.querySelector('[data-oznacit="zavada"]');
+      zavada.className = "tlacitko " + (jeZavada ? "varovne" : "vedlejsi");
+      zavada.style.background = jeZavada ? "var(--barva-chyba-pozadi)" : "";
+      zavada.setAttribute("aria-pressed", String(jeZavada));
+    });
+
+    $("servis-zavady-popisek").textContent = popisekPopisu(druh);
+    ukazPole("servis-zavady-pole", !prohlidka || zavad > 0);
+    var sVysledkem = !prohlidka || zavad + nehodnoceno > 0;
+    ukazPole("servis-vysledek-pole", sVysledkem);
+    // Never a result left from a state that is gone.
+    if (!sVysledkem) el.vysledek_servisu.value = "";
+    $("servis-ulozit").textContent = textUlozeni(druh, zavad, nehodnoceno);
+  }
+  formServis.addEventListener("input", vykresliServis);
+  formServis.addEventListener("change", vykresliServis);
+
+  // An empty protocol of a gate (its number; "" = none yet), on today's date.
+  // A draft that comes back overrides it.
+  function vychoziServis(vrataId) {
+    var el = formServis.elements;
+    formServis.reset();
+    el.vrata.value = String(vrataId);
+    el.datum.value = el.datum.max = dnesIso();
+    el.technik.value = stav.technik;
+    $("servis-kdy").open = false;
+    vykresliServis();
+  }
+  vychoziServis("");
 
   function otevriServis(vrataId) {
     stav.servisVrata = vrataId;
@@ -1096,15 +1294,22 @@
       }
       stav.detail = v.data;
       var vrata = v.data.vrata;
-      var nazev = vrata.klient.nazev + " · " + vrata.oznaceni;
       $("servis-nadpis").textContent = t("servis.titulek_vrat", { oznaceni: vrata.oznaceni });
       // A draft of the same gate stays (signal lost at the gate); a draft of
-      // another gate gives way to a clean protocol.
-      if (formServis.elements.vrata.value !== nazev) vychoziServis(nazev);
+      // another gate gives way to a clean protocol. Until build 45 a draft
+      // named its gate "client · label".
+      var koncept = formServis.elements.vrata;
+      if (koncept.value === vrata.klient.nazev + " · " + vrata.oznaceni) koncept.value = String(vrataId);
+      if (koncept.value !== String(vrataId)) {
+        fServis.hotovo();
+        vychoziServis(vrataId);
+      }
     });
   }
 
-  var POLE_SERVISU = { datum_neplatne: "datum", datum_budouci: "datum", zavady_popis: "zavady" };
+  var POLE_SERVISU = {
+    datum_neplatne: "datum", datum_budouci: "datum", zavady_popis: "zavady", vysledek_chybi: "vysledek_servisu",
+  };
   formServis.addEventListener("submit", function (e) {
     e.preventDefault();
     var vrataId = stav.servisVrata;
@@ -1121,7 +1326,8 @@
     $("servis-chyba").hidden = true;
     api("/api/servisy", "POST", {
       vrata_id: vrataId, datum: el.datum.value, druh: el.druh.value, technik: el.technik.value,
-      body: body, zavady: el.zavady.value, vysledek: el.vysledek.value,
+      // What is hidden is not sent.
+      body: body, zavady: el.zavady.disabled ? "" : el.zavady.value, vysledek: el.vysledek_servisu.value,
     }).then(function (v) {
       odemkni();
       if (!v.ok) {
@@ -1134,8 +1340,7 @@
       }
       stav.technik = el.technik.value.trim();
       fServis.hotovo();
-      formServis.reset();
-      formServis.elements.vrata.value = "";
+      vychoziServis("");
       toast(v.data.pristi_servis
         ? t("servis.ulozeno", { datum: SimteGen.datum(v.data.pristi_servis, { rok: true }) })
         : t("servis.ulozeno_bez"));
@@ -1151,6 +1356,7 @@
     $("protokol-chyba").hidden = co !== "chyba";
     $("protokol").hidden = co !== "obsah";
     $("protokol-akce").hidden = co !== "obsah";
+    if (co !== "obsah") $("protokol-akce").open = false;
   }
 
   // A label and its value. styl.css keeps table headers on one line
@@ -1205,6 +1411,7 @@
         return radekUdaju(t("bod." + b), t("stav_bodu." + hodnota), hodnota === "zavada");
       }));
       $("protokol-zavady-obal").hidden = !s.zavady;
+      $("protokol-zavady-nadpis").textContent = popisekPopisu(s.druh);
       $("protokol-zavady").textContent = s.zavady || "";
       $("protokol-vysledek").textContent = t("protokol.vysledek", { vysledek: t("vysledek." + s.vysledek) });
       prepniProtokol("obsah");
@@ -1246,9 +1453,16 @@
         formFirma.elements.telefon.value = f.telefon || "";
         formFirma.elements.email_odpovedi.value = f.email_odpovedi || "";
       }
-      if (stav.detail) vykresliFirmuNaStitku();
+      ukazFirmu();
       return v;
     });
+  }
+
+  // The company's name where the app shows it: its row in Account, the label.
+  function ukazFirmu() {
+    var f = stav.firma;
+    $("ucet-firma-stav").textContent = f.nazev && f.telefon ? f.nazev : t("ucet.firma_doplnit");
+    if (stav.detail) vykresliFirmuNaStitku();
   }
 
   function nactiUcet() {
@@ -1278,6 +1492,7 @@
       }
       fFirma.hotovo();
       stav.firma = v.data.firma;
+      ukazFirmu();
       toast(t("ucet.firma_ulozeno"));
     });
   });
@@ -1291,9 +1506,11 @@
     return new Date(d.getFullYear(), d.getMonth(), d.getDate() - OBJEDNAT_DNI_PREDEM);
   }
 
+  var vyprseleOtevreno = false;
   function ukazPredplatne(p) {
     var text = $("predplatne-text");
-    $("predplatne-karta").hidden = !p;
+    var radek = $("ucet-predplatne");
+    radek.hidden = $("predplatne-karta").hidden = !p;
     if (!p) {
       $("objednavka-obal").hidden = $("objednavka-nahled").hidden = true;
       return;
@@ -1322,12 +1539,20 @@
     text.className = "zprava";
     if (p.stav === "aktivni") {
       text.textContent = t("predplatne.aktivni", { datum: SimteGen.datum(p.plati_do, { rok: true }) });
+      $("ucet-predplatne-stav").textContent = t("ucet.predplatne_aktivni",
+        { datum: SimteGen.datum(p.plati_do, { rok: true }) });
     } else if (zkusebni) {
       text.textContent = t("predplatne.zkusebni", { pocet: SimteGen.pocet(p.dni_zbyva, "sg.dny"),
         datum: SimteGen.datum(p.plati_do, { rok: true }) });
+      $("ucet-predplatne-stav").textContent = t("ucet.predplatne_zkusebni",
+        { pocet: SimteGen.pocet(p.dni_zbyva, "sg.dny") });
     } else {
       text.className = "zprava chyba";
       text.textContent = t("predplatne.vyprselo");
+      $("ucet-predplatne-stav").textContent = t("ucet.predplatne_vyprselo");
+      // Opened once: this runs again on every change of <html>, and a row the
+      // customer closed stays closed.
+      if (!vyprseleOtevreno) radek.open = vyprseleOtevreno = true;
     }
   }
   // Browser or Google Play, Czechia or not: classes on <html> that the
@@ -1389,7 +1614,9 @@
       var seznam = $("hlaseni-seznam");
       seznam.replaceChildren();
       if (!v.ok) return;
-      (v.data.hlaseni || []).forEach(function (h) {
+      var hlaseni = v.data.hlaseni || [];
+      $("ucet-odpoved").hidden = !hlaseni.some(function (h) { return h.odpoved; });
+      hlaseni.forEach(function (h) {
         var li = prvek("li", "radek");
         var hlavni = prvek("span", "hlavni");
         var stavText = STAVY_HLASENI.indexOf(h.stav) >= 0 ? t("hlaseni." + h.stav) : h.stav;
@@ -1492,7 +1719,10 @@
   function proved(akce) {
     if (akce === "firma") {
       jdi("#ucet");
-      setTimeout(function () { $("firma-nazev").focus(); }, 200);
+      setTimeout(function () {
+        formFirma.closest("details").open = true;
+        $("firma-nazev").focus();
+      }, 200);
     } else if (akce === "pridat-vrata") {
       otevriPanelVrata(null);
     } else if (akce === "pridat-klienta") {
@@ -1515,7 +1745,8 @@
       e.preventDefault();
       var klic = vse.getAttribute("data-vse");
       stav.rozbalene[klic] = !stav.rozbalene[klic];
-      vykresliTerminy();
+      if (klic === "historie") vykresliDetail();
+      else vykresliTerminy();
       return;
     }
     // The trial bar opens Account without changing the address; the menu link

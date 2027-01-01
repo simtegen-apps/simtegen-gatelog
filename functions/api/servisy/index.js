@@ -3,6 +3,8 @@ import "../../../zamek.js";
 //
 // {vrata_id, datum?, druh?, technik?, body?: {bod: "ok"|"zavada"|"nehodnoceno"},
 //  zavady?, vysledek?} → {id, pristi_servis}
+// A missing item counts as "nehodnoceno". `vysledek` may be left out only
+// when every item is "ok": the record never claims a result nobody chose.
 // The next inspection of the gate is recomputed from it at once.
 
 import { json } from "../../../spolecne.js";
@@ -39,9 +41,10 @@ export async function onRequestPost(context) {
     body[bod] = STAVY_BODU.includes(zdroj[bod]) ? zdroj[bod] : "nehodnoceno";
   }
   const zavady = text(telo.zavady, 2000);
-  const nejakaZavada = Object.values(body).includes("zavada");
-  const vysledek = VYSLEDKY.includes(telo.vysledek) ? telo.vysledek : (nejakaZavada ? "s_vyhradou" : "vyhovuje");
-  if (nejakaZavada && !zavady && vysledek !== "vyhovuje") {
+  const vseOk = Object.values(body).every((s) => s === "ok");
+  const vysledek = VYSLEDKY.includes(telo.vysledek) ? telo.vysledek : (vseOk ? "vyhovuje" : null);
+  if (!vysledek) return chyba("vysledek_chybi", "Vyberte výsledek.");
+  if (Object.values(body).includes("zavada") && !zavady && vysledek !== "vyhovuje") {
     return chyba("zavady_popis", "Popište zjištěné závady.");
   }
 

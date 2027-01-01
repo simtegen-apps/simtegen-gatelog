@@ -6,8 +6,12 @@ import "../../../zamek.js";
 //               (the list groups gates by client)
 // POST {klient_id | klient: {nazev, email, telefon, jazyk, posilat_pripominky},
 //       oznaceni, druh, adresa, vyrobce_pohonu, model_pohonu, vyrobni_cislo,
-//       rok_montaze, interval_mesicu, posledni_servis?}
+//       rok_montaze, interval_mesicu, posledni_servis?,
+//       klient_email?, klient_telefon?}
 //   → {id, stitek_kod, klient_id, pristi_servis}
+//   klient_email and klient_telefon go with klient_id and fill in only what
+//   the client does not have yet. A name alone is always a new client: two
+//   people of the same name are never joined.
 
 import { json } from "../../../spolecne.js";
 import { vyzadujPredplatne } from "../../../predplatne.js";
@@ -59,9 +63,17 @@ export async function onRequestPost(context) {
   let klientId = cisloId(telo.klient_id);
   if (klientId) {
     const k = await env.DB.prepare(
-      "SELECT id FROM klienti WHERE id = ? AND uzivatel_id = ? AND smazano IS NULL"
+      "SELECT nazev FROM klienti WHERE id = ? AND uzivatel_id = ? AND smazano IS NULL"
     ).bind(klientId, data.uzivatel.id).first();
     if (!k) return chyba("klient_neznamy", "Vyberte klienta ze seznamu.");
+    const d = klientZTela({ nazev: k.nazev, email: telo.klient_email, telefon: telo.klient_telefon });
+    if (d.odpoved) return d.odpoved;
+    if (d.hodnoty.email || d.hodnoty.telefon) {
+      await env.DB.prepare(
+        "UPDATE klienti SET email = COALESCE(NULLIF(email, ''), ?), telefon = COALESCE(NULLIF(telefon, ''), ?) " +
+        "WHERE id = ? AND uzivatel_id = ? AND smazano IS NULL"
+      ).bind(d.hodnoty.email, d.hodnoty.telefon, klientId, data.uzivatel.id).run();
+    }
   } else if (telo.klient && typeof telo.klient === "object") {
     const k = klientZTela(telo.klient);
     if (k.odpoved) return k.odpoved;

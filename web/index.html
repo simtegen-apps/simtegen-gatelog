@@ -263,11 +263,9 @@
                    u spodního okraje zakrývalo spodní menu). -->
               <div class="radka">
                 <button type="button" class="tlacitko" id="detail-zapsat" data-t="detail.zapsat">Zapsat servis</button>
-                <a class="tlacitko vedlejsi" id="detail-protokol" href="#vrata" hidden data-t="detail.protokol">
-                  <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#dokument"/></svg>Protokol posledního servisu</a>
               </div>
 
-              <div class="sekce-titulek"><span data-t="detail.pristi">Příští servis</span></div>
+              <div class="sekce-titulek"><span data-t="detail.pristi">Příští prohlídka</span></div>
               <div class="radek">
                 <span class="hlavni"><strong id="detail-pristi"></strong><span id="detail-interval"></span></span>
                 <span class="vpravo" id="detail-vysledek"></span>
@@ -275,20 +273,25 @@
               <button type="button" class="tlacitko vedlejsi" id="detail-pripomenout" data-t="pripominky.jedna">
                 <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#email"/></svg>Odeslat připomínku</button>
 
-              <div class="sekce-titulek"><span data-t="detail.historie">Historie servisů</span></div>
+              <div class="sekce-titulek"><span data-t="detail.historie">Historie servisů</span><a href="#vrata" data-vse="historie" data-t="vse" hidden>Vše →</a></div>
               <ul class="seznam" id="detail-historie"></ul>
               <div id="detail-bez-historie" class="popisek" hidden data-t="detail.bez_historie">Zatím žádný servis.</div>
 
-              <div class="sekce-titulek"><span data-t="detail.stitek">QR štítek</span><a id="detail-nahled" href="/stitek" data-t="detail.nahled">Náhled štítku</a></div>
-              <div id="stitek-tisk" class="karta vykres">
-                <div class="radka mezi"><strong data-t="stitek.servisni_kniha">Servisní kniha vrat</strong><span class="kod" id="stitek-kod"></span></div>
-                <div id="stitek-qr" class="radka"></div>
-                <strong id="stitek-oznaceni"></strong>
-                <span class="popisek" id="stitek-firma"></span>
-                <span class="popisek" data-t="stitek.vyzva">Naskenujte telefonem: servisní historie a kontakt na servis</span>
-              </div>
-              <button type="button" class="tlacitko vedlejsi" data-tisk="#stitek-tisk" data-t="detail.tisk_stitku">
-                <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#tisk"/></svg>Vytisknout štítek</button>
+              <details class="dalsi-udaje" id="detail-stitek">
+                <summary data-t="detail.stitek">QR štítek<svg class="ikonka" aria-hidden="true"><use href="ikony.svg#rozbalit"/></svg></summary>
+                <div class="sloupec">
+                  <div id="stitek-tisk" class="karta vykres">
+                    <div class="radka mezi"><strong data-t="stitek.servisni_kniha">Servisní kniha vrat</strong><span class="kod" id="stitek-kod"></span></div>
+                    <div id="stitek-qr" class="radka"></div>
+                    <strong id="stitek-oznaceni"></strong>
+                    <span class="popisek" id="stitek-firma"></span>
+                    <span class="popisek" data-t="stitek.vyzva">Naskenujte telefonem: servisní historie a kontakt na servis</span>
+                  </div>
+                  <a id="detail-nahled" href="/stitek" data-t="detail.nahled">Náhled štítku</a>
+                  <button type="button" class="tlacitko vedlejsi" data-tisk="#stitek-tisk" data-t="detail.tisk_stitku">
+                    <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#tisk"/></svg>Vytisknout štítek</button>
+                </div>
+              </details>
             </div>
           </div>
         </div>
@@ -301,47 +304,52 @@
         <form id="form-servis" data-formular data-koncept="servis">
           <div class="dva-sloupce">
             <div class="sloupec">
-              <div class="pole">
-                <label for="servis-vrata" data-t="servis.vrata">Vrata</label>
-                <input id="servis-vrata" name="vrata" type="text" readonly>
+              <!-- Skrytá pole (i stavy bodů bod_*, kreslí je aplikace.js) drží stav
+                   kvůli konceptu: číslo vrat a druh musí být před body, popisem
+                   a výsledkem, obnovují se v tomhle pořadí. -->
+              <input name="vrata" type="text" hidden>
+              <input name="druh" type="text" value="prohlidka" hidden>
+              <div class="nastroje" role="group" aria-label="Druh" data-t-aria-label="servis.druh">
+                <button type="button" class="nastroj-tlacitko" data-druh="prohlidka" aria-pressed="true" data-t="druh_servisu.prohlidka">Prohlídka</button>
+                <button type="button" class="nastroj-tlacitko" data-druh="oprava" aria-pressed="false" data-t="druh_servisu.oprava">Oprava</button>
+                <button type="button" class="nastroj-tlacitko" data-druh="montaz" aria-pressed="false" data-t="druh_servisu.montaz">Montáž</button>
               </div>
-              <div class="pole">
-                <label for="servis-datum" data-t="servis.datum">Datum</label>
-                <input id="servis-datum" name="datum" type="date" required>
+              <div>
+                <details class="dalsi-udaje" id="servis-kdy">
+                  <summary><span id="servis-kdy-text"></span><svg class="ikonka" aria-hidden="true"><use href="ikony.svg#rozbalit"/></svg></summary>
+                  <div class="pole">
+                    <label for="servis-datum" data-t="servis.datum">Datum</label>
+                    <input id="servis-datum" name="datum" type="date" required>
+                  </div>
+                  <div class="pole">
+                    <label for="servis-technik" data-t="servis.technik">Technik</label>
+                    <input id="servis-technik" name="technik" type="text" maxlength="80" autocomplete="name">
+                  </div>
+                </details>
+                <div class="popisek" data-t="servis.upozorneni">Servisní záznam, nenahrazuje revizi podle předpisů.</div>
               </div>
-              <div class="pole">
-                <label for="servis-druh" data-t="servis.druh">Druh</label>
-                <select id="servis-druh" name="druh">
-                  <option value="prohlidka" data-t="druh_servisu.prohlidka">Prohlídka</option>
-                  <option value="oprava" data-t="druh_servisu.oprava">Oprava</option>
-                  <option value="montaz" data-t="druh_servisu.montaz">Montáž</option>
-                </select>
-              </div>
-              <div class="pole">
-                <label for="servis-technik" data-t="servis.technik">Technik</label>
-                <input id="servis-technik" name="technik" type="text" maxlength="80" autocomplete="name">
-              </div>
-              <h3 data-t="servis.body">Kontrolní body</h3>
-              <div id="servis-body" class="sloupec"></div>
+              <details class="dalsi-udaje" id="servis-body-obal" open>
+                <summary data-t="servis.body" hidden>Kontrolní body<svg class="ikonka" aria-hidden="true"><use href="ikony.svg#rozbalit"/></svg></summary>
+                <div class="popisek" id="servis-body-napoveda" data-t="servis.napoveda_body">Nehodnoceno: klepněte na název.</div>
+                <ul class="seznam" id="servis-body" aria-label="Kontrolní body" data-t-aria-label="servis.body"></ul>
+              </details>
             </div>
             <div class="sloupec">
-              <div class="pole">
-                <label for="servis-zavady" data-t="servis.zavady">Popis závad</label>
-                <textarea id="servis-zavady" name="zavady" rows="4" maxlength="2000"></textarea>
+              <div class="pole" id="servis-zavady-pole" hidden>
+                <label for="servis-zavady" id="servis-zavady-popisek" data-t="servis.zavady">Popis závad</label>
+                <textarea id="servis-zavady" name="zavady" rows="4" maxlength="2000" disabled></textarea>
               </div>
-              <div class="pole">
+              <div class="pole" id="servis-vysledek-pole" hidden>
                 <label for="servis-vysledek" data-t="servis.vysledek">Výsledek</label>
-                <select id="servis-vysledek" name="vysledek">
+                <select id="servis-vysledek" name="vysledek_servisu" required disabled>
+                  <option value="" data-t="servis.vyberte">Vyberte</option>
                   <option value="vyhovuje" data-t="vysledek.vyhovuje">Vyhovuje</option>
                   <option value="s_vyhradou" data-t="vysledek.s_vyhradou">S výhradou</option>
                   <option value="nevyhovuje" data-t="vysledek.nevyhovuje">Nevyhovuje</option>
                 </select>
               </div>
-              <div class="popisek" data-t="servis.upozorneni">Servisní záznam, nenahrazuje revizi podle předpisů.</div>
               <div id="servis-chyba" class="hlaska chyba" role="alert" hidden></div>
-              <div class="radka">
-                <button type="submit" class="tlacitko" id="servis-ulozit" data-t="servis.ulozit">Uložit servis</button>
-              </div>
+              <button type="submit" class="tlacitko plne" id="servis-ulozit" data-t="servis.ulozit_vse">Vše v pořádku, uložit</button>
             </div>
           </div>
         </form>
@@ -355,20 +363,23 @@
           <div class="kostra" style="height: 12rem"></div>
         </div>
         <div id="protokol-chyba" class="hlaska chyba" role="alert" hidden></div>
-        <!-- Akce nad protokolem, v toku stránky (u spodního okraje je na telefonu
+        <!-- Nad protokolem, v toku stránky (u spodního okraje by ho na telefonu
              zakrývalo spodní menu). -->
-        <div class="radka" id="protokol-akce" hidden>
-          <button type="button" class="tlacitko" data-tisk="#protokol" data-t="protokol.tisk">
-            <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#tisk"/></svg>Vytisknout protokol</button>
-          <button type="button" class="tlacitko varovne" id="protokol-smazat" data-t="protokol.smazat">Smazat záznam</button>
-        </div>
+        <details class="dalsi-udaje" id="protokol-akce" hidden>
+          <summary data-t="vice">Více<svg class="ikonka" aria-hidden="true"><use href="ikony.svg#rozbalit"/></svg></summary>
+          <div class="radka">
+            <button type="button" class="tlacitko vedlejsi" data-tisk="#protokol" data-t="protokol.tisk">
+              <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#tisk"/></svg>Vytisknout protokol</button>
+            <button type="button" class="tlacitko varovne" id="protokol-smazat" data-t="protokol.smazat">Smazat záznam</button>
+          </div>
+        </details>
         <article id="protokol" class="karta vykres" hidden>
           <h2 id="protokol-nadpis" tabindex="-1"></h2>
           <div class="tabulka-obal"><table class="tabulka"><tbody id="protokol-udaje"></tbody></table></div>
           <h3 data-t="servis.body">Kontrolní body</h3>
           <div class="tabulka-obal"><table class="tabulka"><tbody id="protokol-body"></tbody></table></div>
           <div id="protokol-zavady-obal" class="sloupec">
-            <h3 data-t="servis.zavady">Popis závad</h3>
+            <h3 id="protokol-zavady-nadpis" data-t="servis.zavady">Popis závad</h3>
             <div id="protokol-zavady"></div>
           </div>
           <strong id="protokol-vysledek"></strong>
@@ -380,25 +391,31 @@
       <section id="obrazovka-ucet" class="obrazovka">
         <h2 id="ucet-nadpis" tabindex="-1" data-t="ucet.titulek">Účet</h2>
         <div class="dva-sloupce">
-          <div class="sloupec">
-            <div class="sekce-titulek"><span data-t="ucet.firma">Firma</span></div>
-            <form id="form-firma" data-formular class="sloupec">
-              <div class="pole">
-                <label for="firma-nazev" data-t="ucet.firma_nazev">Název firmy</label>
-                <input id="firma-nazev" name="nazev" type="text" required maxlength="120" autocomplete="organization">
-              </div>
-              <div class="pole">
-                <label for="firma-telefon" data-t="ucet.firma_telefon">Telefon</label>
-                <input id="firma-telefon" name="telefon" type="tel" maxlength="40" autocomplete="tel" pattern="[+0-9 ()/\-]{3,40}">
-              </div>
-              <div class="pole">
-                <label for="firma-email" data-t="ucet.firma_email">E-mail na štítku a v protokolu</label>
-                <input id="firma-email" name="email_odpovedi" type="email" maxlength="254" autocomplete="email">
-              </div>
-              <button type="submit" class="tlacitko vedlejsi" data-t="ucet.firma_ulozit">Uložit údaje firmy</button>
-            </form>
+          <!-- Rozcestník: pod řádkem je všechno, co k němu patří. Karta předplatného
+               zůstává uvnitř (odstoupení od smlouvy šablona dává hned pod něj). -->
+          <div class="rozcestnik">
+            <details class="rozcestnik-radek">
+              <summary class="radek"><span class="hlavni"><strong data-t="ucet.firma">Firma</strong><span id="ucet-firma-stav"></span></span><svg class="ikonka" aria-hidden="true"><use href="ikony.svg#rozbalit"/></svg></summary>
+              <form id="form-firma" data-formular class="rozcestnik-obsah">
+                <div class="pole">
+                  <label for="firma-nazev" data-t="ucet.firma_nazev">Název firmy</label>
+                  <input id="firma-nazev" name="nazev" type="text" required maxlength="120" autocomplete="organization">
+                </div>
+                <div class="pole">
+                  <label for="firma-telefon" data-t="ucet.firma_telefon">Telefon</label>
+                  <input id="firma-telefon" name="telefon" type="tel" maxlength="40" autocomplete="tel" pattern="[+0-9 ()/\-]{3,40}">
+                </div>
+                <div class="pole">
+                  <label for="firma-email" data-t="ucet.firma_email">E-mail na štítku a v protokolu</label>
+                  <input id="firma-email" name="email_odpovedi" type="email" maxlength="254" autocomplete="email">
+                </div>
+                <button type="submit" class="tlacitko vedlejsi" data-t="ucet.firma_ulozit">Uložit údaje firmy</button>
+              </form>
+            </details>
 
-            <div class="sekce-titulek"><span data-t="ucet.predplatne">Předplatné</span></div>
+            <details class="rozcestnik-radek" id="ucet-predplatne" hidden>
+              <summary class="radek"><span class="hlavni"><strong data-t="ucet.predplatne">Předplatné</strong><span id="ucet-predplatne-stav"></span></span><svg class="ikonka" aria-hidden="true"><use href="ikony.svg#rozbalit"/></svg></summary>
+              <div class="rozcestnik-obsah">
             <div class="karta" id="predplatne-karta" hidden>
               <div class="zprava" id="predplatne-text"></div>
               <!-- Cena, den objednání a souhlas k přečtení: jen v prohlížeči (ukazPredplatne
@@ -438,49 +455,54 @@
               <div id="objednavka-zprava" class="zprava" aria-live="polite"></div>
             </div>
             </div>
+              </div>
+            </details>
+
+            <details class="rozcestnik-radek">
+              <summary class="radek"><span class="hlavni"><strong data-t="ucet.nastaveni">Nastavení</strong><span id="ucet-email"></span></span><svg class="ikonka" aria-hidden="true"><use href="ikony.svg#rozbalit"/></svg></summary>
+              <div class="rozcestnik-obsah">
+                <div data-prepinac-jazyka></div>
+                <details class="dalsi-udaje" id="plocha" hidden>
+                  <summary data-t="plocha.titulek">Přidat na plochu<svg class="ikonka" aria-hidden="true"><use href="ikony.svg#rozbalit"/></svg></summary>
+                  <div class="sloupec">
+                    <div><span data-t="plocha.nazev">Název aplikace:</span> <strong lang="cs">Gatelog: servisní kniha vrat</strong></div>
+                    <div data-t="plocha.chrome">Android a počítač: v nabídce prohlížeče zvolte Přidat na plochu nebo Nainstalovat.</div>
+                    <div data-t="plocha.iphone">iPhone a iPad: v Safari klepněte na Sdílet a Přidat na plochu.</div>
+                    <button type="button" class="tlacitko vedlejsi" id="plocha-pridat" hidden data-t="plocha.titulek">Přidat na plochu</button>
+                  </div>
+                </details>
+                <button type="button" id="odhlasit-vsude" class="tlacitko vedlejsi" data-t="ucet.odhlasit_vsude">Odhlásit na všech zařízeních</button>
+              </div>
+            </details>
+
+            <details class="rozcestnik-radek">
+              <summary class="radek"><span class="hlavni"><strong data-t="ucet.pomoc">Pomoc</strong><span id="ucet-odpoved" hidden data-t="ucet.odpoved">Máte odpověď</span></span><svg class="ikonka" aria-hidden="true"><use href="ikony.svg#rozbalit"/></svg></summary>
+              <div class="rozcestnik-obsah">
+                <strong data-t="ucet.napiste">Napište nám</strong>
+                <div class="pole">
+                  <label for="hlaseni-text" data-t="ucet.hlaseni_popisek">Co nefunguje nebo co vám chybí</label>
+                  <textarea id="hlaseni-text" rows="3" maxlength="2000"></textarea>
+                </div>
+                <button type="button" id="hlaseni-poslat" class="tlacitko vedlejsi" data-t="ucet.hlaseni_odeslat">Odeslat zprávu</button>
+                <div id="hlaseni-zprava" class="zprava" aria-live="polite"></div>
+                <ul id="hlaseni-seznam" class="seznam"></ul>
+                <a class="radek" href="kontakt.html">
+                  <span class="hlavni"><strong data-t="ucet.kontakt">Kontakt a nahlášení obsahu</strong></span>
+                  <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#dalsi"/></svg></a>
+                <button type="button" class="tlacitko vedlejsi" data-doporucit="ucet" data-t="ucet.doporucit">
+                  <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#sdilet"/></svg>Doporučit kolegovi</button>
+              </div>
+            </details>
           </div>
 
           <div class="sloupec">
-            <div class="sekce-titulek"><span data-t="ucet.nastaveni">Nastavení</span></div>
-            <div class="radek">
-              <span class="hlavni"><span data-t="ucet.prihlasen">Přihlášeni jako</span><strong id="ucet-email"></strong></span>
+            <div class="ucet-odkazy">
+              <button type="button" id="odhlasit" data-t="ucet.odhlasit">Odhlásit se</button>
+              <button type="button" id="stahnout-data" data-t="ucet.stahnout">Stáhnout moje data</button>
+              <button type="button" id="smazat-ucet" data-t="ucet.smazat">Smazat účet a všechna data</button>
             </div>
-            <div data-prepinac-jazyka></div>
-            <details class="karta" id="plocha" hidden>
-              <summary style="padding: var(--mezera-3) 0" data-t="plocha.titulek">Přidat na plochu</summary>
-              <div class="sloupec">
-                <div><span data-t="plocha.nazev">Název aplikace:</span> <strong lang="cs">Gatelog: servisní kniha vrat</strong></div>
-                <div data-t="plocha.chrome">Android a počítač: v nabídce prohlížeče zvolte Přidat na plochu nebo Nainstalovat.</div>
-                <div data-t="plocha.iphone">iPhone a iPad: v Safari klepněte na Sdílet a Přidat na plochu.</div>
-                <button type="button" class="tlacitko vedlejsi" id="plocha-pridat" hidden data-t="plocha.titulek">Přidat na plochu</button>
-              </div>
-            </details>
-            <a class="radek" href="kontakt.html">
-              <span class="hlavni"><strong data-t="ucet.kontakt">Kontakt a nahlášení obsahu</strong></span>
-              <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#dalsi"/></svg></a>
-
-            <div class="sekce-titulek"><span data-t="ucet.napiste">Napište nám</span></div>
-            <div class="pole">
-              <label for="hlaseni-text" data-t="ucet.hlaseni_popisek">Co nefunguje nebo co vám chybí</label>
-              <textarea id="hlaseni-text" rows="3" maxlength="2000"></textarea>
-            </div>
-            <button type="button" id="hlaseni-poslat" class="tlacitko vedlejsi" data-t="ucet.hlaseni_odeslat">Odeslat zprávu</button>
-            <div id="hlaseni-zprava" class="zprava" aria-live="polite"></div>
-            <ul id="hlaseni-seznam" class="seznam"></ul>
-
-            <div class="sekce-titulek"><span data-t="ucet.doporucit_titulek">Doporučit kolegovi</span></div>
-            <button type="button" class="tlacitko vedlejsi" data-doporucit="ucet" data-t="ucet.doporucit">
-              <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#sdilet"/></svg>Doporučit kolegovi</button>
-
-            <div class="sekce-titulek"><span data-t="ucet.data">Vaše data</span></div>
-            <div class="radka">
-              <button type="button" id="stahnout-data" class="tlacitko vedlejsi" data-t="ucet.stahnout">
-                <svg class="ikonka" aria-hidden="true"><use href="ikony.svg#stahnout"/></svg>Stáhnout moje data</button>
-              <button type="button" id="odhlasit" class="tlacitko vedlejsi" data-t="ucet.odhlasit">Odhlásit se</button>
-              <button type="button" id="odhlasit-vsude" class="tlacitko vedlejsi" data-t="ucet.odhlasit_vsude">Odhlásit na všech zařízeních</button>
-            </div>
-            <button type="button" id="smazat-ucet" class="tlacitko varovne" data-t="ucet.smazat">Smazat účet a všechna data</button>
             <div id="ucet-zprava" class="zprava" aria-live="polite"></div>
+            <div data-vyrobce></div>
           </div>
         </div>
       </section>
@@ -516,22 +538,20 @@
         <form id="form-vrata" data-formular class="sloupec">
           <div class="pole">
             <label for="pv-klient" data-t="vrata.klient">Klient</label>
-            <select id="pv-klient" name="klient_id"></select>
+            <!-- Nabídka leží přes formulář: kdyby ho odsouvala, klepnutí na tlačítko
+                 pod ní by při jejím zavření minulo. -->
+            <div style="position: relative">
+              <input id="pv-klient" name="klient" type="text" maxlength="120" required autocomplete="off"
+                     role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pv-klienti"
+                     aria-describedby="pv-klient-stav" placeholder="SVJ Lipová 12" data-t-placeholder="klient.nazev_priklad">
+              <ul class="seznam" id="pv-klienti" role="listbox" aria-label="Klienti" data-t-aria-label="vrata.klienti" hidden
+                  style="position: absolute; top: 100%; left: 0; right: 0; z-index: 2; background: var(--barva-list); border: 1px solid var(--barva-linka-2); border-radius: var(--radius-maly); box-shadow: var(--stin)"></ul>
+            </div>
+            <div class="popisek" id="pv-klient-stav" role="status"></div>
           </div>
-          <div id="pv-novy" class="sloupec">
-            <div class="pole">
-              <label for="pv-klient-nazev" data-t="klient.nazev">Jméno nebo název klienta</label>
-              <input id="pv-klient-nazev" name="klient_nazev" type="text" maxlength="120" required
-                     placeholder="SVJ Lipová 12" data-t-placeholder="klient.nazev_priklad">
-            </div>
-            <div class="pole">
-              <label for="pv-klient-email" data-t="klient.email">E-mail klienta</label>
-              <input id="pv-klient-email" name="klient_email" type="email" maxlength="254">
-            </div>
-            <div class="pole">
-              <label for="pv-klient-telefon" data-t="klient.telefon">Telefon klienta</label>
-              <input id="pv-klient-telefon" name="klient_telefon" type="tel" maxlength="40" pattern="[+0-9 ()/\-]{3,40}">
-            </div>
+          <div class="pole" id="pv-email-pole">
+            <label for="pv-klient-email" data-t="klient.email">E-mail klienta</label>
+            <input id="pv-klient-email" name="klient_email" type="email" maxlength="254">
           </div>
           <div class="pole">
             <label for="pv-oznaceni" data-t="vrata.oznaceni">Označení vrat</label>
@@ -549,6 +569,17 @@
               <option value="zavora" data-t="druh.zavora">Závora</option>
               <option value="prumyslova" data-t="druh.prumyslova">Průmyslová vrata</option>
             </select>
+          </div>
+          <div class="pole">
+            <label for="pv-posledni" id="pv-posledni-popisek" data-t="vrata.posledni">Poslední servis</label>
+            <input id="pv-posledni" name="posledni_servis" type="date">
+          </div>
+          <details class="dalsi-udaje" id="pv-dalsi">
+          <summary data-t="vrata.dalsi">Další údaje<svg class="ikonka" aria-hidden="true"><use href="ikony.svg#rozbalit"/></svg></summary>
+          <div class="sloupec">
+          <div class="pole" id="pv-telefon-pole">
+            <label for="pv-klient-telefon" data-t="klient.telefon">Telefon klienta</label>
+            <input id="pv-klient-telefon" name="klient_telefon" type="tel" maxlength="40" pattern="[+0-9 ()/\-]{3,40}">
           </div>
           <div class="pole">
             <label for="pv-adresa" data-t="vrata.adresa">Adresa</label>
@@ -579,16 +610,17 @@
               <option value="24" data-t="interval.24">Každých 24 měsíců</option>
             </select>
           </div>
-          <div class="pole">
-            <label for="pv-posledni" data-t="vrata.posledni">Poslední servis před evidencí</label>
-            <input id="pv-posledni" name="posledni_servis" type="date">
           </div>
+          </details>
           <div class="hlaska chyba" id="pv-chyba" role="alert" hidden></div>
           <div class="radka">
             <button type="submit" class="tlacitko" data-t="vrata.ulozit">Uložit vrata</button>
             <button type="button" class="tlacitko vedlejsi" data-zavrit data-t="zrusit">Zrušit</button>
           </div>
-          <button type="button" class="tlacitko varovne" id="pv-smazat" hidden data-t="vrata.smazat">Smazat vrata</button>
+          <details class="dalsi-udaje" id="pv-vice" hidden>
+            <summary data-t="vice">Více<svg class="ikonka" aria-hidden="true"><use href="ikony.svg#rozbalit"/></svg></summary>
+            <button type="button" class="tlacitko varovne" id="pv-smazat" data-t="vrata.smazat">Smazat vrata</button>
+          </details>
         </form>
       </div>
 
@@ -620,7 +652,10 @@
             <button type="submit" class="tlacitko" data-t="klient.ulozit">Uložit klienta</button>
             <button type="button" class="tlacitko vedlejsi" data-zavrit data-t="zrusit">Zrušit</button>
           </div>
-          <button type="button" class="tlacitko varovne" id="pk-smazat" data-t="klient.smazat">Smazat klienta a jeho vrata</button>
+          <details class="dalsi-udaje" id="pk-vice" hidden>
+            <summary data-t="vice">Více<svg class="ikonka" aria-hidden="true"><use href="ikony.svg#rozbalit"/></svg></summary>
+            <button type="button" class="tlacitko varovne" id="pk-smazat" data-t="klient.smazat">Smazat klienta a jeho vrata</button>
+          </details>
         </form>
       </div>
     </main>

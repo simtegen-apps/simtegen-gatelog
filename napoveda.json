@@ -7,11 +7,15 @@
     },
     {
       "nadpis": "Jak přidat klienta a vrata",
-      "text": "- Otevřete Vrata a klepněte na Přidat klienta.\n- Vyplňte jméno, e-mail a telefon a uložte. Hned se otevře formulář jeho prvních vrat.\n- Zadejte označení vrat (např. Garáž 1) a interval prohlídek.\n- Znáte datum posledního servisu? Vyplňte ho a aplikace spočítá příští termín.\n- Nového klienta vyplníte i přímo v Přidat vrata.\n- Pod hledáním ve Vratech vidíte počet klientů a vrat v seznamu."
+      "text": "- Otevřete Vrata a klepněte na Přidat vrata.\n- Začněte psát jméno klienta. Známého vyberte z nabídky, nové jméno založí nového klienta.\n- Dva klienti stejného jména zůstanou zvlášť. V nabídce je poznáte podle adresy, e-mailu nebo telefonu.\n- Zadejte označení vrat (např. Garáž 1). Z data posledního servisu aplikace spočítá příští termín.\n- Adresa, pohon a interval prohlídek jsou pod Další údaje. Interval je 12 měsíců, dokud ho nezměníte.\n- Klienta bez vrat založíte přes Přidat klienta.\n- Vrata nebo klienta smažete v jejich úpravě pod Více."
     },
     {
       "nadpis": "Jak zapsat servis",
-      "text": "- Ve Vratech otevřete vrata a klepněte na Zapsat servis.\n- U každého bodu zvolte V pořádku, Závada nebo Nehodnoceno.\n- Popište závady a uložte. Příští prohlídku spočítá aplikace.\n- Rozepsaný zápis zůstane v telefonu i bez signálu."
+      "text": "- V Termínech nebo ve Vratech otevřete vrata a klepněte na Zapsat servis.\n- Nahoře zvolte Prohlídka, Oprava nebo Montáž.\n- Prohlídka bez závad: klepněte na Vše v pořádku, uložit.\n- Našli jste závadu? Klepněte u bodu na Závada, popište ji a vyberte výsledek.\n- Bod jste nekontrolovali? Klepněte na jeho název, uloží se jako Nehodnoceno.\n- U opravy a montáže napište popis a vyberte výsledek. Kontrolní body bez označené závady se uloží jako nehodnocené.\n- Datum a technika změníte klepnutím na řádek s dnešním dnem.\n- Rozepsaný zápis zůstane v telefonu i bez signálu."
+    },
+    {
+      "nadpis": "Jak se počítá příští prohlídka",
+      "text": "- Termín posouvá prohlídka a montáž, oprava ne.\n- K datu poslední prohlídky nebo montáže se přičte interval vrat.\n- Vrata, která mají jen opravu, jsou bez termínu. Najdete je ve Vratech jako Bez termínu. Termín dostanou první prohlídkou, nebo když v jejich úpravě vyplníte poslední servis před evidencí."
     },
     {
       "nadpis": "Jak poslat připomínky klientům",
@@ -19,19 +23,19 @@
     },
     {
       "nadpis": "QR štítek na vratech",
-      "text": "- V detailu vrat klepněte na Vytisknout štítek a nalepte ho na vrata nebo pohon.\n- Co uvidí klient, ukáže Náhled štítku.\n- Po naskenování je vidět poslední a příští servis a telefon vaší firmy.\n- Jméno ani kontakt klienta štítek neukazuje."
+      "text": "- V detailu vrat otevřete QR štítek a klepněte na Vytisknout štítek. Nalepte ho na vrata nebo pohon.\n- Co uvidí klient, ukáže Náhled štítku.\n- Po naskenování je vidět poslední a příští servis a telefon vaší firmy.\n- Jméno ani kontakt klienta štítek neukazuje."
     },
     {
       "nadpis": "Tisk protokolu pro klienta",
-      "text": "- V detailu vrat klepněte na Protokol posledního servisu nebo na servis v Historii servisů.\n- Klepněte na Vytisknout protokol.\n- Zvolte tiskárnu, nebo Uložit jako PDF."
+      "text": "- V detailu vrat klepněte na servis v Historii servisů.\n- Otevřete Více a klepněte na Vytisknout protokol.\n- Zvolte tiskárnu, nebo Uložit jako PDF.\n- Pod Více záznam i smažete."
     },
     {
       "nadpis": "Přidat Gatelog na plochu",
-      "text": "- V Účtu otevřete Přidat na plochu. Postup je tam pro telefon i počítač.\n- Celý název aplikace je Gatelog: servisní kniha vrat.\n- V aplikaci z Google Play tahle volba není, na ploše už ji máte."
+      "text": "- V Účtu otevřete Nastavení a Přidat na plochu. Postup je tam pro telefon i počítač.\n- Celý název aplikace je Gatelog: servisní kniha vrat.\n- V aplikaci z Google Play tahle volba není, na ploše už ji máte."
     },
     {
-      "nadpis": "Jazyk, data a smazání účtu",
-      "text": "- Jazyk aplikace změníte v Účtu.\n- V Účtu si stáhnete všechna data nebo smažete účet.\n- Smazání je nevratné a QR štítky vašich vrat přestanou fungovat."
+      "nadpis": "Co najdete v Účtu",
+      "text": "- Firma: název a kontakt na štítek, protokol a připomínky.\n- Předplatné: do kdy platí a jak zaplatit.\n- Nastavení: jazyk, Přidat na plochu a Odhlásit na všech zařízeních.\n- Pomoc: zpráva pro nás, kontakt a doporučení kolegovi. Tady najdete i naši odpověď.\n- Pod řádky se odhlásíte, stáhnete si všechna data nebo smažete účet.\n- Smazání je nevratné a QR štítky vašich vrat přestanou fungovat."
     },
     {
       "nadpis": "Aplikace pro Android",
@@ -49,7 +53,7 @@
     },
     {
       "otazka": "Kde nahlásím nezákonný obsah nebo najdu kontakt na provozovatele?",
-      "odpoved": "- Klepněte na Kontakt a nahlášení obsahu v Účtu, v patičce nebo na QR štítku.\n- Formulář připraví e-mail, který pak odešlete."
+      "odpoved": "- Klepněte na Kontakt a nahlášení obsahu v Účtu pod Pomoc, v patičce nebo na QR štítku.\n- Formulář připraví e-mail, který pak odešlete."
     }
   ],
   "en": {
@@ -61,11 +65,15 @@
       },
       {
         "nadpis": "Adding a client and a gate",
-        "text": "- Open Gates and tap Add a client.\n- Fill in the name, e-mail and phone and save. The form for their first gate opens right away.\n- Enter a gate label (e.g. Garage 1) and the inspection interval.\n- Know the date of the last service? Enter it and the app works out the next due date.\n- You can also fill in a new client right in Add a gate.\n- Below the search in Gates you see how many clients and gates are listed."
+        "text": "- Open Gates and tap Add a gate.\n- Start typing the client's name. Pick a known client from the list; a new name adds a new client.\n- Two clients with the same name stay separate. In the list you tell them apart by address, e-mail or phone.\n- Enter a gate label (e.g. Garage 1). From the date of the last service the app works out the next due date.\n- Address, drive and inspection interval are under More details. The interval is 12 months until you change it.\n- To add a client without a gate, use Add a client.\n- To delete a gate or a client, open it for editing and look under More."
       },
       {
         "nadpis": "Logging a service",
-        "text": "- In Gates, open a gate and tap Log a service.\n- Mark each item OK, Fault or Not checked.\n- Describe any faults and save. The app works out the next inspection.\n- A half-filled record stays on your phone even without a signal."
+        "text": "- In Due dates or Gates, open a gate and tap Log a service.\n- At the top, choose Inspection, Repair or Installation.\n- Inspection with no faults: tap All OK, save.\n- Found a fault? Tap Fault next to the item, describe it and choose a result.\n- Didn't check an item? Tap its name and it is saved as Not checked.\n- For a repair or an installation, describe the work and choose a result. Checklist items without a marked fault are saved as not checked.\n- To change the date or the technician, tap the line with today's date.\n- A half-filled record stays on your phone even without a signal."
+      },
+      {
+        "nadpis": "How the next inspection is worked out",
+        "text": "- Inspections and installations move the due date, repairs do not.\n- The gate's interval is added to the date of its last inspection or installation.\n- A gate with repairs only has no due date. You find it in Gates as No due date. It gets one with its first inspection, or when you edit the gate and fill in the last service before you started the log."
       },
       {
         "nadpis": "Sending reminders to clients",
@@ -73,19 +81,19 @@
       },
       {
         "nadpis": "The QR label on the gate",
-        "text": "- In the gate's detail, tap Print the label and stick it on the gate or the drive.\n- Preview the label shows what the client sees.\n- A scan shows the last and next service and your company phone.\n- The label never shows the client's name or contact details."
+        "text": "- In the gate's detail, open QR label and tap Print the label. Stick it on the gate or the drive.\n- Preview the label shows what the client sees.\n- A scan shows the last and next service and your company phone.\n- The label never shows the client's name or contact details."
       },
       {
         "nadpis": "Printing a report for the client",
-        "text": "- In the gate's detail, tap Report of the last service or a service in Service history.\n- Tap Print the report.\n- Pick a printer, or Save as PDF."
+        "text": "- In the gate's detail, tap a service in Service history.\n- Open More and tap Print the report.\n- Pick a printer, or Save as PDF.\n- More is also where you delete the record."
       },
       {
         "nadpis": "Adding Gatelog to your home screen",
-        "text": "- In Account, open Add to home screen. It has the steps for phones and computers.\n- The app's full name is Gatelog: servisní kniha vrat.\n- The app from Google Play does not show this, as it is on your home screen already."
+        "text": "- In Account, open Settings, then Add to home screen. It has the steps for phones and computers.\n- The app's full name is Gatelog: servisní kniha vrat.\n- The app from Google Play does not show this, as it is on your home screen already."
       },
       {
-        "nadpis": "Language, data and deleting the account",
-        "text": "- Change the app's language in Account.\n- Account is also where you download all your data or delete the account.\n- Deleting cannot be undone, and the QR labels of your gates stop working."
+        "nadpis": "What is in Account",
+        "text": "- Company: the name and contact details on the label, the report and reminders.\n- Subscription: how long it runs and how to pay.\n- Settings: language, Add to home screen and Sign out on all devices.\n- Help: a message to us, contact and recommending the app. Our reply shows here too.\n- Below the rows you sign out, download all your data or delete the account.\n- Deleting cannot be undone, and the QR labels of your gates stop working."
       },
       {
         "nadpis": "The Android app",
@@ -103,7 +111,7 @@
       },
       {
         "otazka": "Where do I report illegal content or find the operator's contact?",
-        "odpoved": "- Tap Contact and content reports in Account, in the footer or on the QR label.\n- The form prepares an e-mail that you then send."
+        "odpoved": "- Tap Contact and content reports in Account under Help, in the footer or on the QR label.\n- The form prepares an e-mail that you then send."
       }
     ]
   }

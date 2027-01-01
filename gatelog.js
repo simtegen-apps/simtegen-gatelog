@@ -185,15 +185,17 @@ export function novyKodStitku() {
   return [...bajty].map((b) => ABECEDA[b & 31]).join("");
 }
 
-// The next inspection: the latest service (or the date of the last one
-// before the gate came into the book) plus the gate's interval.
+// The next inspection: the latest inspection or installation (or the date of
+// the last service before the gate came into the book) plus the gate's
+// interval. A repair does not count: nobody checked the whole gate.
 export async function prepocitejTermin(env, uzivatelId, vrataId) {
   const v = await env.DB.prepare(
     "SELECT interval_mesicu, posledni_servis_pred FROM vrata WHERE id = ? AND uzivatel_id = ?"
   ).bind(vrataId, uzivatelId).first();
   if (!v) return null;
   const s = await env.DB.prepare(
-    "SELECT MAX(datum) AS posledni FROM servisy WHERE vrata_id = ? AND uzivatel_id = ? AND smazano IS NULL"
+    "SELECT MAX(datum) AS posledni FROM servisy WHERE vrata_id = ? AND uzivatel_id = ? AND smazano IS NULL " +
+    "AND druh IN ('prohlidka', 'montaz')"
   ).bind(vrataId, uzivatelId).first();
   const posledni = Math.max(Number(s && s.posledni) || 0, Number(v.posledni_servis_pred) || 0);
   const pristi = posledni ? pridejMesice(posledni, Number(v.interval_mesicu) || 12) : null;

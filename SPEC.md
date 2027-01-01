@@ -1,6 +1,6 @@
 # Specifikace — build 45
 
-Build 44 zjednoduší obrazovky Gatelogu podle standardu 5: Zápis servisu, Přidat vrata, Termíny, detail vrat, protokol a Účet. Běžnou prohlídku technik uloží jedním tlačítkem, které přesně říká, co zapíše. Termín příští prohlídky nově posouvá jen prohlídka a montáž, oprava ne, a migrace podle toho opraví i dosavadní termíny. Ukládané údaje, ceny, manifest zpracování a právní texty zůstávají.
+Build 45 zjednoduší obrazovky Gatelogu podle standardu 5: Zápis servisu, Přidat vrata, Termíny, detail vrat, protokol a Účet. Běžnou prohlídku technik uloží jedním tlačítkem, které přesně říká, co zapíše. Termín příští prohlídky nově posouvá jen prohlídka a montáž, oprava ne, a migrace podle toho opraví i dosavadní termíny. Ukládané údaje, ceny, manifest zpracování a právní texty zůstávají.
 
 ## Placená hodnota (proč přijde druhý nákup)
 Platí se za evidenci vrat, historii servisů a hlídání termínů prohlídek s připomínkami klientům. Záznamů a termínů přibývá s každým klientem, proto firma předplatné obnovuje, a termín, který neposune oprava, je důvod aplikaci věřit.
@@ -131,7 +131,7 @@ PANEL KLIENTA: pole beze změny, „Smazat klienta a jeho vrata“ pod „Více�
 
 12. TESTY (uat/scenare.json): nové scénáře podle akceptace. Stávající zápisy s prázdnými body dostanou výsledek, protože bez něj je server nově odmítne. Jejich smysl se nemění.
 
-13. DOKUMENTACE: SPEC.md a README.md s číslem build 44, play/co_je_noveho.txt česky do 500 znaků. Musí říct, že termíny posunuté opravou se vrátily podle poslední prohlídky a že vrata jen s opravou jsou bez termínu.
+13. DOKUMENTACE: SPEC.md a README.md s číslem build 45, play/co_je_noveho.txt česky do 500 znaků. Musí říct, že termíny posunuté opravou se vrátily podle poslední prohlídky a že vrata jen s opravou jsou bez termínu.
 
 DATOVÝ MODEL
 Žádná nová tabulka, sloupec ani retence. Mění se jen hodnoty vrata.pristi_servis. Popis opravy se ukládá do dosavadního pole servisy.zavady. Nepřibývá zpracování údajů ani příjemce, zásady a podmínky se nemění.
@@ -146,9 +146,9 @@ DATOVÝ MODEL
 - web/texty.js (texty česky a anglicky)
 - napoveda.json (web/napoveda.html z ní vykreslí vykresli_napovedu.py)
 - play/ukazka.json (web/ukazka.json z ní vykreslí vykresli_aplikaci.py)
-- data-manifest.json (jen kliknutí u snímku protokolu; z něj se přegeneruje play/zaznam.json)
+- data-manifest.json (jen kliknutí u snímků protokolu a detailu vrat; z něj se přegeneruje play/zaznam.json)
 - uat/scenare.json (nové scénáře a doplněný výsledek ve stávajících; spouští uat_kontrola.py v CI)
-- SPEC.md, README.md (build 44)
+- SPEC.md, README.md (build 45)
 - play/co_je_noveho.txt
 
 ## Rizika
@@ -161,6 +161,13 @@ DATOVÝ MODEL
 - STEJNÁ JMÉNA: kdo napíše známé jméno a nevybere ho z nabídky, založí druhého klienta. Řádek pod polem na to předem upozorní.
 - STARŠÍ OTEVŘENÁ VERZE v telefonu posílá výsledek vždy, takže ukládat půjde dál.
 - ROČNÍ CENA (mimo zadání): objednávka na 12 měsíců dnes násobí měsíční cenu a roční položku ceníku nepoužije. Zadání zakazuje měnit výpočty, proto roční cenu v Účtu nepřidávám, slibovala by něco jiného, než objednávka spočítá. Doporučuji samostatnou malou stavbu.
+
+## Odchylky po stavbě (k potvrzení)
+- Číslo stavby je v celém dokumentu 45, schválený text uváděl v nadpisu 45 a dál 44.
+- Snímek „Servisní historie a QR štítek“ pro obchod klepne navíc na „QR štítek“, protože štítek je nově sbalený a snímek by ho neukázal.
+- Přidat vrata s jediným klientem v evidenci ho už předem nevybere. Pole je prázdné a klient je v nabídce po klepnutí do něj.
+- U opravy a montáže je nad rozbalenými body věta „Neoznačené body se uloží jako nehodnocené.“ a klepnutí na název tam nic nedělá.
+- Řádek výrobce je jen v Účtu. Šablona ho kreslí na jediné místo, z patičky úvodu proto zmizí.
 
 ## Jak ověřit
 NA TELEFONU (náhled, „Vyzkoušet ukázku“)
