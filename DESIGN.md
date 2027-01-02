@@ -38,8 +38,8 @@ věc, kvůli které existuje — ta je největší a první; všechno ostatní u
 Platí pro obrazovky, které stavba zakládá nebo přestavuje. Oprava,
 rozšíření, pokus, údržba a podnět je drží jen u toho, co přidávají.
 
-Měří se na telefonu (390 × 844) na každé obrazovce. Překročení stavbu
-nevrací, ale vidí ho recenzent i majitel:
+Měří se na telefonu (390 × 844) na každé obrazovce. Překročení vidí
+recenzent i majitel a za to, co přes limit přidá, smí firma stavbu vrátit:
 
 | Co | Nejvýš |
 |---|---|
